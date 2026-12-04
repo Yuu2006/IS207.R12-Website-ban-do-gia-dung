@@ -153,6 +153,46 @@ async function createProduct(admin, tag, extra = {}) {
 }
 const move = (client, sku, type, quantity, ref, note = 'Kiểm thử') => client.request('/api/inventory/movements', 'POST', { sku, movement_type: type, quantity, reference_code: ref, note });
 
+test('SKU inactive bị loại khỏi storefront; catalog search phân trang và chỉ tính SKU đang bán', async () => {
+  const admin = new Client(); await admin.staff('ADMIN');
+  const warehouse = new Client(); await warehouse.staff('WAREHOUSE');
+  const viewer = new Client(); await viewer.init();
+
+  const first = await createProduct(admin, 'P1');
+  const second = await createProduct(admin, 'P2');
+  const activeSku = `${first.sku}-ACTIVE`;
+  const activeVariant = await admin.request(`/api/products/${first.productId}/variants`, 'POST', {
+    sku: activeSku, variant_name: 'SKU đang bán', price: '2000000',
+  });
+  assert.equal(activeVariant.status, 201);
+
+  // SKU sắp ngừng bán có tồn 7; SKU còn bán có tồn 3. Storefront chỉ được tính SKU active.
+  assert.equal((await move(warehouse, first.sku, 'import', 7, `W-${unique}-P1-INACTIVE`)).status, 201);
+  assert.equal((await move(warehouse, activeSku, 'import', 3, `W-${unique}-P1-ACTIVE`)).status, 201);
+  assert.equal((await admin.request(`/api/variants/${first.variantId}`, 'PUT', { is_active: false })).status, 200);
+
+  const detail = await viewer.request(`/api/products/${first.productId}`);
+  assert.equal(detail.status, 200);
+  assert.deepEqual(detail.json.data.variants.map(item => item.sku), [activeSku]);
+
+  const query = `W${unique}P`;
+  const page1 = await viewer.request(`/api/products/search?keyword=${query}&page=1&page_size=1`);
+  const page2 = await viewer.request(`/api/products/search?keyword=${query}&page=2&page_size=1`);
+  assert.equal(page1.status, 200);
+  assert.equal(page2.status, 200);
+  assert.equal(page1.json.data.pagination.total_items, 2);
+  assert.equal(page1.json.data.pagination.total_pages, 2);
+  assert.equal(page1.json.data.items.length, 1);
+  assert.equal(page2.json.data.items.length, 1);
+  assert.notEqual(page1.json.data.items[0].id, page2.json.data.items[0].id);
+
+  const firstResult = [page1.json.data.items[0], page2.json.data.items[0]].find(item => Number(item.id) === first.productId);
+  assert.ok(firstResult, 'sản phẩm thứ nhất xuất hiện đúng một trang');
+  assert.equal(Number(firstResult.variant_count), 1);
+  assert.equal(Number(firstResult.total_stock), 3);
+  assert.equal(Number(firstResult.min_price), 2000000);
+});
+
 test('Catalog công khai ẩn sản phẩm ngừng bán; ADMIN vẫn thấy và lọc được', async () => {
   const admin = new Client(); await admin.staff('ADMIN');
   const anonymous = new Client(); await anonymous.init();
