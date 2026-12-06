@@ -82,6 +82,23 @@ services:
       db:
         condition: service_healthy
 
+  payment-expiry:
+    build: ./server
+    restart: unless-stopped
+    working_dir: /var/www/html
+    volumes:
+      - ./server:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ORDER_STORAGE_MODE: ${ORDER_STORAGE_MODE:-disabled}
+    command: ["sh", "-c", "while true; do php scripts/expire-payments.php || echo 'Payment expiry failed; retrying in 5 minutes' >&2; sleep 300; done"]
+    depends_on:
+      - db
+
   client:
     image: node:22-alpine
     working_dir: /app

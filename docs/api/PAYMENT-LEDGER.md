@@ -78,6 +78,8 @@ Tách trạng thái đơn/tiền; QR không tự đánh dấu trả tiền; tài
 
 ## Kiểm thử và giới hạn
 
+Docker Compose chạy service `payment-expiry` mỗi 5 phút để xử lý các thanh toán VNPay hết hạn. Service cần `ORDER_STORAGE_MODE=mysql` và schema đã được áp; khi DB hoặc schema chưa sẵn sàng, lỗi được ghi log và job thử lại sau 5 phút. Khi triển khai ngoài Compose, cần lập lịch chạy `php server/scripts/expire-payments.php` với cùng cấu hình DB.
+
 `node server/tests/run-order-mysql-tests.mjs` với `PHP_BIN`, `PHP_EXTENSION_DIR`, `MYSQLD_BIN`: tạo datadir và port ngẫu nhiên riêng, áp 008/014, chạy test đơn/kho + sáu race hai process (gồm hoàn tiền cùng key/khác key) + test payment/bank/IPN/documents/refund. Không dùng DB đồ án. `cd client; npm.cmd test; npm.cmd run build` kiểm tra FE.
 
 Kiểm tra thủ công: tạo QR nhưng không chuyển tiền vẫn pending; sai số tiền không chuyển PAID; trùng mã ngân hàng không trả hai đơn; replay không thêm audit; khách khác không đọc bill; bill in lại sau đổi catalog không đổi; IPN checksum/số tiền sai không đổi trạng thái; hủy trước IPN thành công không hoàn kho lần hai; xác nhận COD chỉ tại giao hàng. Bản build/test chưa thay cho một giao dịch Sandbox thật với merchant đã cấp khóa.
