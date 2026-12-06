@@ -542,5 +542,13 @@ check('VNPay expiry releases stock/voucher once and late success requires reconc
     ensure((int) sql('SELECT stock_quantity FROM product_variants WHERE id = 1') === $stockBefore);
     ensure(sql('SELECT order_status FROM orders WHERE id = ?', [$orderId]) === 'CANCELLED');
 });
+check('production checkout supports seeded UPPERCASE PERCENT and FIXED voucher types', function () use ($runtimeCheckout) {
+    sql("INSERT INTO vouchers (code, discount_type, discount_value, min_order_amount, max_discount, starts_at, ends_at, usage_limit, used_count, is_active, per_customer_limit, is_deleted) VALUES ('SEEDPCT10', 'PERCENT', 10, 500000, 60000, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 DAY), 10, 0, 1, 1, 0)");
+    sql("INSERT INTO vouchers (code, discount_type, discount_value, min_order_amount, max_discount, starts_at, ends_at, usage_limit, used_count, is_active, per_customer_limit, is_deleted) VALUES ('SEEDFIX50K', 'FIXED', 50000, 500000, NULL, DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY), DATE_ADD(UTC_TIMESTAMP(), INTERVAL 1 DAY), 10, 0, 1, 1, 0)");
+    $pctQuote = $runtimeCheckout->quoteCheckout(actor(6), runtimeCart(6, 1, 1, 'SEEDPCT10'));
+    ensure($pctQuote['totals'] === ['subtotal' => 710000, 'discount' => 60000, 'shipping' => 0, 'total' => 650000], 'UPPERCASE PERCENT voucher must apply cap.');
+    $fixedQuote = $runtimeCheckout->quoteCheckout(actor(6), runtimeCart(6, 1, 1, 'SEEDFIX50K'));
+    ensure($fixedQuote['totals'] === ['subtotal' => 710000, 'discount' => 50000, 'shipping' => 0, 'total' => 660000], 'UPPERCASE FIXED voucher must deduct exact amount.');
+});
 echo "MySQL checks: {$checks}; failures: {$failures}\n";
 exit($failures === 0 ? 0 : 1);
