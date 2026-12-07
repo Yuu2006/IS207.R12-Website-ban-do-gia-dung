@@ -196,6 +196,7 @@ test('DTO maps DB id separately from display code and rejects malformed money/st
   assert.equal(mapped.id, '101'); assert.equal(mapped.code, 'HC2026100001');
   assert.equal(mapped.items[0].sku_id, '1'); assert.equal(mapped.totals.total, 8990000);
   assert.equal(mapped.history[0].status, 'pending');
+  assert.equal(mapOrder({ ...order, paymentStatus: 'partially_refunded' }, true).payment, 'partially_refunded', 'partial return refund status is part of the contract');
   for (const changed of [{ ...order, id: 101 }, { ...order, orderStatus: 'PENDING' }, { ...order, shippingAddress: null }, { ...order, totals: { ...order.totals, total: 1 } }, { ...order, items: [{ ...order.items[0], unitPrice: 1.5 }] }]) {
     assert.throws(() => mapOrder(changed, true), error => error.code === 'INVALID_API_RESPONSE');
   }

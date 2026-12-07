@@ -134,7 +134,7 @@ final class PaymentService
             if (count($rows) !== 1 || (string) $rows[0]['id'] !== (string) $found['id'] || $order['payment_method'] !== 'VNPAY' || $rows[0]['status'] !== $order['payment_status']) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Ambiguous ledger');
             $payment = $rows[0];
             if (($params['vnp_Amount'] ?? '') !== (string) (orderMoney($payment['amount']) * 100) || orderMoney($payment['amount']) !== orderMoney($order['total_amount'])) { $pdo->rollBack(); return ['RspCode' => '04', 'Message' => 'Invalid amount']; }
-            if ($payment['status'] === 'PAID' || $payment['status'] === 'REFUNDED') { $pdo->commit(); return ['RspCode' => '02', 'Message' => 'Already confirmed']; }
+            if (in_array($payment['status'], ['PAID', 'REFUNDED', 'PARTIALLY_REFUNDED'], true)) { $pdo->commit(); return ['RspCode' => '02', 'Message' => 'Already confirmed']; }
             if (($params['vnp_ResponseCode'] ?? '') === '00' && ($params['vnp_TransactionStatus'] ?? '') === '00') {
                 $reference = $params['vnp_TransactionNo'] ?? '';
                 if (!preg_match('/^[1-9][0-9]{0,70}$/D', $reference)) { $pdo->rollBack(); return ['RspCode' => '97', 'Message' => 'Invalid transaction']; }

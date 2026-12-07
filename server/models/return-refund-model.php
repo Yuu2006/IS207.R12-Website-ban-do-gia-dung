@@ -175,13 +175,16 @@ final class ReturnRefundModel
         }
         $insert = $this->pdo->prepare("INSERT INTO order_simulated_refunds (order_id, return_request_id, payment_id, amount, status, recorded_by, created_at) VALUES (?, ?, ?, ?, 'SIMULATED', ?, UTC_TIMESTAMP())");
         $insert->execute([$order['id'], $return['id'], $payment['id'], $amount, $actor['id']]);
-        $paymentUpdate = $this->pdo->prepare("UPDATE payments SET status = 'REFUNDED' WHERE id = ? AND status = 'PAID'");
-        $paymentUpdate->execute([$payment['id']]);
+        // A refund below the order total (partial return) keeps the rest as collected revenue.
+        $refundStatus = $amount < orderMoney($order['total_amount']) ? 'PARTIALLY_REFUNDED' : 'REFUNDED';
+        $paymentUpdate = $this->pdo->prepare("UPDATE payments SET status = ? WHERE id = ? AND status = 'PAID'");
+        $paymentUpdate->execute([$refundStatus, $payment['id']]);
         if ($paymentUpdate->rowCount() !== 1) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản thanh toán đã thay đổi.');
-        $orderUpdate = $this->pdo->prepare("UPDATE orders SET payment_status = 'REFUNDED', refund_required = FALSE, version = version + 1 WHERE id = ? AND version = ? AND payment_status = 'PAID'");
-        $orderUpdate->execute([$order['id'], $order['version']]);
+        $orderUpdate = $this->pdo->prepare("UPDATE orders SET payment_status = ?, refund_required = FALSE, version = version + 1 WHERE id = ? AND version = ? AND payment_status = 'PAID'");
+        $orderUpdate->execute([$refundStatus, $order['id'], $order['version']]);
         if ($orderUpdate->rowCount() !== 1) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Trạng thái thanh toán của đơn đã thay đổi.');
-        (new PaymentModel($this->pdo))->audit($payment, $actor, 'REFUND_SIMULATED', 'SIM-REFUND:' . $payment['id'], 'Hoàn tiền mô phỏng sau khi kho kiểm nhận hàng trả.');
+        // The ledger event carries the amount actually refunded, not the original payment amount.
+        (new PaymentModel($this->pdo))->audit(array_replace($payment, ['amount' => $amount]), $actor, 'REFUND_SIMULATED', 'SIM-REFUND:' . $payment['id'], 'Hoàn tiền mô phỏng sau khi kho kiểm nhận hàng trả.');
         $checklistJson = json_encode($checklist, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
         $requestUpdate = $this->pdo->prepare("UPDATE order_return_requests SET status = 'REFUNDED', received_by = ?, received_at = UTC_TIMESTAMP(), inspection_checklist = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'APPROVED'");
         $requestUpdate->execute([$actor['id'], $checklistJson, $return['id']]);

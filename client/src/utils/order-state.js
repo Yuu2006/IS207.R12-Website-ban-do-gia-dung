@@ -7,7 +7,7 @@ export const nextOrderStatus = Object.freeze({
 });
 
 const orderStatuses = [...Object.keys(nextOrderStatus), 'completed', 'cancelled'];
-const paymentStatuses = ['unpaid', 'pending', 'paid', 'failed', 'refunded'];
+const paymentStatuses = ['unpaid', 'pending', 'paid', 'failed', 'refunded', 'partially_refunded'];
 const staffRoles = ['SALES', 'ADMIN'];
 const hasId = id => (typeof id === 'string' && id.trim().length > 0) || (Number.isSafeInteger(id) && id > 0);
 const failure = (code, message) => ({ ok: false, code, message });

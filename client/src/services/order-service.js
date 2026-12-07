@@ -2,7 +2,7 @@ import { ApiError, createApiClient } from './api-client.js';
 import { API_URL, uploadImage } from './http-client.js';
 
 const statuses = ['pending', 'confirmed', 'preparing', 'shipping', 'delivered', 'completed', 'cancelled'];
-const payments = ['unpaid', 'pending', 'paid', 'failed', 'refunded'];
+const payments = ['unpaid', 'pending', 'paid', 'failed', 'refunded', 'partially_refunded'];
 const badResponse = () => { throw new ApiError('Dữ liệu máy chủ không đúng hợp đồng đơn hàng.', 200, 'INVALID_API_RESPONSE'); };
 const isId = value => typeof value === 'string' && value.trim().length > 0;
 const isMoney = value => Number.isSafeInteger(value) && value >= 0;
@@ -72,7 +72,7 @@ function mapPage(dto) {
 }
 
 export function mapVnpayAttempt(dto) {
-  if (!isId(dto?.orderId) || !isId(dto?.orderCode) || !['pending', 'paid', 'failed', 'refunded'].includes(dto.paymentStatus) || !statuses.includes(dto.orderStatus) || (dto.expiresAt !== null && Number.isNaN(Date.parse(dto.expiresAt)))) badResponse();
+  if (!isId(dto?.orderId) || !isId(dto?.orderCode) || !['pending', 'paid', 'failed', 'refunded', 'partially_refunded'].includes(dto.paymentStatus) || !statuses.includes(dto.orderStatus) || (dto.expiresAt !== null && Number.isNaN(Date.parse(dto.expiresAt)))) badResponse();
   return { orderId: dto.orderId, orderCode: dto.orderCode, paymentStatus: dto.paymentStatus, orderStatus: dto.orderStatus, expiresAt: dto.expiresAt, refundRequired: Boolean(dto.refundRequired) };
 }
 

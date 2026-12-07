@@ -28,7 +28,7 @@ export default function VnpayReturnPage() {
 
   let title = 'Đang xác minh thanh toán';
   let message = 'HomeCare đang chờ xác nhận trực tiếp từ VNPay. Trạng thái này sẽ cập nhật theo dữ liệu máy chủ.';
-  if (resource.data?.paymentStatus === 'refunded') {
+  if (['refunded', 'partially_refunded'].includes(resource.data?.paymentStatus)) {
     title = 'Đã hoàn tiền mô phỏng';
     message = 'Đơn hàng đã được ghi nhận hoàn tiền mô phỏng trên hệ thống. Không có giao dịch hoàn tiền ngân hàng thực tế.';
   } else if (resource.data?.paymentStatus === 'paid' && resource.data.refundRequired) {

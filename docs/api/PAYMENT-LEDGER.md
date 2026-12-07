@@ -76,6 +76,8 @@ Trang chủ, danh sách và chi tiết sản phẩm đã nối trực tiếp cat
 
 Tách trạng thái đơn/tiền; QR không tự đánh dấu trả tiền; tài khoản nhận không hardcode vào report; lưu mã ngân hàng duy nhất, audit và idempotency; bill khách/nội bộ dùng chung số liệu; không cho đổi số liệu đã chốt qua form sửa hóa đơn; hủy không giả thành hoàn tiền; nhận tiền muộn không phục hồi đơn; tiền tính bằng integer VND; giữ/hoàn kho và voucher cùng transaction; bản in lại không phụ thuộc catalog hiện tại.
 
+Trạng thái thanh toán gồm `UNPAID`, `PENDING`, `PAID`, `FAILED`, `REFUNDED` và `PARTIALLY_REFUNDED` (trả hàng một phần, hoàn ít hơn tổng đơn; xem `RETURNS.md`). API trả dạng chữ thường.
+
 ## Kiểm thử và giới hạn
 
 Docker Compose chạy service `payment-expiry` mỗi 5 phút để xử lý các thanh toán VNPay hết hạn. Service cần `ORDER_STORAGE_MODE=mysql` và schema đã được áp; khi DB hoặc schema chưa sẵn sàng, lỗi được ghi log và job thử lại sau 5 phút. Khi triển khai ngoài Compose, cần lập lịch chạy `php server/scripts/expire-payments.php` với cùng cấu hình DB.
