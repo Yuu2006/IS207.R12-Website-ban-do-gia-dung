@@ -14,7 +14,67 @@ export const brands = collection('brands');
 export const banners = { ...collection('banners'), list: () => requestApi('/api/admin/banners') };
 export const products = collection('products');
 
-export const listProducts = (filters = {}) => requestApi(`/api/products?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`);
+// Lấy danh sách tồn kho, hỗ trợ tìm kiếm và phân trang.
+// Tương thích cả cách gọi cũ listInventory(true/false).
+export const listInventory = async (filters = false) => {
+  const legacy = typeof filters === 'boolean';
+
+  const params = legacy
+    ? {
+        low_stock: filters ? 1 : '',
+        pageSize: 100
+      }
+    : {
+        pageSize: 20,
+        ...filters
+      };
+
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(
+      ([, value]) =>
+        value !== '' &&
+        value !== null &&
+        value !== undefined
+    )
+  );
+
+  const fetchPage = page => {
+    const query = new URLSearchParams({
+      ...cleanParams,
+      page: String(page)
+    });
+
+    return requestApi(`/api/inventory?${query.toString()}`);
+  };
+
+  const first = await fetchPage(1);
+
+  // Giữ tương thích với các component cũ đang nhận mảng SKU.
+  if (legacy) {
+    const allItems = [...(first.items || [])];
+    const totalPages = first.pagination?.totalPages || 1;
+
+    for (let page = 2; page <= totalPages; page++) {
+      const result = await fetchPage(page);
+      allItems.push(...(result.items || []));
+    }
+
+    return allItems;
+  }
+
+  // Component mới nhận danh sách và thông tin phân trang.
+  return first;
+};
+// Lấy danh sách sản phẩm.
+export const listProducts = (filters = {}) =>
+  requestApi(
+    `/api/products?${new URLSearchParams(
+      Object.entries(filters).filter(
+        ([, value]) => value !== '' && value !== null && value !== undefined
+      )
+    )}`
+  );
+
 // Tìm kiếm, lọc, sắp xếp và phân trang sản phẩm.
 export const searchProducts = (filters = {}) =>
   requestApi(
@@ -34,8 +94,6 @@ export const listProductImages = productId => requestApi(`/api/products/${produc
 export const addProductImage = (productId, values) => requestApi(`/api/products/${productId}/images`, { method: 'POST', body: values });
 export const updateProductImage = (id, values) => requestApi(`/api/product-images/${id}`, { method: 'PUT', body: values });
 export const deleteProductImage = id => requestApi(`/api/product-images/${id}`, { method: 'DELETE' });
-
-export const listInventory = (lowStock = false) => requestApi(`/api/inventory${lowStock ? '?low_stock=1' : ''}`);
 // Trả { items, pagination } (page, pageSize, totalItems, totalPages).
 export const listMovements = (filters = {}) => requestApi(`/api/inventory/movements?${new URLSearchParams(Object.entries(filters).filter(([, value]) => value !== ''))}`);
 export const adjustStock = values => requestApi('/api/inventory/movements', { method: 'POST', body: values });

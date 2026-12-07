@@ -49,3 +49,8 @@
 6. STT17 đã có browser E2E CUSTOMER gửi đánh giá → ADMIN ẩn/khôi phục → kiểm tra đánh giá hiển thị lại. Thành viên khác vẫn cần review chéo tiêu chí #5/#9; không thay thế review độc lập bằng E2E do người triển khai tự chạy.
 
 Người làm trong bảng công việc vẫn là **Lan Chi**. Trạng thái đề nghị để bàn giao là **Chờ Nhóm Trưởng review/merge**, chưa đánh dấu hoàn tất nghiệm thu cuối.
+
+## Cập nhật tích hợp — 07/12/2026
+
+- Nhóm Trưởng chốt: thời hạn trả 14 ngày; tiền hoàn khi trả một phần tính theo dòng trả, trừ voucher phân bổ theo tỷ lệ, phí giao chỉ hoàn khi trả hết đơn (xem `docs/api/RETURNS.md`).
+- Đã gộp `develop` (STT 18/29/30, PR #25/#26) vào nhánh: giữ audit/thông báo của STT 18, migration theo thứ tự 022 → 026, FIT-02 giữ cả ảnh tham khảo và replay lịch sử của STT 30; chỉ thiết bị được trả mới chuyển `RETURNED`.

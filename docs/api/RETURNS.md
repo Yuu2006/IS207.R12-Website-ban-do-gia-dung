@@ -21,11 +21,13 @@ SALES phân loại `MINOR`, `MAJOR` hoặc `CRITICAL`. MINOR bị từ chối v�
 
 Các POST ghi dữ liệu cần `Idempotency-Key`. Thay đổi trạng thái, người xử lý, ghi chú và chi tiết được lưu trong `order_return_status_history`. Việc nhận kho, nhập tồn, ledger hoàn tiền, trạng thái đơn/thanh toán và idempotency commit cùng transaction.
 
-## Chính sách cần chốt trước nghiệm thu
+## Chính sách đã chốt (07/12/2026)
 
-- `RETURN_WINDOW_DAYS` cần được đặt thành số ngày 1–60; file `.env.example` để trống cho tới khi nhóm chọn 7, 14 hay 30 ngày. Khi chưa cấu hình, API trả 503 có mã `RETURN_WINDOW_NOT_CONFIGURED` và không nhận yêu cầu.
-- Luồng tồn kho đã hỗ trợ yêu cầu trả một phần. Quy tắc tiền hoàn cho trả một phần cần được nhóm trưởng xác nhận trước khi nghiệm thu: tính theo snapshot dòng trả và phân bổ giảm giá, số tiền do kho nhập trong giới hạn, hay chỉ cho phép hoàn toàn bộ đơn. Mã hiện giữ cách hoàn toàn bộ tổng đơn đã có từ migration 015; không dùng làm bằng chứng rằng một phần hàng được hoàn đúng giá trị.
-- Audit log/thông báo và chuyển `owned_devices.status` nằm trong tích hợp STT18; cần ghép sau khi nhánh tương ứng được review/merge.
+- Thời hạn nhận trả: **14 ngày** kể từ ngày giao xác nhận. `RETURN_WINDOW_DAYS` (1–60) ghi đè; để trống dùng 14, giá trị sai trả 503 `RETURN_WINDOW_NOT_CONFIGURED`.
+- Tiền hoàn mô phỏng do server tính khi kho xác nhận nhận hàng, không nhận số tiền từ client: tổng `đơn giá × số lượng trả` của các dòng được trả, trừ phần voucher phân bổ theo tỷ lệ giá trị (`discount_amount × giá trị trả / subtotal`, làm tròn nửa lên). Phí giao hàng chỉ được hoàn khi khách trả toàn bộ số lượng của mọi dòng; khi đó tiền hoàn bằng `total_amount`. Yêu cầu tạo trước migration 025 (không có dòng trả) được coi là trả cả đơn.
+- Chỉ thiết bị thuộc các đơn vị được trả mới chuyển `owned_devices.status = RETURNED`; thiết bị khách giữ lại vẫn còn lịch bảo trì.
+- Giới hạn: mỗi đơn chỉ có một yêu cầu trả; sau khi hoàn (kể cả hoàn một phần) trạng thái thanh toán của đơn là `REFUNDED`, số tiền thực hoàn nằm ở `refundAmount` và dòng REFUND của CSV.
+- Audit `RETURN_REQUESTED`, `RETURN_REFUND_SIMULATED` và thông báo cho khách/SALES được ghi trong cùng transaction (STT 18).
 
 ## Schema và giới hạn
 

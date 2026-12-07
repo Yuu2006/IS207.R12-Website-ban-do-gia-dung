@@ -44,7 +44,7 @@ final class InstallationChecklistService
         if ($photo !== null && (!is_string($photo) || !preg_match('#^/uploads/checklists/[a-f0-9]{32}\.(jpg|png|webp)$#D', $photo))) throw new ApiException('Ảnh tham khảo phải được tải lên HomeCare trước khi lưu.', 422);
         $row = $this->model->save($userId, ['productId' => $productId, 'roomProfileId' => $roomId, 'checks' => $normalized, 'expectedVersion' => $input['expectedVersion'], 'requestKey' => strtolower($input['requestKey']), 'referencePhotoUrl' => $photo], array_fill_keys(array_keys(self::ITEMS), false));
         $result = $this->dto($row, $productId, $roomId);
-        $result['history'] = $this->model->history($userId, (int) $row['id']);
+        $result['history'] = $row['history'] ?? $this->model->history($userId, (int) $row['id']);
         return $result;
     }
 

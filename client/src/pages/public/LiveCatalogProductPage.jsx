@@ -21,7 +21,7 @@ function productSpecifications(value) {
   }
 }
 
-function attributeValue(attribute) {
+export function attributeValue(attribute) {
   if (attribute.data_type === 'boolean') {
     if (attribute.value_boolean === null || attribute.value_boolean === undefined) return 'Chưa cập nhật';
     return Number(attribute.value_boolean) === 1 ? 'Có' : 'Không';
@@ -31,6 +31,26 @@ function attributeValue(attribute) {
   const formatted = attribute.data_type === 'number' && Number.isFinite(Number(value))
     ? new Intl.NumberFormat('vi-VN').format(Number(value)) : String(value);
   return `${formatted}${attribute.unit ? ` ${attribute.unit}` : ''}`;
+}
+
+// SKU được chọn quyết định đồng thời giá, tồn kho và giới hạn số lượng trên trang chi tiết.
+export function selectProductVariant(variants = [], variantId = '') {
+  return variants.find(item => String(item.id) === String(variantId)) || variants[0] || null;
+}
+
+function baseSpecificationValue(value) {
+  return value === null || value === undefined || value === '' ? 'Chưa cập nhật' : String(value);
+}
+
+export function ProductSpecifications({ attributes = [], baseSpecifications = {} }) {
+  const hasSpecifications = attributes.length > 0 || Object.keys(baseSpecifications).length > 0;
+  return <section className="live-product__specs hc-card">
+    <h2>Thông số sản phẩm</h2>
+    {hasSpecifications ? <dl>
+      {attributes.map(attribute => <div key={attribute.attribute_id || attribute.attribute_key}><dt>{attribute.name || attribute.attribute_key}</dt><dd>{attributeValue(attribute)}</dd></div>)}
+      {Object.entries(baseSpecifications).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{baseSpecificationValue(value)}</dd></div>)}
+    </dl> : <p className="live-product__specs-empty" role="status">Chưa có thông số kỹ thuật được cập nhật cho sản phẩm này.</p>}
+  </section>;
 }
 
 // Customer product page reads real catalog/SKU data; cart writes are owned by the order service.
@@ -72,7 +92,7 @@ export default function LiveCatalogProductPage() {
 
   const variants = product?.variants || [];
   const selectedId = searchParams.get('variantId');
-  const selected = variants.find(item => String(item.id) === selectedId) || variants[0];
+  const selected = selectProductVariant(variants, selectedId);
   const images = product?.images || [];
   const activeImage = images[selectedImage] || images[0];
   const imageUrl = imageSource(activeImage?.image_url);
@@ -152,12 +172,7 @@ export default function LiveCatalogProductPage() {
         <Link className="live-product__compare" to={`/compare?product=${encodeURIComponent(product.id)}`}><ArrowLeftRight size={16} aria-hidden="true" />So sánh với sản phẩm cùng loại</Link>
       </section>
     </div>
-    {(attributes.length > 0 || Object.keys(baseSpecifications).length > 0) && <section className="live-product__specs hc-card">
-      <h2>Thông số sản phẩm</h2>
-      <dl>{attributes.map(attribute => <div key={attribute.attribute_id || attribute.attribute_key}><dt>{attribute.name || attribute.attribute_key}</dt><dd>{attributeValue(attribute)}</dd></div>)}
-        {Object.entries(baseSpecifications).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{String(value)}</dd></div>)}
-      </dl>
-    </section>}
+    <ProductSpecifications attributes={attributes} baseSpecifications={baseSpecifications} />
     <ProductReviews productId={product.id} productName={product.name} />
   </main>;
 }

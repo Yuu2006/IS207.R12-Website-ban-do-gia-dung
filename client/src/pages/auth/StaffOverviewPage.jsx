@@ -103,7 +103,7 @@ function SalesOrderChart() {
 // Tổng quan ADMIN/WAREHOUSE/SALES theo template: chỉ số, biểu đồ, cảnh báo tồn kho, hoạt động kho. Số liệu đơn hàng/doanh thu/voucher chưa có API nên giữ "—".
 export default function StaffOverviewPage() {
   const { user } = useAuth();
-  const lowStock = useLowStock();
+  const lowStock = useLowStock(user.role !== 'SALES');
   const admin = user.role === 'ADMIN';
   const sales = user.role === 'SALES';
   const { summary } = lowStock;

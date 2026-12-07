@@ -135,8 +135,18 @@ final class ReturnRefundModel
         $this->recordHistory((string) $request['id'], 'PENDING_MANAGER', $status, 'ADMIN_DECISION', $actor, $reason, ['decision' => $decision]);
     }
 
-    // Record receipt and the full-order refund atomically after warehouse inspection.
-    public function receiveAndRefund(array $return, array $order, array $actor, array $payment, array $checklist, array $resalableQuantities, int $amount): void
+    // Every line of the order with the quantity this return request covers (0 when not returned).
+    public function refundLines(string $returnId, string $orderId): array
+    {
+        $statement = $this->pdo->prepare('SELECT oi.unit_price, oi.quantity, COALESCE(ri.quantity, 0) AS returned_quantity
+            FROM order_items oi LEFT JOIN order_return_request_items ri ON ri.order_item_id = oi.id AND ri.return_request_id = ?
+            WHERE oi.order_id = ? AND oi.is_deleted = 0 ORDER BY oi.id');
+        $statement->execute([$returnId, $orderId]);
+        return $statement->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    // Record receipt, restock of resalable units and the computed simulated refund atomically after warehouse inspection.
+    public function receiveAndRefund(array $return, array $order, array $actor, array $payment, array $checklist, array $resalableQuantities, int $amount): int
     {
         $returnItemsQuery = $this->pdo->prepare('SELECT ri.order_item_id, ri.quantity, oi.variant_id FROM order_return_request_items ri JOIN order_items oi ON oi.id = ri.order_item_id WHERE ri.return_request_id = ? ORDER BY oi.variant_id, oi.id FOR UPDATE');
         $returnItemsQuery->execute([$return['id']]);
@@ -176,7 +186,25 @@ final class ReturnRefundModel
         $requestUpdate = $this->pdo->prepare("UPDATE order_return_requests SET status = 'REFUNDED', received_by = ?, received_at = UTC_TIMESTAMP(), inspection_checklist = ?, updated_at = UTC_TIMESTAMP() WHERE id = ? AND status = 'APPROVED'");
         $requestUpdate->execute([$actor['id'], $checklistJson, $return['id']]);
         if ($requestUpdate->rowCount() !== 1) throw new ApiException(409, 'RETURN_STATE_CONFLICT', 'Yêu cầu trả hàng đã thay đổi.');
-        $this->recordHistory((string) $return['id'], 'APPROVED', 'REFUNDED', 'WAREHOUSE_RECEIVED_AND_REFUNDED', $actor, $checklist['notes'], ['checklist' => $checklist, 'returnItems' => $resalableQuantities, 'refundAmount' => $amount, 'refundStatus' => 'SIMULATED']);
+        // Mark only the returned units; a request saved before 025 has no lines and still covers the whole order.
+        $returnedDeviceCount = 0;
+        if ($returnItems === []) {
+            $returnedDevices = $this->pdo->prepare("UPDATE owned_devices d
+                JOIN order_items oi ON oi.id = d.order_item_id
+                SET d.status = 'RETURNED', d.return_request_id = ?, d.returned_at = UTC_TIMESTAMP(), d.returned_by = ?
+                WHERE oi.order_id = ? AND oi.is_deleted = 0 AND d.status IN ('ACTIVE', 'ARCHIVED')");
+            $returnedDevices->execute([$return['id'], $actor['id'], $order['id']]);
+            $returnedDeviceCount = $returnedDevices->rowCount();
+        } else {
+            foreach ($returnItems as $item) {
+                $returnedDevices = $this->pdo->prepare("UPDATE owned_devices SET status = 'RETURNED', return_request_id = ?, returned_at = UTC_TIMESTAMP(), returned_by = ?
+                    WHERE order_item_id = ? AND status IN ('ACTIVE', 'ARCHIVED') ORDER BY unit_number DESC LIMIT " . (int) $item['quantity']);
+                $returnedDevices->execute([$return['id'], $actor['id'], $item['order_item_id']]);
+                $returnedDeviceCount += $returnedDevices->rowCount();
+            }
+        }
+        $this->recordHistory((string) $return['id'], 'APPROVED', 'REFUNDED', 'WAREHOUSE_RECEIVED_AND_REFUNDED', $actor, $checklist['notes'], ['checklist' => $checklist, 'returnItems' => $resalableQuantities, 'refundAmount' => $amount, 'refundStatus' => 'SIMULATED', 'returnedDeviceCount' => $returnedDeviceCount]);
+        return $returnedDeviceCount;
     }
 
     // Write the transition event in the same transaction as the state mutation.

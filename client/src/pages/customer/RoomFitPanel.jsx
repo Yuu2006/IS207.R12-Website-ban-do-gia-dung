@@ -32,11 +32,11 @@ const toForm = room => ({
   ...Object.fromEntries(yesNoFields.map(([key]) => [key, room[key] === null ? '' : room[key] ? 'yes' : 'no'])),
 });
 const defaultRoomId = rooms => String(rooms.find(room => room.isDefault)?.id ?? rooms[0]?.id ?? '');
-const formatValue = (value, unit) => value === null ? 'Chưa có' : unit === 'boolean' ? (value ? 'Có' : 'Không') : `${value.toLocaleString('vi-VN')} ${units[unit]}`;
+const formatValue = (value, unit) => value === null || value === undefined || value === '' ? 'Chưa có' : unit === 'boolean' ? (value ? 'Có' : 'Không') : `${Number(value).toLocaleString('vi-VN')} ${units[unit] || ''}`.trim();
 const checkLabel = check => check.status === 'PASS' ? 'Đạt' : check.status === 'MISSING' ? 'Thiếu dữ liệu' : check.severity === 'BLOCK' ? 'Vi phạm' : 'Cần lưu ý';
 const roomSummary = room => [room.placementWidthMm && `R ${room.placementWidthMm}`, room.placementDepthMm && `S ${room.placementDepthMm}`, room.placementHeightMm && `C ${room.placementHeightMm}`].filter(Boolean).join(' × ') || 'Chưa có kích thước vị trí đặt';
 
-function FitResult({ result }) {
+export function FitResult({ result }) {
   const [tone, Icon] = resultStyles[result.result];
   return <div className={`dt-result dt-result--${tone} dt-fit-result`} role="status">
     <Icon size={22} aria-hidden="true" /><strong>{result.label}</strong>
@@ -125,6 +125,8 @@ export default function RoomFitPanel() {
         <div className="hc-field"><label htmlFor="fit-room">Hồ sơ phòng</label><select id="fit-room" value={roomId} disabled={checking.busy} onChange={event => { setRoomId(event.target.value); setResult(null); }}>{rooms.length === 0 && <option value="">Chưa có hồ sơ</option>}{rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}</select></div>
         <div className="hc-field"><label htmlFor="fit-product">Sản phẩm</label><select id="fit-product" value={productId} disabled={checking.busy} onChange={event => { setProductId(event.target.value); setResult(null); }}><option value="">Chọn sản phẩm</option>{categories.map(category => <optgroup key={category} label={category}>{products.filter(product => product.category_name === category).map(product => <option key={product.id} value={product.id}>{product.name}</option>)}</optgroup>)}</select></div>
       </div>
+      {rooms.length === 0 && <p className="hc-muted" role="status">Bạn chưa có hồ sơ phòng. Hãy tạo hồ sơ bên dưới trước khi chạy FitCheck.</p>}
+      {products.length === 0 && <p className="hc-muted" role="status">Hiện chưa có sản phẩm đang bán để kiểm tra.</p>}
       <button className="hc-button dt-fit-run" type="button" disabled={checking.busy || !roomId || !productId} onClick={check}>{checking.busy ? 'Đang kiểm tra…' : 'Chạy FitCheck'}</button>
       {checking.error && <p className="hc-error" role="alert">{checking.error}</p>}
       {result ? <FitResult result={result} /> : !checking.busy && !checking.error && <div className="dt-placeholder">Chọn hồ sơ phòng và sản phẩm để xem kết quả: Phù hợp, Cần kiểm tra thêm hoặc Không phù hợp.</div>}

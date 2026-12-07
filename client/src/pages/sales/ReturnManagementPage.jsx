@@ -3,6 +3,7 @@ import { AlertTriangle, Check, ClipboardCheck, PackageCheck, RefreshCw, Search, 
 import { useAuth } from '../../context/auth-context.js';
 import { createReturnRefundService } from '../../services/return-refund-service.js';
 import { API_URL } from '../../services/http-client.js';
+import { paymentLabel } from '../../services/order-ui-data.js';
 import './return-management.css';
 
 const statusLabels = { requested: 'Chờ phân loại', pending_manager: 'Chờ quản lý duyệt', approved: 'Đã duyệt · chờ nhận hàng', rejected: 'Từ chối', refunded: 'Đã ghi nhận hoàn tiền' };
@@ -161,7 +162,7 @@ export default function ReturnManagementPage() {
             <div><span>Nhóm vấn đề</span><strong>{categoryLabels[detail.issueCategory] || detail.issueCategory}</strong></div>
             <div><span>Mức độ</span><strong>{detail.severity ? severityLabels[detail.severity] : 'Chưa phân loại'}</strong></div>
             <div><span>Giá trị đơn</span><strong>{formatMoney(detail.order.totalAmount)}</strong></div>
-            <div><span>Thanh toán</span><strong>{detail.order.paymentMethod} · {detail.order.paymentStatus}</strong></div>
+            <div><span>Thanh toán</span><strong>{detail.order.paymentMethod} · {paymentLabel(detail.order.paymentStatus)}</strong></div>
           </div>
           <section className="rr-section"><h3>Mô tả của khách</h3><p className="rr-reason">{detail.reason}</p>{detail.triageNote && <p className="rr-staff-note"><strong>Nhận định của SALES:</strong> {detail.triageNote}</p>}{detail.decisionReason && <p className="rr-staff-note"><strong>Quyết định:</strong> {detail.decisionReason}</p>}</section>
           <section className="rr-section"><h3>Sản phẩm trong đơn</h3><ul className="rr-products">{detail.order.items.map(item => <li key={item.orderItemId}><span><strong>{item.productName}</strong><small>{item.skuCode}{item.variantName ? ' · ' + item.variantName : ''} · SL {item.quantity}</small></span><strong>{formatMoney(item.lineTotal)}</strong></li>)}</ul><div className="rr-order-total"><span>Tổng đơn</span><strong>{formatMoney(detail.order.totalAmount)}</strong></div></section>
