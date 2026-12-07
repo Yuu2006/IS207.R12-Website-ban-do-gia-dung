@@ -126,6 +126,7 @@
 .live-product__specs dl > div:last-child { border-bottom: 0; }
 .live-product__specs dt { color: #667085; }
 .live-product__specs dd { margin: 0; color: #344054; font-weight: 600; }
+.live-product__specs-empty { margin: 0; padding: 14px; border: 1px dashed #d0d5dd; border-radius: 7px; background: #f9fafb; color: #667085; font-size: 13px; line-height: 1.6; }
 .live-product__error { padding: 40px 18px; text-align: center; }
 .live-product__error p { color: #667085; }
 @media (max-width: 850px) { .care-admin-layout, .live-product__grid { grid-template-columns: 1fr; } .live-product__image { min-height: 240px; } }

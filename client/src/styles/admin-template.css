@@ -187,7 +187,7 @@
 .ad-chip.on { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); font-weight: 600; }
 
 .hc-app--staff .ad-card { padding: 0; overflow: hidden; }
-.ad-scroll { overflow-x: auto; }
+.ad-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .ad-row { display: grid; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .ad-row:last-child { border-bottom: 0; }
 .ad-row > * { min-width: 0; }
