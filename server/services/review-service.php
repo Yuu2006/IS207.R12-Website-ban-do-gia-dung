@@ -67,7 +67,7 @@ final class ReviewService
     {
         $this->onlyKeys($input, ['isVisible', 'reason']);
         if (!is_bool($input['isVisible'] ?? null)) throw new ApiException('isVisible phải là true hoặc false.', 422);
-        return $this->model->setVisibility($reviewId, (int) $actor['id'], $input['isVisible'], $this->text($input['reason'] ?? null, 3, 500, 'reason'));
+        return $this->model->setVisibility($reviewId, (int) $actor['id'], (string) ($actor['role'] ?? 'ADMIN'), $input['isVisible'], $this->text($input['reason'] ?? null, 3, 500, 'reason'));
     }
 
     // Admin list supports visibility and rating filters without content-edit operations.

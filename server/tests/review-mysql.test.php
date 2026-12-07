@@ -45,5 +45,5 @@ $adminRows = $service->adminList(['visibility' => 'hidden'], 1, 20);
 if ((int) $before['rating'] !== 5 || $before['content'] !== 'Lắp đặt thuận tiện, dùng ổn định.' || $hidden['pagination']['total'] !== 0 || ($adminRows['items'][0]['isVisible'] ?? true)) throw new RuntimeException('Hide must preserve content and remove the review from public results.');
 $service->setVisibility($admin, $review['id'], ['isVisible' => true, 'reason' => 'Khôi phục trong bài kiểm tra cô lập.']);
 $restored = $service->publicList((int) $completed['product_id'], ['rating' => '5']);
-if ($restored['pagination']['total'] !== 1 || count($restored['items'][0]['followups']) !== 2 || (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type = 'product_review' AND entity_id = " . (int) $review['id'])->fetchColumn() !== 2) throw new RuntimeException('Restore, immutable follow-ups or moderation audit failed.');
+if ($restored['pagination']['total'] !== 1 || count($restored['items'][0]['followups']) !== 2 || (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type = 'product_review' AND actor_role = 'ADMIN' AND entity_id = " . (int) $review['id'])->fetchColumn() !== 2) throw new RuntimeException('Restore, immutable follow-ups or moderation audit failed.');
 echo "PASS: isolated MySQL review eligibility, 30/90-day reflections, photos, visibility and audit.\n";
