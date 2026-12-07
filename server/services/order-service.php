@@ -149,11 +149,18 @@ final class OrderService implements OrderServiceInterface
             $order = $model->find($id, $principal['id'], true);
             if ((int) $order['version'] !== $input['expectedVersion']) throw new ApiException(409, 'ORDER_VERSION_CONFLICT', 'Đơn hàng đã thay đổi.');
             if (!in_array($order['order_status'], ['DELIVERED', 'COMPLETED'], true) || $order['payment_status'] !== 'PAID') throw new ApiException(409, 'RETURN_UNAVAILABLE', 'Chỉ tạo yêu cầu trả hàng cho đơn đã giao và thanh toán.');
+            $window = getenv('RETURN_WINDOW_DAYS');
+            // Team decision 2026-12-07: 14 days from confirmed delivery unless RETURN_WINDOW_DAYS overrides it.
+            if ($window === false || $window === '') $window = '14';
+            if (!ctype_digit($window) || (int) $window < 1 || (int) $window > 60) throw new ApiException(503, 'RETURN_WINDOW_NOT_CONFIGURED', 'Cấu hình thời hạn trả hàng không hợp lệ; chưa thể tiếp nhận yêu cầu.');
+            $ageDays = $model->returnWindowAgeDays($id);
+            if ($ageDays === null) throw new ApiException(409, 'RETURN_DELIVERY_DATE_MISSING', 'Chưa có thời điểm giao hàng xác nhận cho đơn này.');
+            if ($ageDays > (int) $window) throw new ApiException(409, 'RETURN_WINDOW_EXPIRED', 'Đã quá thời hạn trả hàng áp dụng cho đơn này.');
             $payments = new PaymentModel($model->pdo);
             $payments->assertSettled($order, $payments->lock($id));
-            $request = $model->insertReturnRequest($order, $principal, $input['issueCategory'], $input['reason']);
+            $request = $model->insertReturnRequest($order, $principal, $input);
             (new \AuditModel($model->pdo))->record((int) $principal['id'], $principal['role'], 'RETURN_REQUESTED', 'return_request', (int) $request['id'], [
-                'orderId' => (int) $order['id'], 'issueCategory' => $input['issueCategory'], 'status' => 'REQUESTED',
+                'orderId' => (int) $order['id'], 'issueCategory' => $input['issueCategory'], 'status' => 'REQUESTED', 'items' => $input['items'], 'photoCount' => count($input['photos']),
             ]);
             $notifications = new \NotificationModel($model->pdo);
             $notifications->create((int) $principal['id'], 'return:' . $request['id'] . ':requested', 'RETURN', 'Đã tiếp nhận yêu cầu trả hàng', 'Yêu cầu trả hàng cho đơn #' . $order['order_code'] . ' đã được tiếp nhận.', '/orders/' . $order['id']);

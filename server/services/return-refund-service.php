@@ -89,12 +89,39 @@ final class ReturnRefundService
             $lockedPayments = $payments->lock((string) $order['id']);
             $payments->assertSettled($order, $lockedPayments);
             $paid = array_values(array_filter($lockedPayments, static fn ($payment) => $payment['status'] === 'PAID'));
-            $returnedDeviceCount = $this->model->receiveAndRefund($request, $order, $principal, $paid[0], $input['checklist'], orderMoney($order['total_amount']));
+            $amount = returnRefundAmount($order, $this->model->refundLines((string) $id, (string) $order['id']));
+            $returnedDeviceCount = $this->model->receiveAndRefund($request, $order, $principal, $paid[0], $input['checklist'], $input['resalableQuantities'], $amount);
             $result = $this->model->detail($id);
             $checklist = array_intersect_key($input['checklist'], array_flip(['packageReceived', 'orderMatched', 'allItemsPresent', 'conditionAssessed']));
-            (new \AuditModel($this->pdo))->record((int) $principal['id'], $principal['role'], 'RETURN_REFUND_SIMULATED', 'return_request', (int) $id, ['orderId' => (int) $order['id'], 'amount' => orderMoney($order['total_amount']), 'refundStatus' => 'SIMULATED', 'returnedDeviceCount' => $returnedDeviceCount, 'checklist' => $checklist]);
+            (new \AuditModel($this->pdo))->record((int) $principal['id'], $principal['role'], 'RETURN_REFUND_SIMULATED', 'return_request', (int) $id, ['orderId' => (int) $order['id'], 'amount' => $amount, 'refundStatus' => 'SIMULATED', 'returnedDeviceCount' => $returnedDeviceCount, 'checklist' => $checklist]);
             (new \NotificationModel($this->pdo))->create((int) $request['customer_id'], 'return:' . $id . ':status:REFUNDED', 'RETURN', 'Đã ghi nhận hoàn tiền mô phỏng', 'Kho đã kiểm nhận hàng trả. Hệ thống đã ghi nhận khoản hoàn tiền mô phỏng cho đơn #' . $order['order_code'] . '.', '/orders/' . $order['id']);
             return $result;
         });
     }
+}
+
+/**
+ * Simulated refund for the returned units: unit price x returned quantity minus the voucher discount
+ * pro-rated by value (rounded half up). Shipping is refunded only when every unit of the order comes back.
+ * $lines: every order line as [unit_price, quantity, returned_quantity]; no returned line at all means a
+ * request saved before line items existed, which covers the whole order.
+ */
+function returnRefundAmount(array $order, array $lines): int
+{
+    $total = orderMoney($order['total_amount']);
+    $subtotal = orderMoney($order['subtotal']);
+    $returnedGross = 0;
+    $wholeOrder = true;
+    $anyReturned = false;
+    foreach ($lines as $line) {
+        $returned = (int) $line['returned_quantity'];
+        if ($returned < 0 || $returned > (int) $line['quantity']) throw new ApiException(409, 'RETURN_LINES_CONFLICT', 'Số lượng trả không khớp đơn hàng.');
+        $anyReturned = $anyReturned || $returned > 0;
+        $wholeOrder = $wholeOrder && $returned === (int) $line['quantity'];
+        $returnedGross += orderMoney($line['unit_price']) * $returned;
+    }
+    if (!$anyReturned || $wholeOrder || $subtotal === 0) return $total;
+    $discount = orderMoney($order['discount_amount']);
+    $share = intdiv($discount * $returnedGross * 2 + $subtotal, $subtotal * 2);
+    return max(0, min($total - orderMoney($order['shipping_fee']), $returnedGross - $share));
 }

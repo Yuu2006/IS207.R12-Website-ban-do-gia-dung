@@ -71,7 +71,7 @@ try {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   if (!ready) throw new Error(`MySQL did not become ready: ${log}`);
-  for (const file of ['tco-service.test.php', 'chatbot-rules.test.php', 'room-fit-evaluate.test.php', 'db-setup.test.php', 'notification-audit.test.php', 'admin-user-management-test.php']) {
+  for (const file of ['tco-service.test.php', 'chatbot-rules.test.php', 'room-fit-evaluate.test.php', 'db-setup.test.php', 'notification-audit.test.php', 'admin-user-management-test.php', 'return-refund-amount.test.php']) {
     console.log((await run(php, [...phpArgs, fileURLToPath(new URL(file, import.meta.url))])).output.trim());
   }
   console.log((await call('init')).output.trim());
@@ -167,7 +167,9 @@ try {
     throw new Error('Repeated reminder CLI run emitted duplicate notifications.');
   }
   console.log((await callNotification('verify-reminders', JSON.stringify(reminderFixtures))).output.trim());
-  console.log('PASS: isolated MySQL integration, payment ledger, care, chatbot/dashboard, week4, notification/audit and two-process races.');
+  const reviewSuite = fileURLToPath(new URL('./review-mysql.test.php', import.meta.url));
+  console.log((await run(php, [...phpArgs, reviewSuite])).output.trim());
+  console.log('PASS: isolated MySQL integration, payment ledger, care, chatbot/dashboard, week4, notification/audit, reviews and two-process races.');
 } finally {
   // Remove only container IDs created by this invocation, including their own anonymous test volume.
   for (const container of [phpContainer, databaseContainer]) {

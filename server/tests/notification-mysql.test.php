@@ -207,9 +207,12 @@ $returnOrderId = (string) $pdo->lastInsertId();
 $pdo->prepare("INSERT INTO order_items (order_id, variant_id, product_name, sku, variant_name, unit_price, quantity, line_total, warranty_months)
     VALUES (?, 1, 'Snapshot product', 'TEST-1', 'White', 600000, 1, 600000, 24)")
     ->execute([$returnOrderId]);
+$returnItemId = (string) $pdo->lastInsertId();
+// Confirmed delivery date drives the 14-day return window.
+$pdo->prepare("INSERT INTO order_status_history (order_id, changed_by, status, note, changed_at) VALUES (?, 3, 'DELIVERED', 'notification fixture delivery', UTC_TIMESTAMP())")->execute([$returnOrderId]);
 $pdo->prepare("INSERT INTO payments (order_id, payment_code, payment_method, amount, status, paid_at) VALUES (?, ?, 'COD', 600000, 'PAID', UTC_TIMESTAMP())")
     ->execute([$returnOrderId, 'PAY-' . $returnCode]);
-$returnReq = $orderService->createReturnRequest(notificationActor(9), $returnOrderId, ['expectedVersion' => 1, 'issueCategory' => 'TRANSIT_DAMAGE', 'reason' => 'Vỏ máy bị móp khi vận chuyển'], 'notify-ret-req-' . $returnCode);
+$returnReq = $orderService->createReturnRequest(notificationActor(9), $returnOrderId, ['expectedVersion' => 1, 'issueCategory' => 'TRANSIT_DAMAGE', 'reason' => 'Vỏ máy bị móp khi vận chuyển', 'items' => [['orderItemId' => $returnItemId, 'quantity' => 1]], 'photos' => []], 'notify-ret-req-' . $returnCode);
 $returnService = new HomeCare\OrderApi\ReturnRefundService($pdo, new HomeCare\OrderApi\ReturnRefundModel($pdo));
 $returnService->triage(notificationActor(3, 'SALES'), $returnReq['id'], ['severity' => 'MAJOR', 'note' => 'Đủ điều kiện chuyển quản lý duyệt'], 'notify-ret-triage-' . $returnCode);
 $returnService->decide(notificationActor(4, 'ADMIN'), $returnReq['id'], ['decision' => 'APPROVE', 'reason' => 'Duyệt nhận hàng trả về kho'], 'notify-ret-decide-' . $returnCode);

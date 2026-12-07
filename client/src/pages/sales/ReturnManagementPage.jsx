@@ -2,6 +2,7 @@
 import { AlertTriangle, Check, ClipboardCheck, PackageCheck, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../context/auth-context.js';
 import { createReturnRefundService } from '../../services/return-refund-service.js';
+import { API_URL } from '../../services/http-client.js';
 import { paymentLabel } from '../../services/order-ui-data.js';
 import './return-management.css';
 
@@ -40,6 +41,7 @@ export default function ReturnManagementPage() {
   const [triageNote, setTriageNote] = useState('');
   const [decisionReason, setDecisionReason] = useState('');
   const [checklist, setChecklist] = useState(emptyChecklist);
+  const [resalableQuantities, setResalableQuantities] = useState({});
   const pendingMutation = useRef(null);
   const detailPanelRef = useRef(null);
   const activeReturnId = useRef('');
@@ -47,7 +49,11 @@ export default function ReturnManagementPage() {
   const salesCanTriage = user?.role === 'SALES';
   const adminCanDecide = user?.role === 'ADMIN';
   const warehouseCanReceive = user?.role === 'WAREHOUSE';
-  const checklistReady = ['packageReceived', 'orderMatched', 'allItemsPresent', 'conditionAssessed'].every(field => checklist[field]) && checklist.notes.trim();
+  const checklistReady = ['packageReceived', 'orderMatched', 'allItemsPresent', 'conditionAssessed'].every(field => checklist[field]) && checklist.notes.trim()
+    && detail?.returnItems?.length > 0 && detail.returnItems.every(item => {
+      const quantity = resalableQuantities[item.orderItemId];
+      return quantity !== '' && /^\d+$/.test(String(quantity)) && Number.isSafeInteger(Number(quantity)) && Number(quantity) >= 0 && Number(quantity) <= item.quantity;
+    });
 
   // Load filtered queue from the API; list filters and pagination are enforced server-side.
   useEffect(() => {
@@ -76,7 +82,10 @@ export default function ReturnManagementPage() {
     setDecisionReason('');
     setChecklist(emptyChecklist());
     service.detail(selectedId, { signal: controller.signal })
-      .then(setDetail)
+      .then(result => {
+        setDetail(result);
+        setResalableQuantities(Object.fromEntries(result.returnItems.map(item => [item.orderItemId, item.resalableQuantity ?? ''])));
+      })
       .catch(failure => { if (failure.name !== 'AbortError') { setError(failure.message); setErrorStatus(failure.status); } })
       .finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
     return () => controller.abort();
@@ -172,13 +181,15 @@ export default function ReturnManagementPage() {
               <button className="rr-primary" type="button" disabled={busy || !decisionReason.trim()} onClick={() => { const body = { decision: 'APPROVE', reason: decisionReason.trim() }; submitMutation('decision', body, options => service.decide(detail.id, body, options)); }}>{busy ? 'Đang lưu…' : 'Duyệt yêu cầu'}</button>
             </div>
           </form>}
-          {warehouseCanReceive && selectedStatus === 'approved' && <form className="rr-action-card" onSubmit={event => { event.preventDefault(); const body = { checklist }; submitMutation('receive', body, options => service.receive(detail.id, body, options)); }}>
-            <h3><ClipboardCheck size={19} />Nhận hàng và kiểm tra</h3><p>Hoàn tất checklist sau khi đối chiếu hàng thực nhận. Hoàn tiền được ghi nhận mô phỏng toàn bộ đơn sau bước này; không tự động nhập lại tồn kho.</p>
+          {warehouseCanReceive && selectedStatus === 'approved' && <form className="rr-action-card" onSubmit={event => { event.preventDefault(); const body = { checklist, resalableQuantities: detail.returnItems.map(item => ({ orderItemId: item.orderItemId, resalableQuantity: Number(resalableQuantities[item.orderItemId]) })) }; submitMutation('receive', body, options => service.receive(detail.id, body, options)); }}>
+            <h3><ClipboardCheck size={19} />Nhận hàng và kiểm tra</h3><p>Hoàn tất checklist sau khi đối chiếu hàng thực nhận. Hoàn tiền vẫn là mô phỏng, không gọi ngân hàng; chỉ số lượng được đánh dấu đủ điều kiện mới nhập lại kho.</p>
             <div className="rr-checklist">{[['packageReceived', 'Đã nhận kiện hàng trả'], ['orderMatched', 'Sản phẩm khớp với đơn hàng'], ['allItemsPresent', 'Đã nhận đủ sản phẩm/phụ kiện theo đơn'], ['conditionAssessed', 'Đã kiểm tra và ghi nhận tình trạng']].map(([field, label]) => <label key={field}><input type="checkbox" checked={checklist[field]} disabled={busy} onChange={event => setChecklist(current => ({ ...current, [field]: event.target.checked }))} /><span><Check size={14} aria-hidden="true" />{label}</span></label>)}</div>
+            <div className="rr-return-inspection"><h4>Số lượng đủ điều kiện nhập lại</h4>{detail.returnItems.map(item => <label key={item.orderItemId}><span>{item.productName}<small>{item.skuCode} · yêu cầu trả {item.quantity}</small></span><input type="number" min="0" max={item.quantity} step="1" value={resalableQuantities[item.orderItemId]} required disabled={busy} onChange={event => setResalableQuantities(current => ({ ...current, [item.orderItemId]: event.target.value }))} /><small>đơn vị (0 nếu không thể bán lại)</small></label>)}</div>
             <label>Ghi chú kiểm tra<textarea value={checklist.notes} onChange={event => setChecklist(current => ({ ...current, notes: event.target.value }))} maxLength={500} required disabled={busy} placeholder="Tình trạng thực tế và phụ kiện đã đối chiếu" /></label>
             <button className="rr-primary" type="submit" disabled={busy || !checklistReady}>{busy ? 'Đang ghi nhận…' : 'Xác nhận nhận hàng & hoàn tiền mô phỏng'}</button>
           </form>}
-          {detail.refundStatus && <div className="rr-refund-result"><PackageCheck size={20} /><div><strong>Đã ghi nhận hoàn tiền mô phỏng</strong><span>{formatMoney(detail.refundAmount)} · {formatDate(detail.refundCreatedAt)} · Không gọi ngân hàng</span></div></div>}
+          {detail.returnItems.length > 0 && <section className="rr-section"><h3>Sản phẩm khách yêu cầu trả</h3><ul className="rr-products">{detail.returnItems.map(item => <li key={item.orderItemId}><span><strong>{item.productName}</strong><small>{item.skuCode} · yêu cầu trả {item.quantity} · đơn giá {formatMoney(item.unitPrice)}</small></span>{item.resalableQuantity !== null && <strong>Nhập lại {item.resalableQuantity}</strong>}</li>)}</ul>{detail.photos.length > 0 && <div className="rr-return-photos" aria-label="Ảnh bằng chứng do khách gửi">{detail.photos.map(photo => <a key={photo} href={`${API_URL}${photo}`} target="_blank" rel="noreferrer"><img src={`${API_URL}${photo}`} alt="Ảnh bằng chứng yêu cầu trả hàng" loading="lazy" /></a>)}</div>}</section>}
+          {detail.refundStatus && <div className="rr-refund-result"><PackageCheck size={20} /><div><strong>Đã ghi nhận hoàn tiền mô phỏng</strong><span>{formatMoney(detail.refundAmount)} · phương thức {detail.refundMethod} · {detail.refundStatus} · {formatDate(detail.refundCreatedAt)} · Không gọi ngân hàng</span></div></div>}
           <section className="rr-section rr-history"><h3>Lịch sử xử lý</h3><ol>{detail.history.map((entry, index) => <li key={entry.action + '-' + index}><span className="rr-history-dot" /><div><strong>{statusLabels[entry.toStatus] || entry.toStatus}</strong><small>{entry.actorName} · {entry.actorRole} · {formatDate(entry.changedAt)}</small>{entry.note && <p>{entry.note}</p>}</div></li>)}</ol></section>
         </>}
       </main>
