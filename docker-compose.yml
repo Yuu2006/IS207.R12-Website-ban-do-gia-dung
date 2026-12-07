@@ -91,6 +91,8 @@ services:
     working_dir: /var/www/html
     volumes:
       - ./server:/var/www/html
+      # Baseline để setup.php kiểm tra migration trước khi xử lý thanh toán hết hạn.
+      - ./database:/var/www/database:ro
     environment:
       DB_HOST: db
       DB_PORT: 3306
@@ -98,9 +100,18 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       ORDER_STORAGE_MODE: ${ORDER_STORAGE_MODE:-disabled}
-    command: ["sh", "-c", "while true; do php scripts/expire-payments.php || echo 'Payment expiry failed; retrying in 5 minutes' >&2; sleep 300; done"]
+    command: >-
+      sh -c 'while true; do
+        if php db/setup.php status --database="$$DB_NAME" >/dev/null 2>&1; then
+          php scripts/expire-payments.php || echo "Payment expiry failed; retrying in 5 minutes" >&2;
+        else
+          echo "Payment expiry waits for database migrations";
+        fi;
+        sleep 300;
+      done'
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   client:
     image: node:22-alpine
