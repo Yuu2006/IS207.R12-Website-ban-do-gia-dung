@@ -4,16 +4,17 @@ import { listInventory } from '../../services/catalog-service.js';
 import { summarizeLowStock } from '../../utils/inventory-alert.js';
 
 // WH-02: tải SKU đang bán sắp hết/hết hàng (đã lọc ở server) và tóm tắt, ít tồn nhất trước.
-export function useLowStock() {
+export function useLowStock(enabled = true) {
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
     setSummary(null); setError('');
     listInventory(true).then(items => { if (active) setSummary(summarizeLowStock(items)); }).catch(err => { if (active) setError(err.message); });
     return () => { active = false; };
-  }, [attempt]);
+  }, [attempt, enabled]);
   return { summary, error, retry: () => setAttempt(current => current + 1) };
 }
 
