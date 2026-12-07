@@ -41,7 +41,7 @@ final class ReportModel
             return $statement->fetchAll(\PDO::FETCH_ASSOC);
         };
         $completed = self::COMPLETED_IN_RANGE;
-        $sales = $one("SELECT COUNT(*) AS orders, COALESCE(SUM(c.total_amount), 0) AS gross FROM ({$completed}) c WHERE c.payment_status IN ('PAID', 'REFUNDED')", [$fromUtc, $toUtc]);
+        $sales = $one("SELECT COUNT(*) AS orders, COALESCE(SUM(c.total_amount), 0) AS gross FROM ({$completed}) c WHERE c.payment_status IN ('PAID', 'REFUNDED', 'PARTIALLY_REFUNDED')", [$fromUtc, $toUtc]);
         $refunds = $one("SELECT COUNT(*) AS refunds, COALESCE(SUM(r.amount), 0) AS amount FROM order_simulated_refunds r JOIN orders o ON o.id = r.order_id
             WHERE r.status = 'SIMULATED' AND o.is_deleted = 0 AND r.created_at >= ? AND r.created_at < ?", [$fromUtc, $toUtc]);
         $placed = $one('SELECT COUNT(*) AS orders FROM orders WHERE is_deleted = 0 AND placed_at >= ? AND placed_at < ?', [$fromUtc, $toUtc]);
@@ -121,7 +121,7 @@ final class ReportModel
         [$fromUtc, $toUtc] = $this->utcRange($range);
 
         $sales = $this->pdo->prepare('SELECT c.order_code, c.order_status, c.payment_status, c.payment_method, c.total_amount, c.recognized_at AS event_at
-            FROM (' . self::COMPLETED_IN_RANGE . ") c WHERE c.payment_status IN ('PAID', 'REFUNDED')
+            FROM (' . self::COMPLETED_IN_RANGE . ") c WHERE c.payment_status IN ('PAID', 'REFUNDED', 'PARTIALLY_REFUNDED')
             ORDER BY c.recognized_at, c.id");
         $sales->execute([$fromUtc, $toUtc]);
 
@@ -143,7 +143,7 @@ final class ReportModel
         foreach ($refunds->fetchAll(\PDO::FETCH_ASSOC) as $row) {
             $amount = orderMoney($row['amount']);
             $net -= $amount;
-            fputcsv($stream, ['REFUND', $this->localDate($row['event_at'], $utc, $timezone), $row['order_code'], strtolower($row['order_status']), strtolower($row['payment_status']), $row['payment_method'], -$amount, 'Hoàn tiền mô phỏng toàn bộ đơn'], ',', '"', '');
+            fputcsv($stream, ['REFUND', $this->localDate($row['event_at'], $utc, $timezone), $row['order_code'], strtolower($row['order_status']), strtolower($row['payment_status']), $row['payment_method'], -$amount, $row['payment_status'] === 'PARTIALLY_REFUNDED' ? 'Hoàn tiền mô phỏng một phần (trả hàng)' : 'Hoàn tiền mô phỏng toàn bộ đơn'], ',', '"', '');
         }
         fputcsv($stream, ['NET_TOTAL', '', '', '', '', '', $net, 'Doanh thu thuần trong kỳ = giao dịch SALE - REFUND'], ',', '"', '');
         rewind($stream);

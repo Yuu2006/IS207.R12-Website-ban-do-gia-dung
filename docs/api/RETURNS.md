@@ -26,7 +26,7 @@ Các POST ghi dữ liệu cần `Idempotency-Key`. Thay đổi trạng thái, ng
 - Thời hạn nhận trả: **14 ngày** kể từ ngày giao xác nhận. `RETURN_WINDOW_DAYS` (1–60) ghi đè; để trống dùng 14, giá trị sai trả 503 `RETURN_WINDOW_NOT_CONFIGURED`.
 - Tiền hoàn mô phỏng do server tính khi kho xác nhận nhận hàng, không nhận số tiền từ client: tổng `đơn giá × số lượng trả` của các dòng được trả, trừ phần voucher phân bổ theo tỷ lệ giá trị (`discount_amount × giá trị trả / subtotal`, làm tròn nửa lên). Phí giao hàng chỉ được hoàn khi khách trả toàn bộ số lượng của mọi dòng; khi đó tiền hoàn bằng `total_amount`. Yêu cầu tạo trước migration 025 (không có dòng trả) được coi là trả cả đơn.
 - Chỉ thiết bị thuộc các đơn vị được trả mới chuyển `owned_devices.status = RETURNED`; thiết bị khách giữ lại vẫn còn lịch bảo trì.
-- Giới hạn: mỗi đơn chỉ có một yêu cầu trả; sau khi hoàn (kể cả hoàn một phần) trạng thái thanh toán của đơn là `REFUNDED`, số tiền thực hoàn nằm ở `refundAmount` và dòng REFUND của CSV.
+- Mỗi đơn chỉ có một yêu cầu trả. Hoàn đủ tổng đơn → trạng thái thanh toán `REFUNDED` ("Đã hoàn tiền"); hoàn ít hơn tổng đơn (trả một phần) → `PARTIALLY_REFUNDED` ("Đã hoàn một phần"), áp cho cả `orders.payment_status` và `payments.status`. Số tiền thực hoàn nằm ở `refundAmount` và dòng REFUND của CSV; doanh thu SALE vẫn tính đơn `PARTIALLY_REFUNDED`.
 - Audit `RETURN_REQUESTED`, `RETURN_REFUND_SIMULATED` và thông báo cho khách/SALES được ghi trong cùng transaction (STT 18).
 
 ## Schema và giới hạn

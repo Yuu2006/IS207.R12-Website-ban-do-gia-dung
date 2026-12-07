@@ -6,6 +6,7 @@ import { API_URL } from '../../services/http-client.js';
 import { paymentLabel } from '../../services/order-ui-data.js';
 import './return-management.css';
 
+const refundStatusLabels = { simulated: 'mô phỏng' };
 const statusLabels = { requested: 'Chờ phân loại', pending_manager: 'Chờ quản lý duyệt', approved: 'Đã duyệt · chờ nhận hàng', rejected: 'Từ chối', refunded: 'Đã ghi nhận hoàn tiền' };
 const severityLabels = { minor: 'Nhẹ', major: 'Nặng', critical: 'Nghiêm trọng' };
 const categoryLabels = { SAFETY_HAZARD: 'Nguy cơ an toàn', DEFECTIVE: 'Lỗi chức năng', TRANSIT_DAMAGE: 'Hư hỏng khi vận chuyển', WRONG_ITEM: 'Giao sai sản phẩm', MISSING_COMPONENT: 'Thiếu phụ kiện', SPEC_MISMATCH: 'Sai thông số cam kết', COSMETIC_DAMAGE: 'Trầy xước nhẹ', PACKAGING_ONLY: 'Chỉ hư bao bì', BUYER_REMORSE: 'Đổi ý sau mua', CUSTOMER_MISUSE: 'Hư hỏng do sử dụng', OTHER: 'Vấn đề khác' };
@@ -189,7 +190,7 @@ export default function ReturnManagementPage() {
             <button className="rr-primary" type="submit" disabled={busy || !checklistReady}>{busy ? 'Đang ghi nhận…' : 'Xác nhận nhận hàng & hoàn tiền mô phỏng'}</button>
           </form>}
           {detail.returnItems.length > 0 && <section className="rr-section"><h3>Sản phẩm khách yêu cầu trả</h3><ul className="rr-products">{detail.returnItems.map(item => <li key={item.orderItemId}><span><strong>{item.productName}</strong><small>{item.skuCode} · yêu cầu trả {item.quantity} · đơn giá {formatMoney(item.unitPrice)}</small></span>{item.resalableQuantity !== null && <strong>Nhập lại {item.resalableQuantity}</strong>}</li>)}</ul>{detail.photos.length > 0 && <div className="rr-return-photos" aria-label="Ảnh bằng chứng do khách gửi">{detail.photos.map(photo => <a key={photo} href={`${API_URL}${photo}`} target="_blank" rel="noreferrer"><img src={`${API_URL}${photo}`} alt="Ảnh bằng chứng yêu cầu trả hàng" loading="lazy" /></a>)}</div>}</section>}
-          {detail.refundStatus && <div className="rr-refund-result"><PackageCheck size={20} /><div><strong>Đã ghi nhận hoàn tiền mô phỏng</strong><span>{formatMoney(detail.refundAmount)} · phương thức {detail.refundMethod} · {detail.refundStatus} · {formatDate(detail.refundCreatedAt)} · Không gọi ngân hàng</span></div></div>}
+          {detail.refundStatus && <div className="rr-refund-result"><PackageCheck size={20} /><div><strong>Đã ghi nhận hoàn tiền mô phỏng</strong><span>{formatMoney(detail.refundAmount)} · phương thức {detail.refundMethod} · {refundStatusLabels[detail.refundStatus] || detail.refundStatus} · {formatDate(detail.refundCreatedAt)} · Không gọi ngân hàng</span></div></div>}
           <section className="rr-section rr-history"><h3>Lịch sử xử lý</h3><ol>{detail.history.map((entry, index) => <li key={entry.action + '-' + index}><span className="rr-history-dot" /><div><strong>{statusLabels[entry.toStatus] || entry.toStatus}</strong><small>{entry.actorName} · {entry.actorRole} · {formatDate(entry.changedAt)}</small>{entry.note && <p>{entry.note}</p>}</div></li>)}</ol></section>
         </>}
       </main>

@@ -3342,7 +3342,8 @@
                             "pending",
                             "paid",
                             "failed",
-                            "refunded"
+                            "refunded",
+                            "partially_refunded"
                           ]
                         },
                         "orderStatus": {
@@ -5177,7 +5178,8 @@
               "pending",
               "paid",
               "failed",
-              "refunded"
+              "refunded",
+                            "partially_refunded"
             ]
           },
           "paymentMethod": {
