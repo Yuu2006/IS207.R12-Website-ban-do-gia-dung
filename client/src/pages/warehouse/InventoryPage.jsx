@@ -8,13 +8,15 @@ import { listInventory } from '../../services/catalog-service.js';
 const statusBadges = {
   in_stock: ['Còn hàng', 'in'],
   low_stock: ['Sắp hết', 'warn'],
-  out_of_stock: ['Hết hàng', 'out']
+  out_of_stock: ['Hết hàng', 'out'],
+  inactive: ['Ngừng bán', 'mute']
 };
 
 const meterTone = {
   in_stock: 'ok',
   low_stock: 'warn',
-  out_of_stock: 'bad'
+  out_of_stock: 'bad',
+  inactive: 'warn'
 };
 
 const sheetKinds = [
@@ -199,7 +201,7 @@ export default function InventoryPage() {
       label: 'Trạng thái',
       width: '110px',
       render: item => {
-        const [label, tone] = statusBadges[item.stock_status];
+        const [label, tone] = statusBadges[item.stock_status] || [item.stock_status, 'mute'];
 
         return (
           <span className={`hc-badge hc-badge--${tone}`}>

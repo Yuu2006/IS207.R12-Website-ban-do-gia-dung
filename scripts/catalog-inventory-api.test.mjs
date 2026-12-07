@@ -24,8 +24,8 @@ test('Tồn kho chỉ ADMIN/WAREHOUSE; điều chỉnh bắt buộc lý do, ghi 
   await warehouse.staff('WAREHOUSE');
   const low = await warehouse.request('/api/inventory?low_stock=1');
   assert.equal(low.status, 200);
-  assert.ok(low.json.data.every(item => item.stock_quantity <= item.low_stock_threshold));
-  const before = (await warehouse.request('/api/inventory?sku=TL-002-01')).json.data[0].stock_quantity;
+  assert.ok(low.json.data.items.every(item => item.stock_quantity <= item.low_stock_threshold));
+  const before = (await warehouse.request('/api/inventory?sku=TL-002-01')).json.data.items[0].stock_quantity;
   const move = { sku: 'TL-002-01', movement_type: 'import', quantity: 3, reference_code: `T-${unique}-1` };
   assert.equal((await warehouse.request('/api/inventory/movements', 'POST', move)).status, 400);
   assert.equal((await warehouse.request('/api/inventory/movements', 'POST', move, { 'X-CSRF-Token': 'bad' })).status, 403);
@@ -42,7 +42,7 @@ test('Tồn kho chỉ ADMIN/WAREHOUSE; điều chỉnh bắt buộc lý do, ghi 
   const row = history.items.find(item => item.reference_code === move.reference_code);
   assert.equal(row.performed_by_name, 'Nhân viên kho demo');
   assert.equal(row.note, 'Nhập bổ sung kiểm thử');
-  assert.equal((await warehouse.request('/api/inventory?sku=TL-002-01')).json.data[0].stock_quantity, before + 3);
+  assert.equal((await warehouse.request('/api/inventory?sku=TL-002-01')).json.data.items[0].stock_quantity, before + 3);
 });
 
 test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn chỉ đổi qua kho', async () => {
@@ -250,7 +250,7 @@ test('Hai lần xuất đồng thời không làm tồn âm', async () => {
   assert.equal((await move(warehouse, sku, 'import', 5, `W-${unique}-R0`)).status, 201);
   const results = await Promise.all([1, 2].map(n => move(warehouse, sku, 'export', 5, `W-${unique}-R${n}`)));
   assert.deepEqual(results.map(result => result.status).sort(), [201, 400]);
-  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data[0].stock_quantity, 0);
+  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data.items[0].stock_quantity, 0);
   const rows = (await warehouse.request(`/api/inventory/movements?sku=${sku}`)).json.data.items;
   assert.equal(rows.length, 2);
   assert.deepEqual(rows.map(row => [row.quantity_before, row.quantity_after]), [[5, 0], [0, 5]]);
@@ -265,11 +265,11 @@ test('Đầu vào điều chỉnh kho sai bị từ chối; cảnh báo sắp h�
   assert.equal((await move(warehouse, sku, 'import', 1, `W-${unique}-I${n++}`, 'x'.repeat(501))).status, 400);
   assert.equal((await move(warehouse, sku, 'adjust', 1, `W-${unique}-I${n++}`)).status, 400);
   assert.equal((await move(warehouse, 'KHONG-CO', 'import', 1, `W-${unique}-I${n++}`)).status, 404);
-  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data[0].stock_quantity, 0);
-  const lowSkus = async () => (await warehouse.request('/api/inventory?low_stock=1')).json.data.map(item => item.sku);
+  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data.items[0].stock_quantity, 0);
+  const lowSkus = async () => (await warehouse.request(`/api/inventory?low_stock=1&sku=${sku}`)).json.data.items.map(item => item.sku);
   assert.ok((await lowSkus()).includes(sku), 'tồn 0, ngưỡng mặc định → cảnh báo');
-  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data[0].stock_status, 'out_of_stock');
+  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data.items[0].stock_status, 'out_of_stock');
   assert.equal((await admin.request(`/api/variants/${variantId}`, 'PUT', { is_active: false })).status, 200);
   assert.ok(!(await lowSkus()).includes(sku), 'SKU ngừng bán không cảnh báo');
-  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data.length, 1, 'danh sách thường vẫn thấy SKU ngừng bán');
+  assert.equal((await warehouse.request(`/api/inventory?sku=${sku}`)).json.data.items.length, 1, 'danh sách thường vẫn thấy SKU ngừng bán');
 });
