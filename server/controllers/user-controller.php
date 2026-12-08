@@ -7,6 +7,7 @@ function userController(string $action, ?array $principal, array $input, ?string
     $data = match ($action) {
         'profile' => $service->profile($principal),
         'updateProfile' => $service->updateProfile($principal, $input),
+        'loginHistory' => $service->loginHistory($principal),
         'addresses' => $service->addresses($principal),
         'createAddress' => $service->saveAddress($principal, null, $input),
         'updateAddress' => $service->saveAddress($principal, $id, $input),

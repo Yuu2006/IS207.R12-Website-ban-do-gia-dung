@@ -40,12 +40,7 @@ export function Card({ title, subtitle, action, className = '', children }) {
   return <section className={`hc-card ${className}`} aria-labelledby={id}><div className="ad-card-head"><div><h2 id={id}>{title}</h2>{subtitle && <span className="ad-sub">{subtitle}</span>}</div>{action}</div>{children}</section>;
 }
 
-// Thẻ chỉ số; pending: API chưa có nên hiện "—" và nhãn Chưa triển khai, không dùng số mẫu.
-export function KpiCard({ label, value, pending = false, children }) {
-  return <div className="hc-card ad-kpi"><small>{label}</small><b aria-label={pending ? `${label}: chưa có dữ liệu` : undefined}>{value ?? '—'}</b>{pending ? <span className="hc-soon">Chưa triển khai</span> : children}</div>;
-}
-
-// Khung biểu đồ chưa có dữ liệu: lưới mờ như biểu đồ thật, không vẽ số liệu giả.
-export function ChartPending({ height = 180 }) {
-  return <div className="ad-chart-pending" style={{ height }} role="img" aria-label="Biểu đồ chưa có dữ liệu"><span className="hc-soon">Chưa triển khai</span></div>;
+// Thẻ chỉ số; value null/undefined (đang tải hoặc chưa có nguồn) hiện "—", không dùng số mẫu.
+export function KpiCard({ label, value, children }) {
+  return <div className="hc-card ad-kpi"><small>{label}</small><b>{value ?? '—'}</b>{children}</div>;
 }

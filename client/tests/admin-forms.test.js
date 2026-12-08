@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatMoneyInput, parseMoneyInput, toMoneyValue } from '../src/utils/money-input.js';
 import { adjustmentRequest, lineCode, sheetCode, submitStockLines } from '../src/utils/stock-sheet.js';
+import { voucherPayload } from '../src/services/voucher-service.js';
 
 test('ô tiền: DECIMAL đi qua hiển thị rồi về không đổi giá trị', () => {
   for (const [server, shown, stored] of [['1890000.00', '1.890.000', '1890000'], ['1500.50', '1.500,5', '1500.5'], ['1000', '1.000', '1000'], ['0.05', '0,05', '0.05'], ['12.34', '12,34', '12.34']]) {
@@ -69,4 +70,15 @@ test('mất kết nối hoặc 5xx cảnh báo phiếu có thể đã ghi; lỗi
   assert.match((await fail(new Error('Không thể kết nối máy chủ.'))).failure.message, /có thể đã được ghi/);
   assert.match((await fail(apiError(500, 'Lỗi'))).failure.message, /có thể đã được ghi/);
   assert.equal((await fail(apiError(400, 'Số lượng xuất vượt quá tồn kho hiện tại.'))).failure.message, 'Số lượng xuất vượt quá tồn kho hiện tại.');
+});
+
+test('voucher: biểu mẫu thành body API, ô trống là null, tiền giữ chuỗi DECIMAL', () => {
+  const form = { code: 'NOEL', type: 'percent', value: '15', max: '1500000', minOrder: '', limit: '100', perUser: '', start: '2026-12-08', end: '2026-12-31', active: true };
+  assert.deepEqual(voucherPayload(form), { code: 'NOEL', discountType: 'PERCENT', discountValue: '15', maxDiscount: '1500000', minOrderAmount: '0', usageLimit: 100, perCustomerLimit: null, startsOn: '2026-12-08', endsOn: '2026-12-31', isActive: true });
+  const fixed = voucherPayload({ ...form, type: 'amount', value: '200000.5', max: '9', minOrder: '1000000' }, { includeCode: false });
+  assert.equal('code' in fixed, false);
+  assert.equal(fixed.discountType, 'FIXED');
+  assert.equal(fixed.discountValue, '200000.5');
+  assert.equal(fixed.maxDiscount, null);
+  assert.equal(fixed.minOrderAmount, '1000000');
 });

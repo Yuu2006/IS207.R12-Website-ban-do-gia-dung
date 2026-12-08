@@ -7,6 +7,7 @@ function dispatchUserRoute(string $method, string $path, array $input, ?array $p
     $action = null;
     $id = null;
     if ($path === '/users/me') $action = ['GET' => 'profile', 'PATCH' => 'updateProfile'][$method] ?? null;
+    elseif ($path === '/users/me/login-history') $action = ['GET' => 'loginHistory'][$method] ?? null;
     elseif ($path === '/users/me/addresses') $action = ['GET' => 'addresses', 'POST' => 'createAddress'][$method] ?? null;
     elseif (preg_match('#^/users/me/addresses/([1-9][0-9]{0,19})$#', $path, $matches)) {
         $id = $matches[1];

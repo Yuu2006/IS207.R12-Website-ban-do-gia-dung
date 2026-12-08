@@ -17,6 +17,7 @@ const suggestedActions = [
   'CATALOG_BANNER_CREATED', 'CATALOG_BANNER_UPDATED', 'CATALOG_BANNER_DELETED',
   'FIT_RULE_CREATED', 'FIT_RULE_UPDATED', 'FIT_RULE_DEACTIVATED', 'FIT_CHECK_COMPLETED',
   'CARE_RULE_CREATED', 'CARE_RULE_UPDATED',
+  'VOUCHER_CREATED', 'VOUCHER_UPDATED',
   'ORDER_CREATED', 'ORDER_STATUS_CHANGED',
   'PAYMENT_PAID', 'PAYMENT_PAID_REQUIRES_REVIEW', 'PAYMENT_COD_COLLECTED', 'PAYMENT_FAILED', 'PAYMENT_EXPIRED', 'PAYMENT_REFUND_SIMULATED',
   'RETURN_REQUESTED', 'RETURN_TRIAGED', 'RETURN_DECIDED', 'RETURN_REFUND_SIMULATED',
@@ -26,7 +27,7 @@ const suggestedActions = [
 const suggestedEntityTypes = [
   'auth', 'user', 'order', 'payment', 'return_request',
   'category', 'brand', 'product', 'product_variant', 'product_image', 'product_attribute', 'banner',
-  'fit_rule', 'decision_event', 'care_rule', 'inventory_movement',
+  'fit_rule', 'decision_event', 'care_rule', 'inventory_movement', 'voucher',
 ];
 
 function dateLabel(value) {
