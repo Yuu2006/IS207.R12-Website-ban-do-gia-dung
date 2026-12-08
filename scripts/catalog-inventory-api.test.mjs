@@ -1,9 +1,16 @@
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client, password } from './api-test-client.mjs';
 
 // Task 12 trên API PHP + MySQL thật (DB thử nghiệm đã seed 001 + 003). Tạo dữ liệu mới mỗi lần chạy.
 const unique = `${Date.now()}`.slice(-8);
+// Sản phẩm thử nằm trong danh mục tủ lạnh, không có kích thước: tắt bán khi xong để không lọt storefront/FitCheck của test khác.
+const createdProductIds = [];
+after(async () => {
+  const admin = new Client();
+  await admin.staff('ADMIN');
+  for (const id of createdProductIds) await admin.request(`/api/products/${id}`, 'PUT', { is_active: 0 });
+});
 // PNG 1×1 hợp lệ để thử upload thật qua finfo/getimagesize.
 const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), c => c.charCodeAt(0));
 
@@ -56,6 +63,7 @@ test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn ch�
   const product = await admin.request('/api/products', 'POST', { category_id: category.id, brand_id: brand.id, product_code: `T${unique}`, name: `Tủ lạnh kiểm thử ${unique}`, slug: `tu-lanh-kiem-thu-${unique}`, sku: `T${unique}-01`, variant_name: 'Tiêu chuẩn', price: '9990000', stock_quantity: 50 });
   assert.equal(product.status, 201);
   const productId = product.json.data.id;
+  createdProductIds.push(productId);
   assert.equal(product.json.data.variants[0].stock_quantity, 0);
 
   const sku = { sku: `T${unique}-02`, variant_name: 'Màu bạc', price: '10490000' };
@@ -149,6 +157,7 @@ async function createProduct(admin, tag, extra = {}) {
   const sku = `W${unique}${tag}`;
   const created = await admin.request('/api/products', 'POST', { category_id: category.id, brand_id: brand.id, product_code: sku, name: `Sản phẩm tuần 2 ${sku}`, slug: `sp-tuan-2-${sku.toLowerCase()}`, sku, variant_name: 'Tiêu chuẩn', price: '1000000', ...extra });
   assert.equal(created.status, 201, JSON.stringify(created.json));
+  createdProductIds.push(created.json.data.id);
   return { productId: created.json.data.id, sku, variantId: created.json.data.variants[0].id };
 }
 const move = (client, sku, type, quantity, ref, note = 'Kiểm thử') => client.request('/api/inventory/movements', 'POST', { sku, movement_type: type, quantity, reference_code: ref, note });

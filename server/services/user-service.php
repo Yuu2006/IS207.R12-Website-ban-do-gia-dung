@@ -35,6 +35,15 @@ class UserService
         return $this->profile($principal);
     }
 
+    // Đăng nhập/đăng xuất gần nhất của chính tài khoản, lấy từ audit_logs (không có IP/thiết bị vì audit không lưu).
+    public function loginHistory(?array $principal): array
+    {
+        $user = $this->user($principal);
+        return ['items' => array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'], 'action' => $row['action'], 'at' => (new DateTimeImmutable($row['created_at'], new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
+        ], $this->model->recentLoginEvents((int) $user['id'], 10))];
+    }
+
     public function addresses(?array $principal): array
     {
         $user = $this->user($principal, ['CUSTOMER']);

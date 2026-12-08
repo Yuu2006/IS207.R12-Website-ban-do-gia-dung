@@ -98,7 +98,7 @@ if (($_GET['stock_status'] ?? '') === 'out_of_stock') {
 }
         // Tổng số bản ghi sau khi lọc
         $countSql = "
-            SELECT COUNT(*)
+            SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN pv.is_active = 1 THEN pv.stock_quantity * pv.price ELSE 0 END), 0) AS stock_value
             FROM product_variants pv
             INNER JOIN products p ON p.id = pv.product_id
             $where
@@ -106,8 +106,11 @@ if (($_GET['stock_status'] ?? '') === 'out_of_stock') {
 
         $countStmt = $pdo->prepare($countSql);
         $countStmt->execute($params);
+        $totals = $countStmt->fetch(PDO::FETCH_ASSOC);
 
-        $total = (int) $countStmt->fetchColumn();
+        $total = (int) $totals['total'];
+        // Giá trị tồn của SKU đang bán theo giá niêm yết (DECIMAL chuỗi); chưa có giá vốn nên không phải giá trị kế toán.
+        $stockValue = (string) $totals['stock_value'];
 
         // Tính phân trang
         $offset = ($page - 1) * $pageSize;
@@ -178,6 +181,7 @@ if (($_GET['stock_status'] ?? '') === 'out_of_stock') {
     'success' => true,
     'data' => [
         'items' => $items,
+        'stockValue' => $stockValue,
         'pagination' => [
             'page' => $page,
             'pageSize' => $pageSize,

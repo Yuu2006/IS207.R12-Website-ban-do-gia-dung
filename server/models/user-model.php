@@ -23,6 +23,14 @@ class UserModel
         }
     }
 
+    // Sự kiện LOGIN_SUCCESS/LOGOUT của một tài khoản, mới nhất trước; dùng index actor/thời gian của audit_logs.
+    public function recentLoginEvents(int $userId, int $limit): array
+    {
+        $statement = $this->pdo->prepare("SELECT id, action, created_at FROM audit_logs WHERE actor_id = ? AND entity_type = 'auth' AND action IN ('LOGIN_SUCCESS', 'LOGOUT') AND is_deleted = 0 ORDER BY id DESC LIMIT " . $limit);
+        $statement->execute([$userId]);
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function findUser(int $id, bool $lock = false): ?array
     {
         $stmt = $this->pdo->prepare('SELECT ' . self::USER_COLUMNS . ' FROM users WHERE id = ? AND is_deleted = 0' . ($lock ? ' FOR UPDATE' : ''));

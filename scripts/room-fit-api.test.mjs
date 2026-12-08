@@ -45,7 +45,8 @@ test('Hồ sơ phòng chỉ CUSTOMER chủ sở hữu dùng được; FitCheck t
   assert.ok(!(await other.request('/api/room-profiles')).json.data.some(item => item.id === room.id));
 
   const products = (await owner.request('/api/products?is_active=1')).json.data;
-  const fridge = products.find(product => product.category_slug === 'tu-lanh' && product.product_code !== 'TL-012');
+  // Chỉ dùng tủ lạnh seed 003 (TL-001..TL-020, có đủ kích thước); TL-012 cố ý thiếu thông số.
+  const fridge = products.find(product => product.category_slug === 'tu-lanh' && /^TL-\d{3}$/.test(product.product_code) && product.product_code !== 'TL-012');
   const check = (client, roomProfileId, productId = fridge.id) => client.request('/api/fit-checks', 'POST', { productId, roomProfileId, requestKey: randomUUID() });
 
   const fit = await check(owner, room.id);

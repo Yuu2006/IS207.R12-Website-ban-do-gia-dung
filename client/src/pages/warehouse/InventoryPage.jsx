@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import StockSheetDialog from '../../components/admin/StockSheetDialog.jsx';
 import { Chips, DataTable, EmptyCard, KpiCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import { listInventory } from '../../services/catalog-service.js';
+import { formatPrice } from '../../data.js';
 
 const statusBadges = {
   in_stock: ['Còn hàng', 'in'],
@@ -56,7 +57,7 @@ export default function InventoryPage() {
   const [filter, setFilter] = useState('all');
   const [keyword, setKeyword] = useState('');
   const [page, setPage] = useState(1);
-  const [summary, setSummary] = useState({ total: 0, low: 0, out: 0 });
+  const [summary, setSummary] = useState({ total: 0, low: 0, out: 0, value: null });
   const [version, setVersion] = useState(0);
 
   const [sheet, setSheet] = useState(() =>
@@ -116,6 +117,7 @@ export default function InventoryPage() {
 
         setSummary({
           total: totalResult.pagination.total,
+          value: totalResult.stockValue ?? null,
           low: lowResult.pagination.total,
           out: outResult.pagination.total
         });
@@ -317,7 +319,9 @@ export default function InventoryPage() {
           </span>
         </div>
 
-        <KpiCard label="Giá trị tồn kho" pending />
+        <KpiCard label="Giá trị tồn kho" value={summary.value === null ? null : formatPrice(Number(summary.value))}>
+          <span className="ad-sub">Theo giá niêm yết, SKU đang bán</span>
+        </KpiCard>
       </div>
 
       {/* Tìm kiếm và lọc */}

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LowStockCard, useLowStock } from '../../components/admin/LowStockAlert.jsx';
-import { Card, ChartPending, DataTable, KpiCard, PageHead } from '../../components/admin/ui.jsx';
+import { Card, Chips, DataTable, KpiCard, PageHead } from '../../components/admin/ui.jsx';
 import { useAuth } from '../../context/auth-context.js';
 import { useOrderService } from '../../context/OrderServiceContext.jsx';
 import { createReturnRefundService } from '../../services/return-refund-service.js';
 import { listMovements } from '../../services/catalog-service.js';
+import { getDashboard } from '../../services/reports-service.js';
+import { listVouchers } from '../../services/voucher-service.js';
 
 // created_at lưu UTC (không kèm múi giờ); hiển thị theo giờ máy.
 const formatTime = value => new Date(`${value.replace(' ', 'T')}Z`).toLocaleString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
@@ -100,12 +102,90 @@ function SalesOrderChart() {
   </Card>;
 }
 
-// Tổng quan ADMIN/WAREHOUSE/SALES theo template: chỉ số, biểu đồ, cảnh báo tồn kho, hoạt động kho. Số liệu đơn hàng/doanh thu/voucher chưa có API nên giữ "—".
+const vnd = value => value === null || value === undefined ? '—' : new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value);
+const count = value => value === null || value === undefined ? '—' : new Intl.NumberFormat('vi-VN').format(value);
+const orderStatusLabels = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', preparing: 'Đang chuẩn bị', shipping: 'Đang giao', delivered: 'Đã giao', completed: 'Hoàn tất', cancelled: 'Đã hủy' };
+// Ngày theo giờ Việt Nam dạng YYYY-MM-DD, cộng/trừ ngày trên lịch UTC để không lệch múi giờ máy.
+const vnToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+const shiftDate = (ymd, days) => { const date = new Date(`${ymd}T00:00:00Z`); date.setUTCDate(date.getUTCDate() + days); return date.toISOString().slice(0, 10); };
+const shortDay = ymd => ymd.slice(8, 10) + '/' + ymd.slice(5, 7);
+
+// Số liệu ADMIN từ GET /admin/dashboard (mỗi ngày một lần gọi cho biểu đồ 7 ngày) và danh sách voucher.
+function useAdminOverview(attempt) {
+  const [state, setState] = useState({ data: null, error: '' });
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    const today = vnToday();
+    const days = Array.from({ length: 7 }, (_, index) => shiftDate(today, index - 6));
+    setState({ data: null, error: '' });
+    Promise.all([
+      getDashboard(days[0], today, { signal }),
+      getDashboard(shiftDate(today, -13), shiftDate(today, -7), { signal }),
+      Promise.all(days.map(day => getDashboard(day, day, { signal }))),
+      listVouchers(),
+    ]).then(([week, previousWeek, daily, vouchers]) => setState({ error: '', data: {
+      week, previousWeek, today: daily[6],
+      daily: days.map((day, index) => [day, daily[index].sales.netRevenueVnd]),
+      runningVouchers: vouchers.items.filter(voucher => voucher.status === 'RUNNING').length,
+    } })).catch(error => { if (!signal.aborted) setState({ data: null, error: error.message || 'Không tải được số liệu tổng quan.' }); });
+    return () => controller.abort();
+  }, [attempt]);
+  return state;
+}
+
+function AdminOverview({ lowStock, stockKpi, period }) {
+  const [attempt, setAttempt] = useState(0);
+  const { data, error } = useAdminOverview(attempt);
+  const sales = data && (period === 'today' ? data.today.sales : data.week.sales);
+  const label = period === 'today' ? 'hôm nay' : '7 ngày qua';
+  const weekNet = data?.week.sales.netRevenueVnd;
+  const previousNet = data?.previousWeek.sales.netRevenueVnd;
+  const change = data && previousNet ? Math.round((weekNet - previousNet) * 1000 / Math.abs(previousNet)) / 10 : null;
+  const max = Math.max(1, ...(data?.daily ?? []).map(([, value]) => Math.abs(value)));
+  const statuses = data?.week.ordersByStatus ?? [];
+  const placed = data?.week.sales.placedOrders || 0;
+  const tools = data?.week.decisionTools;
+  return <>
+    {error && <p className="hc-error" role="alert">{error} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
+    <div className="ad-kpis" aria-label="Chỉ số chính" aria-busy={!data && !error}>
+      <KpiCard label={`Doanh thu thuần ${label}`} value={sales ? vnd(sales.netRevenueVnd) : null}>{sales && <span className="ad-sub">{count(sales.saleOrders)} đơn ghi nhận</span>}</KpiCard>
+      <KpiCard label={`Đơn hàng mới ${label}`} value={sales ? count(sales.placedOrders) : null}>{sales?.placedOrders > 0 && <Link className="ad-link" to="/sales/orders">Xem đơn</Link>}</KpiCard>
+      {stockKpi}
+      <KpiCard label="Voucher đang chạy" value={data ? count(data.runningVouchers) : null}><Link className="ad-link" to="/admin/vouchers">Quản lý</Link></KpiCard>
+    </div>
+    <div className="ad-cols">
+      <div className="ad-grow2"><Card title="Doanh thu 7 ngày gần nhất" subtitle={change === null ? 'Doanh thu thuần theo ngày hoàn tất đơn' : `So với 7 ngày trước đó: ${change > 0 ? '+' : ''}${change}%`}>
+        {!data && !error && <p className="hc-muted" role="status">Đang tải biểu đồ…</p>}
+        {data && <ul className="ad-hbars ad-hbars--money" aria-label="Doanh thu thuần theo ngày">{data.daily.map(([day, value]) => <li key={day}>
+          <span className="ad-hbar-label">{shortDay(day)}</span>
+          <span className="ad-hbar-track"><span className="ad-hbar-fill" style={{ width: `${Math.abs(value) / max * 100}%` }} /></span>
+          <b className="ad-hbar-value">{vnd(value)}</b>
+        </li>)}</ul>}
+      </Card></div>
+      <LowStockCard state={lowStock} />
+    </div>
+    <div className="ad-cols">
+      <Card title="Trạng thái đơn hàng" subtitle="Đơn đặt trong 7 ngày qua">
+        {statuses.length ? <ul className="ad-status-bars">{statuses.map(row => <li key={row.status}><span>{orderStatusLabels[row.status] || row.status}</span><span className="ad-status-track" aria-hidden="true"><span style={{ width: `${placed ? Math.round(row.orders * 100 / placed) : 0}%` }} /></span><b>{count(row.orders)}</b></li>)}</ul> : <p className="ad-sub">{data ? 'Không có đơn đặt trong 7 ngày qua.' : '—'}</p>}
+      </Card>
+      <Card title="Sản phẩm bán chạy" subtitle="Đơn hoàn tất trong 7 ngày qua">
+        {data?.week.topProducts.length ? <ul className="ad-status-bars">{data.week.topProducts.map(row => <li key={row.productId}><span>{row.productName}</span><b>{count(row.soldUnits)}</b></li>)}</ul> : <p className="ad-sub">{data ? 'Chưa có đơn hoàn tất trong 7 ngày qua.' : '—'}</p>}
+      </Card>
+      <Card title="Công cụ hỗ trợ chọn mua" subtitle="Sự kiện trong 7 ngày qua">
+        <ul className="ad-status-bars"><li><span>Lượt FitCheck</span><b>{count(tools?.fitChecks)}</b></li><li><span>Lượt tính TCO</span><b>{count(tools?.tcoCalculations)}</b></li><li><span>Bảo trì hoàn tất</span><b>{count(tools?.careCompleted)}</b></li><li><span>Checklist giao/lắp hoàn tất</span><b>{count(tools?.installationChecklistsCompleted)}</b></li></ul>
+      </Card>
+    </div>
+  </>;
+}
+
+// Tổng quan ADMIN/WAREHOUSE/SALES theo template: chỉ số, biểu đồ, cảnh báo tồn kho, hoạt động kho.
 export default function StaffOverviewPage() {
   const { user } = useAuth();
   const lowStock = useLowStock(user.role !== 'SALES');
   const admin = user.role === 'ADMIN';
   const sales = user.role === 'SALES';
+  const [period, setPeriod] = useState('week');
   const { summary } = lowStock;
   useEffect(() => { document.title = 'Tổng quan · HomeCare'; }, []);
   const today = new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -115,23 +195,14 @@ export default function StaffOverviewPage() {
 
   return <section>
     <PageHead title="Tổng quan" subtitle={`Tình hình cửa hàng hôm nay, ${today}`}>
-      {admin && <><button className="hc-button hc-button--outline" type="button" disabled title="Chưa triển khai">7 ngày qua</button><Link className="hc-button" to="/admin/reports">Xem báo cáo</Link></>}
+      {admin && <><Chips label="Kỳ của chỉ số" options={[['today', 'Hôm nay'], ['week', '7 ngày qua']]} value={period} onChange={setPeriod} /><Link className="hc-button" to="/admin/reports">Xem báo cáo</Link></>}
       {sales && <Link className="hc-button" to="/sales/orders">Xử lý đơn hàng</Link>}
       {!admin && !sales && <><Link className="hc-button hc-button--outline" to="/warehouse/inventory?form=stock-out">Xuất kho</Link><Link className="hc-button" to="/warehouse/inventory?form=stock-in">Nhập kho</Link></>}
     </PageHead>
-    <div className="ad-kpis" aria-label="Chỉ số chính">
-      {admin && <><KpiCard label="Doanh thu hôm nay" pending /><KpiCard label="Đơn hàng mới" pending />{stockKpi}<KpiCard label="Voucher đang chạy" pending /></>}
+    {admin && <AdminOverview lowStock={lowStock} stockKpi={stockKpi} period={period} />}
+    {!admin && <div className="ad-kpis" aria-label="Chỉ số chính">
       {sales && <SalesKpis />}
-      {!admin && !sales && <>{stockKpi}{outKpi}</>}
-    </div>
-    {admin && <div className="ad-cols">
-      <div className="ad-grow2"><Card title="Doanh thu 7 ngày gần nhất" subtitle="So sánh với 7 ngày trước đó"><ChartPending height={230} /></Card></div>
-      <LowStockCard state={lowStock} />
-    </div>}
-    {admin && <div className="ad-cols">
-      <Card title="Đơn hàng theo giờ hôm nay" subtitle="Số đơn mới theo từng giờ"><ChartPending /></Card>
-      <Card title="Trạng thái đơn hàng" subtitle="Hoàn tất, đang giao, chờ xác nhận, đã hủy"><ChartPending /></Card>
-      <Card title="Doanh thu theo danh mục" subtitle="Tủ lạnh, máy giặt, máy lạnh"><ChartPending /></Card>
+      {!sales && <>{stockKpi}{outKpi}</>}
     </div>}
     {user.role === 'WAREHOUSE' && <LowStockCard state={lowStock} />}
     {sales && <SalesOrderChart />}

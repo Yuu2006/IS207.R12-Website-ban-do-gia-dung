@@ -66,6 +66,10 @@ GET `/users/me` → User. PATCH `/users/me` nhận `fullName`, `phone`, `birthDa
 - **Ảnh đại diện**: tải lên bằng `POST /api/uploads/images` với `type=avatars` (mọi tài khoản đăng nhập được dùng loại này; các loại khác chỉ ADMIN), rồi PATCH `avatarUrl`. Chỉ nhận URL http(s) có đường dẫn `/uploads/avatars/<32 hex>.(jpg|png|webp)`; `""` để xóa ảnh.
 - **Đổi email đăng nhập** (CUS-04): không qua PATCH. Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409.
 
+## Lịch sử đăng nhập
+
+GET `/users/me/login-history` (mọi role đã đăng nhập; chưa đăng nhập → 401) trả `data: { items: [{ id, action: LOGIN_SUCCESS|LOGOUT, at }] }`, 10 sự kiện mới nhất của chính tài khoản, lấy từ `audit_logs`; `at` là ISO UTC. Không có IP/thiết bị vì audit không lưu.
+
 ## Địa chỉ
 
 | Method/path | Request | Kết quả |
