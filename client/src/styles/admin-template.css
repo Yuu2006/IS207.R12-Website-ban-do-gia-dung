@@ -143,7 +143,6 @@
 
 /* Trang quản trị chưa có API (voucher, người dùng, báo cáo) và tổng quan nhóm chức năng */
 .hc-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-text); font-size: 13.5px; line-height: 1.5; }
-.hc-soon { display: inline-flex; align-items: center; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; background: #fff; color: var(--warn-text); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .hc-grps { display: grid; gap: 18px; }
 .hc-grp { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-card); }
 .hc-grp h2 { margin: 0; font-size: 16px; font-weight: 600; }
@@ -187,7 +186,7 @@
 .ad-chip.on { border-color: var(--accent); background: var(--accent-tint); color: var(--accent); font-weight: 600; }
 
 .hc-app--staff .ad-card { padding: 0; overflow: hidden; }
-.ad-scroll { overflow-x: auto; }
+.ad-scroll { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
 .ad-row { display: grid; align-items: center; gap: 16px; padding: 12px 20px; border-bottom: 1px solid var(--border); font-size: 13.5px; }
 .ad-row:last-child { border-bottom: 0; }
 .ad-row > * { min-width: 0; }
@@ -216,7 +215,6 @@
 .hc-app--staff .ad-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; }
 .ad-kpi small { color: var(--text-muted); font-size: 13px; }
 .ad-kpi b { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
-.hc-app--staff .ad-kpi .hc-soon { font-size: 12px; }
 .ad-cols { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
 .ad-cols > * { flex: 1 1 300px; min-width: 0; }
 .ad-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 8px; }
@@ -260,7 +258,6 @@
 .ad-card > .ad-pad:last-child { padding-bottom: 18px; }
 .ad-cols > .ad-grow2 { flex: 2 1 520px; }
 .ad-grow2 > .hc-card { height: 100%; }
-.ad-chart-pending { display: grid; place-items: center; border-bottom: 1px solid var(--border-input); background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(25% - 1px), var(--border) calc(25% - 1px), var(--border) 25%); }
 .ad-card-head .ad-sub { margin-top: 2px; }
 
 /* Hộp xác nhận kiểu template: biểu tượng tròn, tiêu đề, tóm tắt, nút căn phải; không viền đầu/chân. */
@@ -277,7 +274,13 @@
 .ad-search:has(input:disabled) { background: var(--bg-page); }
 .ad-chip:disabled, .ad-select:disabled { opacity: .55; cursor: not-allowed; }
 .ad-chip:disabled:hover { border-color: var(--border-input); }
-.ad-vouchers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.ad-vouchers { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0; }
+.ad-voucher { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
+.ad-voucher .ad-card-head { padding: 0; }
+.ad-voucher-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 0; }
+.ad-voucher-meta dt { color: var(--text-muted); font-size: 12px; }
+.ad-voucher-meta dd { margin: 2px 0 0; font-weight: 600; }
+.ad-voucher .hc-button { align-self: flex-start; }
 .ad-card-title { margin: 0; padding: 18px 24px 12px; font-size: 16px; font-weight: 600; }
 .ad-pv { width: min(960px, calc(100vw - 24px)); }
 .ad-pv-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 16px 16px 0 0; background: var(--bg-sidebar); color: #fff; }
@@ -301,7 +304,6 @@
 .ad-pv-bar .hc-button--outline:hover:not(:disabled) { border-color: var(--accent); background: transparent; }
 
 .ad-stack { display: flex; flex-direction: column; gap: 16px; }
-.ad-stack .hc-soon { margin-right: 8px; }
 
 /* Dashboard: thanh tỷ lệ trạng thái đơn và danh sách chỉ số dạng hàng. */
 .ad-status-bars { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -317,9 +319,27 @@
 .ad-hbar-track { height: 16px; border-left: 1px solid var(--hc-border); }
 .ad-hbar-fill { display: block; height: 100%; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--hc-primary); transition: width var(--hc-motion-duration) var(--hc-motion-ease); }
 .ad-hbar-value { text-align: right; font-size: 16px; }
+.ad-hbars--money li { grid-template-columns: 56px 1fr minmax(120px, auto); }
+.ad-hbars--money .ad-hbar-value { font-size: 14px; white-space: nowrap; }
 @media (max-width: 480px) { .ad-hbars li { grid-template-columns: 1fr 48px; } .ad-hbar-track { grid-column: 1 / -1; grid-row: 2; } }
+@media (max-width: 480px) { .ad-hbars--money li { grid-template-columns: 1fr auto; } }
 @media (prefers-reduced-motion: reduce) { .ad-hbar-fill { transition: none; } }
 .ad-hbar-fill--done { background: #16a34a; }
 .ad-hbar-fill--pending { background: #ca8a04; }
 .ad-hbar-fill--requested { background: #dc2626; }
 .ad-hbar-fill--refunded { background: #2563eb; }
+
+/* Trang báo cáo PDF: bảng số liệu và chế độ in chỉ giữ lại trang xem trước. */
+.ad-pv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.ad-pv-table th, .ad-pv-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+.ad-pv-table th { color: var(--text-muted); font-weight: 600; }
+.ad-pv-table td:last-child, .ad-pv-table th:last-child { text-align: right; }
+.ad-pv-note { margin: 0; color: var(--text-muted); font-size: 11px; }
+@media print {
+  body * { visibility: hidden; }
+  .ad-pv-page, .ad-pv-page * { visibility: visible; }
+  dialog.ad-pv, dialog.ad-pv::backdrop { position: static; overflow: visible; max-height: none; background: none; }
+  .ad-pv-wrap { overflow: visible; max-height: none; padding: 0; background: none; }
+  .ad-pv-page { position: absolute; top: 0; left: 0; width: 100%; min-height: 0; padding: 0; box-shadow: none; }
+  .ad-pv-page section { break-inside: avoid; }
+}

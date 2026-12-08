@@ -63,7 +63,7 @@ final class PaymentService
                 if (count($rows) !== 1 || $order['order_status'] !== 'PENDING' || $order['inventory_state'] !== 'RESERVED' || !in_array($rows[0]['status'], ['PENDING', 'FAILED'], true) || !$rows[0]['expires_at'] || strtotime($rows[0]['expires_at'] . ' UTC') > time()) { $pdo->commit(); continue; }
                 $actor = ['id' => null, 'role' => 'SYSTEM'];
                 $dependencies->release($pdo, $actor, $order, $this->orders->itemsFor([(string) $id])[(string) $id] ?? []);
-                $model->expire($rows[0]);
+                $model->expire($rows[0], $order);
                 $this->orders->transition($order, $actor, ['expectedVersion' => (int) $order['version'], 'reason' => 'Hết hạn thanh toán VNPay.'], ['from' => 'pending', 'to' => 'cancelled', 'payment' => 'failed', 'refundRequired' => false]);
                 $pdo->commit(); $count++;
             } catch (\Throwable $error) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $error; }
@@ -134,7 +134,7 @@ final class PaymentService
             if (count($rows) !== 1 || (string) $rows[0]['id'] !== (string) $found['id'] || $order['payment_method'] !== 'VNPAY' || $rows[0]['status'] !== $order['payment_status']) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Ambiguous ledger');
             $payment = $rows[0];
             if (($params['vnp_Amount'] ?? '') !== (string) (orderMoney($payment['amount']) * 100) || orderMoney($payment['amount']) !== orderMoney($order['total_amount'])) { $pdo->rollBack(); return ['RspCode' => '04', 'Message' => 'Invalid amount']; }
-            if ($payment['status'] === 'PAID' || $payment['status'] === 'REFUNDED') { $pdo->commit(); return ['RspCode' => '02', 'Message' => 'Already confirmed']; }
+            if (in_array($payment['status'], ['PAID', 'REFUNDED', 'PARTIALLY_REFUNDED'], true)) { $pdo->commit(); return ['RspCode' => '02', 'Message' => 'Already confirmed']; }
             if (($params['vnp_ResponseCode'] ?? '') === '00' && ($params['vnp_TransactionStatus'] ?? '') === '00') {
                 $reference = $params['vnp_TransactionNo'] ?? '';
                 if (!preg_match('/^[1-9][0-9]{0,70}$/D', $reference)) { $pdo->rollBack(); return ['RspCode' => '97', 'Message' => 'Invalid transaction']; }
@@ -145,7 +145,7 @@ final class PaymentService
                 if ($late && $order['order_status'] === 'PENDING' && $order['inventory_state'] === 'RESERVED') {
                     $system = ['id' => null, 'role' => 'SYSTEM'];
                     $this->checkout->release($pdo, $system, $order, $this->orders->itemsFor([(string) $order['id']])[(string) $order['id']] ?? []);
-                    $model->expire($payment);
+                    $model->expire($payment, $order, false);
                     $this->orders->transition($order, $system, ['expectedVersion' => (int) $order['version'], 'reason' => 'Hết hạn thanh toán VNPay.'], ['from' => 'pending', 'to' => 'cancelled', 'payment' => 'failed', 'refundRequired' => false]);
                     $order['order_status'] = 'CANCELLED';
                 }

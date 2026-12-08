@@ -25,12 +25,12 @@
 ```
 
 ### Frontend (`client/src`)
-- `pages/customer`: trang chủ, sản phẩm, giỏ hàng, checkout, đơn hàng, bảo hành, sửa chữa...
-- `pages/admin`: dashboard, sản phẩm, voucher, user/RBAC, review, báo cáo, audit log...
-- `pages/sales`: xử lý đơn, hủy đơn, trả hàng/hoàn tiền.
-- `pages/warehouse`: tồn kho, phiếu nhập, xuất/hoàn kho, nhà cung cấp.
-- `pages/technician`: bảng công việc, lịch hẹn, tiến trình sửa chữa, linh kiện/chi phí.
-- `components/chatbot`: UI chatbot và thẻ gợi ý/so sánh sản phẩm.
+- `pages/public`: trang chủ, danh sách/chi tiết sản phẩm, so sánh 2–4 sản phẩm, hướng dẫn bảo hành.
+- `pages/customer`: giỏ hàng, checkout COD/VNPay, đơn hàng và trả hàng, hồ sơ, địa chỉ, yêu thích, thông báo, không gian & FitCheck/TCO, thiết bị của tôi.
+- `pages/admin`: catalog, voucher, người dùng, quy tắc FitCheck, chu kỳ bảo trì, FAQ chatbot, kiểm duyệt đánh giá, báo cáo, nhật ký hoạt động.
+- `pages/sales`: xử lý đơn, phân loại trả hàng.
+- `pages/warehouse`: tồn kho, nhật ký kho, nhận hàng trả.
+- `components/chatbot`: UI chatbot theo quy tắc và thẻ gợi ý/so sánh sản phẩm.
 - `services`: lớp gọi API theo domain.
 
 ### Backend (`server`)
@@ -38,9 +38,10 @@
 - `services`: xử lý nghiệp vụ, transaction, điều phối nhiều model.
 - `models`: truy vấn DB theo domain.
 - `routes`: khai báo endpoint.
-- `middleware`: auth, RBAC, validation, upload, rate limit.
+- `middleware`: auth, kiểm tra vai trò cố định, validation, upload, rate limit.
 - `config`: DB, CORS, app config, VNPay, email.
-- `db`: migration, seed và schema.
+- `db`: migration, seed và `setup.php` (áp migration/seed theo thứ tự, ghi sổ `schema_migrations`).
+- `scripts`: job nền `send-reminders.php` (nhắc bảo trì/bảo hành) và `expire-payments.php` (hết hạn VNPay).
 - `utils`: response helper, validator, logger, pagination...
 
 ## Quy ước branch
@@ -49,30 +50,42 @@
 - `feature/<module>-<name>`: phát triển chức năng
 - `fix/<name>`: sửa lỗi
 
-Ví dụ: `feature/product-filter`, `feature/vnpay-payment`, `feature/repair-tracking`.
+Ví dụ: `feature/product-filter`, `feature/vnpay-payment`, `fix/partial-refund-status`.
 
-## Module nghiệp vụ chính
-1. Authentication & Profile
-2. Product / Category / Brand / Variant / Dynamic Attributes
-3. Search / Filter / Wishlist / Review
-4. Cart / Voucher / Checkout / VNPay
-5. Order / Return / Refund / Notification
-6. Inventory / Supplier / Stock Transaction
-7. Serial / Warranty
-8. Repair / Technician / Spare Parts
-9. Chatbot recommendation & comparison
-10. User / Role / Permission
-11. Dashboard / Reports / Audit Log
+## Module nghiệp vụ (MVP)
+Bốn vai trò cố định: CUSTOMER, ADMIN, SALES, WAREHOUSE.
+
+P0, luồng mua hàng:
+1. Tài khoản, hồ sơ, địa chỉ
+2. Danh mục, thương hiệu, sản phẩm, SKU, thông số động
+3. Tìm kiếm/lọc, yêu thích, đánh giá (kèm kiểm duyệt)
+4. Giỏ hàng, một voucher mỗi đơn, checkout COD và VNPay Sandbox
+5. Đơn hàng, hủy, trả hàng và hoàn tiền mô phỏng (kể cả hoàn một phần)
+6. Tồn kho có lịch sử điều chỉnh
+7. Thông báo trong web, dashboard, CSV doanh thu, nhật ký hoạt động (audit)
+
+P1, hỗ trợ lựa chọn và sau mua: hồ sơ phòng và FitCheck Lite, TCO 1/3/5 năm, checklist giao lắp FIT-02, Thiết bị của tôi và lịch bảo trì, chatbot theo quy tắc (không LLM) và so sánh 2–4 sản phẩm, đánh giá theo bối cảnh 30/90 ngày.
+
+Ngoài MVP: sửa chữa/kỹ thuật viên, nhà cung cấp/phiếu nhập, phân quyền động, serial bắt buộc. `database/schema_database.sql` và một vài thư mục rỗng (ví dụ `pages/technician`) còn lại từ phạm vi cũ; giữ nguyên, không phát triển thêm.
 
 ## Khởi chạy dự án
 
-Bàn giao và hồi quy tuần 4 (STT 31–32): [hướng dẫn chạy demo riêng, kiểm thử, tài khoản và giới hạn](docs/guide/WEEK-4-HANDOFF.md). Migration mới: **021_installation_checklists.sql** cho FIT-02; chỉ áp phần còn thiếu sau backup/review. `node server/tests/run-order-mysql-tests.mjs --docker` chạy MySQL cô lập, không cần cài PHP/MySQL trên host.
-1. Copy `.env.example` thành `.env`.
-2. Chạy `docker compose up -d --build`.
-3. Frontend: `cd client && npm install && npm run dev`.
-4. Database mới: áp baseline `database/schema_database.sql`, rồi migration/seed theo thứ tự trong [hướng dẫn database](server/db/README.md), một lần và có review/backup. Không import lại baseline hoặc reset volume trên database dùng chung.
+Demo riêng, bộ hồi quy, kịch bản demo, checklist nghiệm thu và giới hạn MVP: [hướng dẫn bàn giao tuần 4](docs/guide/WEEK-4-HANDOFF.md).
 
-Review lịch sử đơn hàng/checkout ngày 08/10/2026: [Task 3](docs/plan/TASK-3-ORDER-UI.md#review-ngày-08102026--tuần-2-task-13-và-14). Bản thanh toán mới nối adapter giỏ/voucher/kho qua migration 014; `ORDER_STORAGE_MODE` vẫn mặc định disabled cho đến khi database và cấu hình đã được kiểm tra. Bridge hoàn tất đơn sang thiết bị/bảo trì còn chờ module tương ứng.
+Dựng máy mới bằng Docker Compose (đã thử từ đầu ngày 07/12/2026):
+1. Copy `.env.example` thành `.env`, đổi mật khẩu DB và đặt `ORDER_STORAGE_MODE=mysql` để bật giỏ hàng, đơn, trả hàng và các job nền.
+2. `docker compose up -d --build` (db :3306, api :8080, client :5173, cùng hai job `reminders` và `payment-expiry`).
+3. Dựng schema và dữ liệu demo bằng `setup.php` (không áp baseline thủ công):
+   ```bash
+   docker compose exec api sh -c 'php db/setup.php migrate --database="$DB_NAME"'
+   docker compose exec api sh -c 'php db/setup.php seed --database="$DB_NAME"'
+   docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'   # "Schema đầy đủ."
+   ```
+4. Mở http://localhost:5173 và đăng nhập bằng tài khoản demo bên dưới.
+
+Database đã có dữ liệu: sao lưu trước, rồi `migrate --backup-confirmed` chỉ áp phần còn thiếu (migration mới nhất hiện là 026). Không import lại baseline hoặc xóa volume trên database dùng chung; chi tiết ở [hướng dẫn database](server/db/README.md). `node server/tests/run-order-mysql-tests.mjs --docker` chạy bộ kiểm thử MySQL cô lập, không cần cài PHP/MySQL trên host.
+
+Review lịch sử đơn hàng/checkout: [Task 3](docs/plan/TASK-3-ORDER-UI.md). Đơn hoàn thành tự tạo hồ sơ Thiết bị của tôi và lịch bảo trì (STT 24).
 
 ## Auth, hồ sơ và địa chỉ (CUS-01..05)
 

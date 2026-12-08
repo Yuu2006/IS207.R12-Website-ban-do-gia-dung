@@ -4,6 +4,7 @@ import ReportExportDialog from '../../components/admin/ReportExportDialog.jsx';
 import { AdminField } from '../../components/admin/SimpleCrud.jsx';
 import { Card, Chips, DataTable, KpiCard, PageHead } from '../../components/admin/ui.jsx';
 import { downloadRevenueCsv, getDashboard } from '../../services/reports-service.js';
+import { resolveRange } from '../../utils/report-range.js';
 
 const periods = [['7', '7 ngày'], ['28', '28 ngày'], ['quarter', 'Quý này'], ['custom', 'Tùy chọn']];
 const statusLabels = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', preparing: 'Đang chuẩn bị', shipping: 'Đang giao', delivered: 'Đã giao', completed: 'Hoàn tất', cancelled: 'Đã hủy' };
@@ -19,22 +20,6 @@ const stockColumns = [
   { key: 'product', label: 'Sản phẩm', width: 'minmax(0, 2fr)', render: row => `${row.productName}${row.variantName ? ` · ${row.variantName}` : ''}` },
   { key: 'stock', label: 'Tồn / ngưỡng', width: '120px', render: row => `${row.stockQuantity} / ${row.threshold}` },
 ];
-
-// Inclusive local dates for the chosen chip; null while a custom range is incomplete or invalid.
-function resolveRange(period, range) {
-  if (period === 'custom') {
-    const { from, to } = range;
-    if (!from || !to || to < from || (new Date(to + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 86400000 > 365) return null;
-    return { from, to };
-  }
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(part => [part.type, part.value]));
-  const today = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
-  const start = new Date(today);
-  if (period === 'quarter') start.setUTCMonth(Math.floor(start.getUTCMonth() / 3) * 3, 1);
-  else start.setUTCDate(start.getUTCDate() - Number(period) + 1);
-  const ymd = value => value.toISOString().slice(0, 10);
-  return { from: ymd(start), to: ymd(today) };
-}
 
 // DASH-01 + RPT-01..03: KPI, trạng thái đơn, top sản phẩm và cảnh báo tồn lấy từ GET /admin/dashboard; CSV giữ nguyên.
 export default function ReportAdminPage() {
@@ -83,7 +68,7 @@ export default function ReportAdminPage() {
 
   return <section>
     <PageHead title="Báo cáo" subtitle="Doanh thu thuần, đơn hàng, sản phẩm bán chạy và cảnh báo tồn kho theo múi giờ Việt Nam.">
-      <button className="hc-button hc-button--outline" type="button" onClick={() => setExporting(true)}><FileText size={18} aria-hidden="true" />Xuất PDF<span className="hc-soon">Chưa triển khai</span></button>
+      <button className="hc-button hc-button--outline" type="button" onClick={() => setExporting(true)}><FileText size={18} aria-hidden="true" />Xuất PDF</button>
       <button className="hc-button" type="button" disabled={downloading || !from || !to} onClick={exportCsv}><Download size={18} aria-hidden="true" />{downloading ? 'Đang tải…' : 'Xuất CSV'}</button>
     </PageHead>
     <p className="hc-note" role="note">Doanh thu ghi nhận một lần khi đơn chuyển “Hoàn tất” và đã thanh toán, trừ các khoản hoàn tiền mô phỏng ghi sổ trong kỳ; đơn hủy không tính doanh thu. Cảnh báo tồn là ảnh chụp hiện tại, không theo kỳ.</p>
@@ -126,6 +111,6 @@ export default function ReportAdminPage() {
         </section>
       </>;
     })()}
-    {exporting && <ReportExportDialog initialPeriod={period} onClose={() => setExporting(false)} />}
+    {exporting && <ReportExportDialog initialPeriod={period} initialRange={range} onClose={() => setExporting(false)} />}
   </section>;
 }

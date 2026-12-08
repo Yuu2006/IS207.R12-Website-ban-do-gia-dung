@@ -4,7 +4,7 @@ import FormField from '../../components/common/FormField.jsx';
 import { roleLabels, useAuth } from '../../context/auth-context.js';
 import { changePassword } from '../../services/auth-service.js';
 import { uploadImage } from '../../services/http-client.js';
-import { getProfile, updateProfile } from '../../services/user-service.js';
+import { getLoginHistory, getProfile, updateProfile } from '../../services/user-service.js';
 import { passwordError, profileErrors } from '../../utils/account-validation.js';
 
 const editable = profile => ({ fullName: profile.fullName, phone: profile.phone, birthDate: profile.birthDate, avatarUrl: profile.avatarUrl });
@@ -49,6 +49,24 @@ function PasswordDialog({ onClose, onDone }) {
 }
 
 // Thông tin cá nhân chỉ đọc; bấm "Sửa thông tin" mới đổi được tên, điện thoại, ngày sinh, ảnh đại diện. Email đăng nhập không đổi ở đây.
+const loginActions = { LOGIN_SUCCESS: 'Đăng nhập', LOGOUT: 'Đăng xuất' };
+// Lịch sử đăng nhập/đăng xuất của chính tài khoản (từ nhật ký audit); không có IP/thiết bị vì hệ thống không lưu.
+function LoginHistory() {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let active = true;
+    getLoginHistory().then(data => { if (active) setItems(data.items); }).catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, []);
+  return <section className="hc-card" aria-labelledby="sessions-title"><h2 id="sessions-title">Đăng nhập gần đây</h2>
+    {error && <p className="hc-error" role="alert">{error}</p>}
+    {!items && !error && <p className="hc-muted" role="status">Đang tải…</p>}
+    {items?.length === 0 && <p className="hc-muted">Chưa có lượt đăng nhập nào được ghi nhận.</p>}
+    {items?.length > 0 && <ul className="ad-status-bars">{items.map(item => <li key={item.id}><span>{loginActions[item.action] || item.action}</span><b>{new Date(item.at).toLocaleString('vi-VN', { hour12: false })}</b></li>)}</ul>}
+  </section>;
+}
+
 export default function ProfilePage() {
   const { user, refreshSession } = useAuth();
   const [profile, setProfile] = useState(null);
@@ -127,7 +145,7 @@ export default function ProfilePage() {
   );
   return <section>{staff ? <PageHead title="Hồ sơ" subtitle="Thông tin tài khoản và bảo mật của bạn" /> : <div className="hc-page-heading"><span className="hc-eyebrow">Tài khoản · {roleLabels[user.role]}</span><h1>Hồ sơ của tôi</h1></div>}
     {notice && <p className="hc-success" role="status">{notice}</p>}
-    {staff ? <div className="ad-pcols">{card}<div className="ad-stack"><section className="hc-card ad-identity">{values.avatarUrl ? <img className="hc-avatar hc-avatar--image" src={values.avatarUrl} alt={`Ảnh đại diện của ${profile.fullName}`} /> : <div className="hc-avatar" aria-hidden="true">{profile.fullName.charAt(0)}</div>}<div><strong>{profile.fullName}</strong><small>{profile.email}</small></div><span className="hc-badge hc-badge--dark">{roleLabels[user.role]}</span></section><section className="hc-card" aria-labelledby="sessions-title"><h2 id="sessions-title">Phiên đăng nhập gần đây</h2><p className="hc-muted"><span className="hc-soon">Chưa triển khai</span> API danh sách phiên đăng nhập chưa có.</p></section></div></div> : card}
+    {staff ? <div className="ad-pcols">{card}<div className="ad-stack"><section className="hc-card ad-identity">{values.avatarUrl ? <img className="hc-avatar hc-avatar--image" src={values.avatarUrl} alt={`Ảnh đại diện của ${profile.fullName}`} /> : <div className="hc-avatar" aria-hidden="true">{profile.fullName.charAt(0)}</div>}<div><strong>{profile.fullName}</strong><small>{profile.email}</small></div><span className="hc-badge hc-badge--dark">{roleLabels[user.role]}</span></section><LoginHistory /></div></div> : card}
     {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={() => { setPasswordOpen(false); setNotice('Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.'); }} />}
   </section>;
 }

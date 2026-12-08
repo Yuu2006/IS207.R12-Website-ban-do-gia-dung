@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { ApiError, createApiClient } from '../src/services/api-client.js';
-import { createOrderService, mapOrder } from '../src/services/order-service.js';
+import { createOrderService, mapOrder, mapVnpayAttempt } from '../src/services/order-service.js';
 import { createMockOrderService } from '../src/services/order-mock-service.js';
 import { downloadRevenueCsv } from '../src/services/reports-service.js';
 import { createReturnRefundService } from '../src/services/return-refund-service.js';
@@ -116,6 +116,49 @@ test('catalog add-to-cart rejects an invalid SKU or quantity before making a req
   assert.equal(calls, 0);
 });
 
+test('cart removal sends a versioned DELETE with its idempotency key', async () => {
+  const calls = [];
+  const service = createOrderService(async (path, input = {}) => {
+    calls.push({ path, input });
+    return { ...cart, cartVersion: cart.cartVersion + 1, items: [] };
+  });
+
+  const updated = await service.removeCartItem('42', cart.cartVersion, options);
+
+  assert.equal(updated.cartVersion, cart.cartVersion + 1);
+  assert.deepEqual(updated.items, []);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, '/cart/items/42');
+  assert.equal(calls[0].input.method, 'DELETE');
+  assert.deepEqual(calls[0].input.body, { expectedCartVersion: cart.cartVersion });
+  assert.equal(calls[0].input.idempotencyKey, idempotencyKey);
+  await assert.rejects(service.removeCartItem('not-a-sku', cart.cartVersion, options), isError(422, 'INVALID_CART_ITEM'));
+  await assert.rejects(service.removeCartItem('42', 0, options), isError(422, 'INVALID_CART_ITEM'));
+  assert.equal(calls.length, 1, 'Invalid removal must not reach the API.');
+});
+
+test('mapVnpayAttempt accepts pending, paid, failed and refunded statuses and rejects unknown values', () => {
+  for (const paymentStatus of ['pending', 'paid', 'failed', 'refunded']) {
+    const mapped = mapVnpayAttempt({
+      orderId: '101',
+      orderCode: 'HC202611270001',
+      paymentStatus,
+      orderStatus: paymentStatus === 'refunded' ? 'cancelled' : 'pending',
+      expiresAt: '2026-11-27T10:15:00+00:00',
+      refundRequired: false,
+    });
+    assert.equal(mapped.paymentStatus, paymentStatus);
+  }
+  assert.throws(() => mapVnpayAttempt({
+    orderId: '101',
+    orderCode: 'HC202611270001',
+    paymentStatus: 'unpaid',
+    orderStatus: 'pending',
+    expiresAt: null,
+    refundRequired: false,
+  }), error => error.code === 'INVALID_API_RESPONSE');
+});
+
 test('HTTP error status/code/fields survive; 5xx does not expose SQL message', async () => {
   for (const status of [400, 401, 403, 404, 409, 422, 503]) {
     const request = createApiClient({ fetchImpl: async () => Response.json({ success: false, message: 'SQL private exception', errors: { code: 'EXPECTED_ERROR', fields: { reason: 'Required' } } }, { status }) });
@@ -153,6 +196,7 @@ test('DTO maps DB id separately from display code and rejects malformed money/st
   assert.equal(mapped.id, '101'); assert.equal(mapped.code, 'HC2026100001');
   assert.equal(mapped.items[0].sku_id, '1'); assert.equal(mapped.totals.total, 8990000);
   assert.equal(mapped.history[0].status, 'pending');
+  assert.equal(mapOrder({ ...order, paymentStatus: 'partially_refunded' }, true).payment, 'partially_refunded', 'partial return refund status is part of the contract');
   for (const changed of [{ ...order, id: 101 }, { ...order, orderStatus: 'PENDING' }, { ...order, shippingAddress: null }, { ...order, totals: { ...order.totals, total: 1 } }, { ...order, items: [{ ...order.items[0], unitPrice: 1.5 }] }]) {
     assert.throws(() => mapOrder(changed, true), error => error.code === 'INVALID_API_RESPONSE');
   }
@@ -280,13 +324,15 @@ test('mock reorder merges current catalog SKU once and respects cart version', a
   await assert.rejects(service.reorder('HC2026100001', input, { idempotencyKey: crypto.randomUUID() }), isError(409, 'CART_VERSION_CONFLICT'));
 });
 
-test('return service whitelists version/category/reason and validates response', async () => {
+test('return service whitelists version/category/reason/selected lines/photos and validates response', async () => {
   let received;
   const result = api.paths['/orders/{orderId}/returns'].post.responses['201'].content['application/json'].example.data;
+  const items = [{ orderItemId: '701', quantity: 1 }];
+  const photos = ['/uploads/returns/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg'];
   const service = createOrderService(async (path, input) => { received = { path, input }; return result; });
-  assert.deepEqual(await service.createReturnRequest('101', { expectedVersion: 5, issueCategory: 'TRANSIT_DAMAGE', reason: 'Hỏng khi nhận', actorId: 'attacker', approved: true, refundAmount: 9999 }, options), result);
+  assert.deepEqual(await service.createReturnRequest('101', { expectedVersion: 5, issueCategory: 'TRANSIT_DAMAGE', reason: 'Hỏng khi nhận', items, photos, actorId: 'attacker', approved: true, refundAmount: 9999 }, options), result);
   assert.equal(received.path, '/orders/101/returns');
-  assert.deepEqual(received.input.body, { expectedVersion: 5, issueCategory: 'TRANSIT_DAMAGE', reason: 'Hỏng khi nhận' });
+  assert.deepEqual(received.input.body, { expectedVersion: 5, issueCategory: 'TRANSIT_DAMAGE', reason: 'Hỏng khi nhận', items, photos });
   await assert.rejects(createOrderService(async () => ({ ...result, status: 'paid' })).createReturnRequest('101', {}, options), isError(200, 'INVALID_API_RESPONSE'));
 });
 
@@ -312,6 +358,8 @@ test('return workflow service encodes filters, detail, role actions and idempote
     createdAt: '2026-11-04T03:00:00+00:00',
     updatedAt: '2026-11-04T03:00:00+00:00',
     order: { items: [] },
+    returnItems: [],
+    photos: [],
     customer: { name: 'Nguyễn Minh', phone: '0900000000' },
   };
   const calls = [];

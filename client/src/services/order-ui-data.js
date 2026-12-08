@@ -26,6 +26,7 @@ export const paymentLabel = value => ({
   pending: 'Chờ thanh toán',
   failed: 'Thanh toán thất bại',
   refunded: 'Đã hoàn tiền',
+  partially_refunded: 'Đã hoàn một phần',
 }[value] || 'Chưa cập nhật');
 
 const products = [

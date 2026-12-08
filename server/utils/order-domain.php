@@ -73,7 +73,7 @@ function orderTransition(array $order, array $principal, array $input): array
     if ($to === 'cancelled' ? !in_array($from, ['pending', 'confirmed', 'preparing'], true) : (ORDER_NEXT_STATUS[$from] ?? null) !== $to) {
         throw new ApiException(409, 'INVALID_ORDER_TRANSITION', 'Không thể chuyển sang trạng thái này.');
     }
-    if (!in_array($method, ['COD', 'VNPAY', 'BANK_TRANSFER'], true) || !in_array($payment, ['unpaid', 'pending', 'paid', 'failed', 'refunded'], true)) {
+    if (!in_array($method, ['COD', 'VNPAY', 'BANK_TRANSFER'], true) || !in_array($payment, ['unpaid', 'pending', 'paid', 'failed', 'refunded', 'partially_refunded'], true)) {
         throw new ApiException(503, 'ORDER_DATA_INCOMPATIBLE', 'Dữ liệu thanh toán cần được chuẩn hóa.');
     }
     if ($to === 'cancelled') {
