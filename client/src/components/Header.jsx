@@ -5,16 +5,17 @@ import {
   Menu,
   X,
   LogOut,
-  ArrowLeftRight,
   Heart,
   Bell,
 } from "lucide-react";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCustomerAuth } from "../context/CustomerAuthContext.jsx";
 import { roleHome } from "../context/auth-context.js";
 import { getNotifications } from "../services/notification-service.js";
+import { categories as categoryApi } from "../services/catalog-service.js";
+import { groupCategories } from "../utils/category-groups.js";
 
 const storefrontLinks = [
   ["/", "Trang chủ"],
@@ -39,37 +40,30 @@ export default function Header() {
   const navigate = useNavigate();
   const { user, signOut } = useCustomerAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [catState, setCatState] = useState({ status: "idle", groups: [] });
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
-  const navRef = useRef(null);
-  const [navIndicator, setNavIndicator] = useState({ left: 0, width: 0, visible: false });
   const activePath = activeStorefrontPath(location.pathname);
 
-  useLayoutEffect(() => {
-    const nav = navRef.current;
-    const activeLink = activePath ? nav.querySelector('[aria-current="page"]') : null;
-    if (!nav || !activeLink) {
-      setNavIndicator(current => current.visible ? { ...current, visible: false } : current);
-      return undefined;
-    }
+  useEffect(() => { setMenuOpen(false); setMegaOpen(false); setError(""); }, [location.pathname]);
 
-    const updateIndicator = () => {
-      const next = { left: activeLink.offsetLeft, width: activeLink.offsetWidth, visible: true };
-      setNavIndicator(current => current.left === next.left && current.width === next.width && current.visible ? current : next);
-    };
-    updateIndicator();
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateIndicator);
-    observer?.observe(nav);
-    observer?.observe(activeLink);
-    window.addEventListener("resize", updateIndicator);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener("resize", updateIndicator);
-    };
-  }, [activePath]);
+  // Mega menu "Sản phẩm": tải danh mục một lần, ở lần rê chuột đầu tiên.
+  useEffect(() => {
+    if (!megaOpen || catState.status !== "idle") return;
+    setCatState({ status: "loading", groups: [] });
+    categoryApi.list()
+      .then((rows) => setCatState({ status: "ready", groups: groupCategories(Array.isArray(rows) ? rows : []) }))
+      .catch(() => setCatState({ status: "error", groups: [] }));
+  }, [megaOpen, catState.status]);
 
-  useEffect(() => { setMenuOpen(false); setError(""); }, [location.pathname]);
+  useEffect(() => {
+    if (!megaOpen) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setMegaOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [megaOpen]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -105,52 +99,39 @@ export default function Header() {
     finally { setSigningOut(false); }
   }
 
+  const iconBtn = "relative inline-flex h-10 w-10 items-center justify-center rounded-full text-light-on-surface transition-colors duration-120 hover:bg-light-surface-low";
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:gap-6">
+    <header onMouseLeave={() => setMegaOpen(false)} className="sticky top-0 z-50 border-b border-light-outline-variant bg-light-surface-lowest">
+      <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-gutter-lg px-gutter-md lg:px-page-margin">
 
-        {/* LOGO */}
-        <Link
-          to="/"
-          className="flex items-center gap-2"
-        >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#0F5F73] text-white">
-            <span className="text-lg font-bold">H</span>
-          </div>
+        {/* LOGO + NAVIGATION */}
+        <div className="flex items-center gap-gutter-xl">
+          <Link to="/" aria-label="HomeCare - Trang chủ" className="flex shrink-0 items-center gap-gutter-sm">
+            <img src="/logo-mark.svg" alt="" className="h-9 w-9" />
+            <span className="font-display text-title-lg tracking-tight text-light-primary">HomeCare</span>
+          </Link>
 
-          <div>
-            <div className="text-base font-bold leading-none text-[#0F5F73] sm:text-lg">
-              HomeCare
-            </div>
+          <nav aria-label="Điều hướng chính" className="hidden items-center gap-gutter-xl lg:flex">
+            {storefrontLinks.map(([path, label]) => {
+              const active = activePath === path;
+              return <Link
+                key={path}
+                to={path}
+                aria-current={active ? "page" : undefined}
+                aria-haspopup={path === "/products" ? "true" : undefined}
+                aria-expanded={path === "/products" ? megaOpen : undefined}
+                onMouseEnter={() => setMegaOpen(path === "/products")}
+                onFocus={() => setMegaOpen(path === "/products")}
+                className={"hc-store-nav-link shrink-0 whitespace-nowrap border-b-2 py-gutter-xs text-label-lg uppercase tracking-wide transition-colors " + (active ? "is-active border-light-primary text-light-on-surface" : "border-transparent text-light-on-surface-variant hover:border-light-primary hover:text-light-primary")}
+              >{label}</Link>;
+            })}
+          </nav>
+        </div>
 
-            <div className="mt-1 hidden text-[10px] text-[#667085] sm:block">
-              Thiết bị tốt – Chăm sóc tận tâm
-            </div>
-          </div>
-        </Link>
-
-        {/* NAVIGATION */}
-        <nav ref={navRef} aria-label="Điều hướng chính" className="hc-store-nav hidden flex-1 items-center justify-center gap-3 lg:flex">
-          {storefrontLinks.map(([path, label]) => {
-            const active = activePath === path;
-            return <Link
-              key={path}
-              to={path}
-              aria-current={active ? "page" : undefined}
-              className={"hc-store-nav-link relative z-10 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-medium" + (active ? " is-active" : "")}
-            >{path === "/compare" ? <span className="flex items-center gap-1.5"><ArrowLeftRight size={15} />{label}</span> : label}</Link>;
-          })}
-          <span className="hc-store-nav-indicator" aria-hidden="true" style={{ width: navIndicator.width + "px", transform: "translateX(" + navIndicator.left + "px)", opacity: navIndicator.visible ? 1 : 0 }} />
-        </nav>
         {/* ACTIONS */}
-        <div className="ml-auto flex items-center gap-2">
-
-          <Link
-            to="/products"
-            className="hidden h-9 items-center gap-2 rounded-xl border border-[#E5E7EB] px-3 text-sm text-[#667085] transition-colors hover:border-[#0F5F73] hover:text-[#0F5F73] xl:flex"
-          >
-            <Search size={16} />
-            <span>Tìm kiếm</span>
+        <div onMouseEnter={() => setMegaOpen(false)} className="flex items-center gap-gutter-xs">
+          <Link to="/products" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" className={iconBtn}>
+            <Search size={20} />
           </Link>
 
           {/* Wishlist (CUS-11) is customer-only; guests are sent to login by the route guard. Staff accounts have no wishlist. */}
@@ -159,42 +140,42 @@ export default function Header() {
             aria-label="Sản phẩm yêu thích"
             title="Sản phẩm yêu thích"
             aria-current={location.pathname === "/wishlist" ? "page" : undefined}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] transition-colors hover:border-[#0F5F73] hover:text-[#0F5F73]"
+            className={iconBtn}
           >
-            <Heart size={17} />
+            <Heart size={20} />
           </Link>}
-
-          <Link
-            to="/cart"
-            aria-label="Giỏ hàng"
-            title="Mở giỏ hàng"
-            aria-current={location.pathname === "/cart" ? "page" : undefined}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] transition-colors hover:border-[#0F5F73] hover:text-[#0F5F73]"
-          >
-            <ShoppingCart size={17} />
-          </Link>
 
           {user && <Link
             to="/notifications"
             aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"}
             title="Thông báo"
             aria-current={location.pathname === "/notifications" ? "page" : undefined}
-            className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] transition-colors hover:border-[#0F5F73] hover:text-[#0F5F73]"
+            className={iconBtn}
           >
-            <Bell size={17} />
-            {unreadCount > 0 && <span className="absolute -right-1.5 -top-1.5 flex min-w-4 items-center justify-center rounded-full bg-[#B42318] px-1 text-[10px] font-bold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+            <Bell size={20} />
+            {unreadCount > 0 && <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-sale px-gutter-xs text-label-sm tabular-nums text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
           </Link>}
 
           <Link
             to={user ? roleHome[user.role] || "/profile" : "/login"}
             aria-label={user ? `Không gian của ${user.fullName || "tôi"}` : "Đăng nhập"}
-            className="flex h-9 items-center justify-center gap-2 rounded-xl border border-[#E5E7EB] px-2 text-[#667085] transition-colors hover:border-[#0F5F73] hover:text-[#0F5F73]"
+            className={iconBtn + (user ? " w-auto gap-gutter-sm px-gutter-sm" : "")}
           >
-            <User size={17} />
-            {user && <span className="hidden max-w-28 truncate text-xs lg:inline">{user.fullName || "Tài khoản"}</span>}
+            <User size={20} />
+            {user && <span className="hidden max-w-28 truncate text-label-md lg:inline">{user.fullName || "Tài khoản"}</span>}
           </Link>
 
-          {user && <button type="button" aria-label="Đăng xuất" title="Đăng xuất" disabled={signingOut} onClick={handleSignOut} className="hidden h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] hover:text-[#0F5F73] disabled:opacity-50 sm:flex"><LogOut size={17} /></button>}
+          <Link
+            to="/cart"
+            aria-label="Giỏ hàng"
+            title="Mở giỏ hàng"
+            aria-current={location.pathname === "/cart" ? "page" : undefined}
+            className={iconBtn}
+          >
+            <ShoppingCart size={20} />
+          </Link>
+
+          {user && <button type="button" aria-label="Đăng xuất" title="Đăng xuất" disabled={signingOut} onClick={handleSignOut} className={iconBtn + " hidden disabled:opacity-50 sm:inline-flex"}><LogOut size={20} /></button>}
 
           <button
             type="button"
@@ -202,22 +183,36 @@ export default function Header() {
             aria-expanded={menuOpen}
             aria-controls="storefront-mobile-nav"
             onClick={() => setMenuOpen(!menuOpen)}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#E5E7EB] text-[#667085] lg:hidden"
+            className={iconBtn + " lg:hidden"}
           >
-            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
-
         </div>
       </div>
-      {menuOpen && <nav id="storefront-mobile-nav" aria-label="Điều hướng trên điện thoại" className="grid gap-1 border-t border-[#E5E7EB] bg-white px-4 py-3 lg:hidden">
+      {megaOpen && <div role="region" aria-label="Danh mục sản phẩm" className="absolute inset-x-0 top-full hidden border-b border-light-outline-variant bg-light-surface-lowest shadow-lg lg:block">
+        <div className="mx-auto max-h-[70vh] max-w-page overflow-y-auto px-gutter-md py-gutter-lg lg:px-page-margin">
+          {catState.status === "ready" ? <>
+            {catState.groups.map((group) => (
+              <section key={group.id} className="mb-gutter-lg last:mb-0">
+                <h3 className="mb-gutter-sm text-title-sm text-light-on-surface">{group.name}</h3>
+                <div className="flex flex-wrap gap-gutter-sm">
+                  {group.items.map((item) => <Link key={item.id} to={`/products?category=${item.id}`} className="rounded-md border border-light-outline-variant bg-light-surface-lowest px-gutter-md py-gutter-xs text-body-md text-light-on-surface transition-colors duration-120 hover:border-light-primary hover:bg-light-primary hover:text-light-on-primary">{item.name}</Link>)}
+                </div>
+              </section>
+            ))}
+            <Link to="/products" className="mt-gutter-md inline-block text-label-lg text-light-primary hover:underline">Xem tất cả sản phẩm</Link>
+          </> : <p role="status" className="py-gutter-md text-body-md text-light-on-surface-variant">{catState.status === "error" ? "Không tải được danh mục. " : "Đang tải danh mục…"}{catState.status === "error" && <Link to="/products" className="text-light-primary underline">Xem tất cả sản phẩm</Link>}</p>}
+        </div>
+      </div>}
+      {menuOpen && <nav id="storefront-mobile-nav" aria-label="Điều hướng trên điện thoại" className="grid gap-gutter-xs border-t border-light-outline-variant bg-light-surface-lowest px-gutter-md py-gutter-sm lg:hidden">
         {storefrontLinks.map(([path, label]) => {
           const active = activePath === path;
-          return <Link key={path} to={path} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link rounded-xl px-4 py-3 text-sm ${active ? "is-active font-semibold text-[#0F5F73]" : "text-[#1F2937]"}`}>{label}</Link>;
+          return <Link key={path} to={path} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${active ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}>{label}</Link>;
         })}
-        {user && <Link to="/notifications" aria-current={location.pathname === "/notifications" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link flex items-center justify-between rounded-xl px-4 py-3 text-sm ${location.pathname === "/notifications" ? "is-active font-semibold text-[#0F5F73]" : "text-[#1F2937]"}`}><span>Thông báo</span>{unreadCount > 0 && <span className="rounded-full bg-[#B42318] px-2 py-0.5 text-[11px] font-bold text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>}
-        {user && <button type="button" disabled={signingOut} onClick={handleSignOut} className="flex items-center gap-2 px-4 py-3 text-left text-sm text-[#667085] disabled:opacity-50"><LogOut size={16} />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>}
+        {user && <Link to="/notifications" aria-current={location.pathname === "/notifications" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link flex items-center justify-between px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${location.pathname === "/notifications" ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}><span>Thông báo</span>{unreadCount > 0 && <span className="rounded-full bg-accent-sale px-gutter-sm text-label-sm text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>}
+        {user && <button type="button" disabled={signingOut} onClick={handleSignOut} className="flex items-center gap-gutter-sm px-gutter-md py-gutter-md text-left text-label-lg uppercase tracking-wide text-light-on-surface-variant disabled:opacity-50"><LogOut size={16} />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>}
       </nav>}
-      {error && <p role="alert" className="mx-auto max-w-7xl px-4 py-2 text-sm text-[#B42318]">{error}</p>}
+      {error && <p role="alert" className="mx-auto max-w-page px-gutter-md py-gutter-sm text-body-md text-accent-sale">{error}</p>}
     </header>
   );
 }

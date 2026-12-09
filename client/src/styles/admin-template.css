@@ -17,7 +17,7 @@
   --bg-page: #F7F8FA; --bg-card: #FFFFFF; --bg-sidebar: #1F2937; --bg-table-head: #F8F9FB; --bg-mute: #EDF0F4; --scrim: rgba(21, 26, 34, .55);
   --border: #E5E7EB; --border-input: #D0D5DD;
   --text: #1F2937; --text-2: #344054; --text-muted: #667085;
-  --accent: #0F5F73; --accent-dark: #0B4E60; --accent-tint: #EAF4F6; --accent-ink: #0F5F73;
+  --accent: #022448; --accent-dark: #1E3A5F; --accent-tint: #EEF2F8; --accent-ink: #022448;
   --ok-bg: #ECFDF3; --ok-text: #027A48; --warn-bg: #FFF7E6; --warn-text: #B54708; --bad-bg: #FEF3F2; --bad-text: #B42318; --danger: #B42318; --danger-dark: #912018;
 }
 .hc-app--staff { background: var(--bg-page); color: var(--text); font-size: 14px; line-height: 1.45; }
@@ -310,7 +310,7 @@
 .ad-status-bars li { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: 12px; font-size: 13px; }
 .ad-status-bars li:not(:has(.ad-status-track)) { grid-template-columns: 1fr auto; }
 .ad-status-track { height: 8px; overflow: hidden; border-radius: 999px; background: #eef2f6; }
-.ad-status-track > span { display: block; height: 100%; border-radius: inherit; background: #0f5f73; }
+.ad-status-track > span { display: block; height: 100%; border-radius: inherit; background: #022448; }
 
 /* Biểu đồ cột ngang một màu (tổng quan SALES). Cột có bo 4px ở đầu và neo vào đường nền. */
 .ad-hbars { list-style: none; margin: 0; padding: 0 4px 4px; display: grid; gap: 14px; }
