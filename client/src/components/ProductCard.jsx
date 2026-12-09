@@ -1,9 +1,4 @@
-import {
-  ShoppingCart,
-  Star,
-  ArrowRight,
-  Heart,
-} from "lucide-react";
+import { ShoppingCart, Star, Heart } from "lucide-react";
 
 import { formatPrice } from "../data";
 import { Badge } from "./ui/Badge.jsx";
@@ -51,91 +46,68 @@ export default function ProductCard({
   wishlistBusy = false,
 }) {
   if (mode === "admin") return <AdminProductCard product={product} onEdit={onEdit} onToggleActive={onToggleActive} busy={busy} />;
+  const unavailable = adding || !product.inStock;
   return (
-    <div className="group bg-white rounded-xl border border-[#E5E7EB] overflow-hidden hover:shadow-lg hover:border-[#0F5F73] transition-all">
-      {/* IMAGE */}
-      <div className="relative">
-      <button
-        type="button"
-        onClick={() => navigate(product.id)}
-        className="w-full text-left"
-      >
-        <div className="relative aspect-square bg-[#F7FAFC] overflow-hidden">
-          {product.image ? <img
-            src={product.image}
-            alt={product.name}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            onError={(event) => { event.currentTarget.hidden = true; }}
-          /> : <span className="flex h-full items-center justify-center text-sm text-[#94A3B8]">Chưa có hình ảnh</span>}
+    <article className="group flex h-full flex-col rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-sm transition-colors duration-120 hover:border-light-primary">
+        {/* IMAGE */}
+        <div className="relative aspect-square overflow-hidden rounded-xl bg-light-surface-low">
+          <button type="button" onClick={() => navigate(product.id)} aria-label={`Xem ${product.name}`} className="block h-full w-full">
+            {product.image ? <img
+              src={product.image}
+              alt={product.name}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+              onError={(event) => { event.currentTarget.hidden = true; }}
+            /> : <span className="flex h-full items-center justify-center text-body-sm text-light-on-surface-variant">Chưa có hình ảnh</span>}
+          </button>
 
-          <div className="absolute top-3 left-3 bg-white/90 backdrop-blur-sm rounded-lg px-2 py-1 text-xs font-semibold text-[#0F5F73]">
-            {product.brand}
-          </div>
-        </div>
-      </button>
-      {/* Wishlist heart sits beside (not inside) the image button; shown only where the page wires CUS-11. */}
-      {onToggleWishlist && <button
-        type="button"
-        onClick={() => onToggleWishlist(product)}
-        disabled={wishlistBusy}
-        aria-pressed={favorite}
-        aria-label={favorite ? `Bỏ yêu thích ${product.name}` : `Thêm ${product.name} vào yêu thích`}
-        className={`absolute top-3 right-3 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center transition-colors disabled:opacity-50 ${favorite ? "text-red-500" : "text-gray-500 hover:text-red-500"}`}
-        title={favorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
-      >
-        <Heart size={18} fill={favorite ? "currentColor" : "none"} />
-      </button>}
-      </div>
-
-      {/* CONTENT */}
-      <div className="p-4">
-        <button
-          type="button"
-          onClick={() => navigate(product.id)}
-          className="text-left"
-        >
-          <h3 className="font-semibold text-sm text-[#1F2937] leading-snug line-clamp-2 min-h-[40px] hover:text-[#0F5F73] transition-colors">
-            {product.name}
-          </h3>
-        </button>
-
-        {/* RATING */}
-        {Number.isFinite(Number(product.rating)) && product.rating !== null ? <div className="flex items-center gap-1 mt-2">
-          <Star size={13} className="fill-[#F59E0B] text-[#F59E0B]" />
-          <span className="text-xs font-medium text-[#1F2937]">{product.rating}</span>
-          <span className="text-xs text-[#94A3B8]">({product.reviews})</span>
-        </div> : <div className="mt-2 text-xs text-[#667085]">Chưa có đánh giá</div>}
-
-        {/* PRICE + CART */}
-        <div className="flex items-end justify-between gap-2 mt-3">
-          <div>
-            <div className="text-lg font-bold text-[#0F5F73]">
-              {formatPrice(product.price)}
-            </div>
-          </div>
+          {/* Wishlist heart sits beside (not inside) the image button; shown only where the page wires CUS-11. */}
+          {onToggleWishlist && <button
+            type="button"
+            onClick={() => onToggleWishlist(product)}
+            disabled={wishlistBusy}
+            aria-pressed={favorite}
+            aria-label={favorite ? `Bỏ yêu thích ${product.name}` : `Thêm ${product.name} vào yêu thích`}
+            title={favorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
+            className={`absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-lowest transition-colors disabled:opacity-50 ${favorite ? "text-accent-sale" : "text-light-on-surface hover:text-accent-sale"}`}
+          >
+            <Heart size={16} fill={favorite ? "currentColor" : "none"} />
+          </button>}
 
           <button
             type="button"
             onClick={() => onAddToCart(product)}
-            disabled={adding || !product.inStock}
-            className="w-9 h-9 rounded-lg bg-[#0F5F73] text-white flex items-center justify-center hover:bg-[#0B4E60] transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            disabled={unavailable}
+            className="absolute bottom-6 right-2 flex h-8 w-8 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-lowest text-light-on-surface transition-colors duration-120 hover:bg-light-primary hover:text-light-on-primary disabled:cursor-not-allowed disabled:opacity-50"
             title={!product.inStock ? "Sản phẩm hết hàng" : product.variant_count > 1 ? "Chọn SKU trên trang chi tiết" : "Thêm vào giỏ hàng"}
             aria-label={!product.inStock ? `Hết hàng: ${product.name}` : `Thêm ${product.name} vào giỏ hàng`}
           >
-            {adding ? <span className="text-xs" aria-hidden="true">…</span> : <ShoppingCart size={16} />}
+            {adding ? <span className="text-label-md" aria-hidden="true">…</span> : <ShoppingCart size={16} />}
           </button>
         </div>
 
-        {/* DETAIL */}
-        <button
-          type="button"
-          onClick={() => navigate(product.id)}
-          className="w-full mt-3 flex items-center justify-center gap-1 text-xs font-medium text-[#667085] hover:text-[#0F5F73] transition-colors"
-        >
-          Xem chi tiết
-          <ArrowRight size={13} />
-        </button>
-      </div>
-    </div>
+        {/* CONTENT: khối chữ bo tròn, nổi lên đè nhẹ lên ảnh */}
+        <div className="relative z-10 -mt-gutter-md flex flex-1 flex-col justify-between gap-gutter-sm rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-md shadow-md">
+        <div className="flex flex-col gap-gutter-xs">
+          <button type="button" onClick={() => navigate(product.id)} className="text-left">
+            <h3 className="line-clamp-2 min-h-10 text-title-sm text-light-on-surface transition-colors hover:text-light-primary">{product.name}</h3>
+          </button>
+          {Number.isFinite(Number(product.rating)) && product.rating !== null ? <div className="flex items-center gap-gutter-xs">
+            <Star size={14} className="fill-light-tertiary text-light-tertiary" />
+            <span className="text-label-sm tabular-nums text-light-on-surface">{product.rating} ({product.reviews})</span>
+          </div> : <p className="text-label-sm text-light-on-surface-variant">Chưa có đánh giá</p>}
+        </div>
+
+      <footer className="flex flex-col gap-gutter-xs">
+        <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-gutter-xs">
+          <span className="text-title-lg tabular-nums text-light-on-surface">{formatPrice(product.price)}</span>
+          {product.brand && <span title={product.brand} className="ml-auto max-w-full truncate rounded-sm bg-light-primary px-gutter-sm py-gutter-xs text-label-md uppercase tracking-wide text-light-on-primary">{product.brand}</span>}
+        </div>
+        <span className="flex items-center gap-gutter-xs text-body-sm text-light-on-surface-variant">
+          <span className={`h-2 w-2 rounded-full ${product.inStock ? "bg-light-primary" : "bg-accent-sale"}`} />
+          {product.inStock ? "Còn hàng" : "Hết hàng"}
+        </span>
+      </footer>
+        </div>
+    </article>
   );
 }

@@ -88,7 +88,7 @@
 .oc-order-footer small { display: block; margin-top: 3px; color: var(--oc-muted); }
 .oc-order-buttons, .oc-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .oc-button { display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 37px; padding: 7px 14px; border: 1px solid var(--oc-primary); border-radius: 8px; background: var(--oc-primary); color: white !important; font-size: 11px !important; font-weight: 600; line-height: 1.6; transition: background .2s, box-shadow .2s; }
-.oc-button:hover:not(:disabled) { background: var(--oc-primary-hover); border-color: var(--oc-primary-hover); box-shadow: 0 3px 8px #0f5f7318; }
+.oc-button:hover:not(:disabled) { background: var(--oc-primary-hover); border-color: var(--oc-primary-hover); box-shadow: 0 3px 8px #02244818; }
 .oc-button--outline { background: white; color: var(--oc-primary) !important; }
 .oc-button--outline:hover:not(:disabled) { background: #f7f8fa; }
 .oc-text-action { display: inline-flex; align-items: center; min-height: 37px; padding: 6px 4px; color: var(--oc-primary) !important; font-size: 11px; font-weight: 600; }
@@ -120,7 +120,7 @@
 .oc-payment-options { display: grid; gap: 12px; padding: 0; border: 0; margin: 0; }
 .oc-payment-option { display: flex; align-items: center; gap: 12px; padding: 17px; border: 1px solid var(--oc-border); border-radius: 8px; cursor: pointer; transition: border-color .25s ease, background-color .25s ease, transform .25s ease, box-shadow .25s ease; }
 .oc-payment-option:hover { border-color: #9ab9c1; }
-.oc-payment-option.is-selected { border-color: var(--oc-primary); background: #f4fafb; box-shadow: 0 4px 14px #0f5f730d; transform: translateY(-1px); }
+.oc-payment-option.is-selected { border-color: var(--oc-primary); background: #f4fafb; box-shadow: 0 4px 14px #0224480d; transform: translateY(-1px); }
 .oc-payment-option.is-disabled { cursor: not-allowed; color: #8794a3; background: #f8fafc; }
 .oc-payment-option.is-disabled:hover { border-color: var(--oc-border); }
 .oc-payment-option.is-disabled svg { color: #98a2b3; }
@@ -186,7 +186,7 @@
 .oc-stat { display: flex; align-items: center; gap: 16px; padding: 22px; }
 .oc-stat>div { display: flex; flex-direction: column; }
 .oc-stat span { color: #667085; font-size: 11px; }
-.oc-stat strong { font-size: 28px; color: #0F5F73; line-height: 1.4; }
+.oc-stat strong { font-size: 28px; color: #022448; line-height: 1.4; }
 .oc-staff-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .oc-toolbar { display: flex; gap: 12px; padding: 18px; border-bottom: 1px solid #e5e7eb; }
 .oc-search { display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px; padding: 10px 12px; background: #f7fafc; border: 1px solid #cbd8e2; border-radius: 10px; color: #667085; }
@@ -207,7 +207,7 @@
 .oc-staff-detail .oc-product { flex-wrap: wrap; }
 .oc-staff-actions { display: grid; gap: 12px; margin: 20px 0 12px; }
 .oc-checkbox { display: flex; align-items: flex-start; gap: 10px; font-size: 12px; }
-.oc-checkbox input { margin-top: 5px; accent-color: #0F5F73; }
+.oc-checkbox input { margin-top: 5px; accent-color: #022448; }
 .oc-cancel-form { display: grid; gap: 8px; margin-top: 20px; }
 .oc-footer { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 30px; padding: 40px max(24px, calc((100% - 1072px)/2)); background: #1e2e3e; color: #a9bdcd; font-size: 12px; }
 .oc-footer>div { display: flex; flex-direction: column; gap: 9px; }
