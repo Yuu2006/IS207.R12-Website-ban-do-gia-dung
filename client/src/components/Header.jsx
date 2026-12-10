@@ -20,6 +20,7 @@ import { groupCategories } from "../utils/category-groups.js";
 const storefrontLinks = [
   ["/", "Trang chủ"],
   ["/products", "Sản phẩm"],
+  ["/rentals", "Thuê đồ"],
   ["/compare", "So sánh"],
   ["/warranty", "Bảo hành"],
   ["/orders", "Đơn hàng"],
@@ -28,6 +29,7 @@ const storefrontLinks = [
 function activeStorefrontPath(pathname) {
   if (pathname === "/") return "/";
   if (pathname.startsWith("/products")) return "/products";
+  if (pathname === "/rentals" || pathname.startsWith("/rentals/")) return "/rentals";
   if (pathname === "/compare") return "/compare";
   if (pathname.startsWith("/warranty")) return "/warranty";
   if (pathname.startsWith("/orders")) return "/orders";

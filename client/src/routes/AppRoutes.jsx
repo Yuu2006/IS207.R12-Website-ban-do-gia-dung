@@ -33,12 +33,19 @@ import Wishlist from '../pages/customer/Wishlist.jsx';
 import ReviewModerationPage from '../pages/admin/ReviewModerationPage.jsx';
 import NotificationsPage from '../pages/customer/NotificationsPage.jsx';
 import AuditLogPage from '../pages/admin/AuditLogPage.jsx';
+import RentalsPage from '../pages/public/RentalsPage.jsx';
+import RentalCheckoutPage from '../pages/customer/RentalCheckoutPage.jsx';
+import CustomerRentalsPage from '../pages/customer/CustomerRentalsPage.jsx';
+import SalesRentalsPage from '../pages/sales/SalesRentalsPage.jsx';
+import WarehouseRentalsPage from '../pages/warehouse/WarehouseRentalsPage.jsx';
+import AdminRentalConfigsPage from '../pages/admin/AdminRentalConfigsPage.jsx';
 
 const RouteTransitionContext = createContext({ pathname: '/', direction: null });
 
 const storefrontPathOrder = [
   pathname => pathname === '/',
   pathname => pathname.startsWith('/products') || pathname.startsWith('/catalog/products'),
+  pathname => pathname === '/rentals' || pathname.startsWith('/rentals/'),
   pathname => pathname === '/compare',
   pathname => pathname.startsWith('/warranty'),
   pathname => pathname === '/checkout' || pathname === '/orders' || pathname.startsWith('/orders/'),
@@ -79,17 +86,18 @@ export default function AppRoutes() {
   // Trang đơn hàng khách tự dựng header storefront và CustomerRoute; nhân viên dùng AppShell; tải dữ liệu qua OrderServiceProvider.
   const orderWorkspace = <OrderWorkspace transitionDirection={direction} />;
   return <RouteTransitionContext.Provider value={{ pathname, direction }}><Routes>
-    <Route element={<PublicLayout />}><Route path="/" element={<HomePage />} /><Route path="/products" element={<ProductListPage />} /><Route path="/products/:id" element={<LiveCatalogProductPage />} /><Route path="/catalog/products/:id" element={<LiveCatalogProductPage />} /><Route path="/compare" element={<ComparePage />} /><Route path="/warranty" element={<WarrantyPage />} /><Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/wishlist" element={<Wishlist />} /></Route></Route>
+    <Route element={<PublicLayout />}><Route path="/" element={<HomePage />} /><Route path="/products" element={<ProductListPage />} /><Route path="/products/:id" element={<LiveCatalogProductPage />} /><Route path="/catalog/products/:id" element={<LiveCatalogProductPage />} /><Route path="/rentals" element={<RentalsPage />} /><Route path="/compare" element={<ComparePage />} /><Route path="/warranty" element={<WarrantyPage />} /><Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/wishlist" element={<Wishlist />} /></Route></Route>
+    <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/rentals/checkout" element={<RentalCheckoutPage />} /></Route>
     <Route path="/login" element={<LoginForm key="login" />} /><Route path="/register" element={<LoginForm key="register" initialScreen="register" />} /><Route path="/internal/login" element={<StaffLogin />} /><Route path="/forgot-password" element={<StaffLogin audience="customer" />} /><Route path="/internal" element={<Navigate to="/internal/login" replace />} />
     {['/cart', '/checkout', '/orders', '/orders/payment-return', '/orders/:orderId', '/payment/result'].map(path => <Route key={path} path={path} element={orderWorkspace} />)}
-    <Route element={<ProtectedRoute roles={['SALES', 'ADMIN']} />}><Route element={<AppShell />}><Route path="/sales/orders" element={orderWorkspace} /><Route path="/sales/returns" element={<ReturnManagementPage />} /></Route></Route>
+    <Route element={<ProtectedRoute roles={['SALES', 'ADMIN']} />}><Route element={<AppShell />}><Route path="/sales/orders" element={orderWorkspace} /><Route path="/sales/rentals" element={<SalesRentalsPage />} /><Route path="/sales/returns" element={<ReturnManagementPage />} /></Route></Route>
     <Route element={<ProtectedRoute />}><Route element={<AppShell />}>
       <Route path="/profile" element={<ProfilePage />} />
-      <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/customer" element={<WorkspacePage />} /><Route path="/addresses" element={<AddressesPage />} /><Route path="/customer/decision-tools" element={<DecisionToolsPage />} /><Route path="/customer/devices" element={<MyDevicesPage />} /></Route>
+      <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/customer" element={<WorkspacePage />} /><Route path="/addresses" element={<AddressesPage />} /><Route path="/customer/decision-tools" element={<DecisionToolsPage />} /><Route path="/customer/devices" element={<MyDevicesPage />} /><Route path="/customer/rentals" element={<CustomerRentalsPage />} /><Route path="/customer/rentals/:rentalId" element={<CustomerRentalsPage />} /></Route>
       <Route path="/notifications" element={<NotificationsPage />} />
-      <Route element={<ProtectedRoute roles={['ADMIN']} />}><Route path="/admin" element={<StaffOverviewPage />} /><Route path="/admin/fit-rules" element={<FitRulesPreviewPage />} /><Route path="/admin/products" element={<CatalogAdminPage />} /><Route path="/admin/care-rules" element={<CareRulesPage />} /><Route path="/admin/chatbot-faqs" element={<ChatbotFaqPage />} /><Route path="/admin/users" element={<UserAdminPage />} /><Route path="/admin/vouchers" element={<VoucherAdminPage />} /><Route path="/admin/reviews" element={<ReviewModerationPage />} /><Route path="/admin/reports" element={<ReportAdminPage />} /><Route path="/admin/audit-logs" element={<AuditLogPage />} /></Route>
+      <Route element={<ProtectedRoute roles={['ADMIN']} />}><Route path="/admin" element={<StaffOverviewPage />} /><Route path="/admin/fit-rules" element={<FitRulesPreviewPage />} /><Route path="/admin/products" element={<CatalogAdminPage />} /><Route path="/admin/rental-configs" element={<AdminRentalConfigsPage />} /><Route path="/admin/care-rules" element={<CareRulesPage />} /><Route path="/admin/chatbot-faqs" element={<ChatbotFaqPage />} /><Route path="/admin/users" element={<UserAdminPage />} /><Route path="/admin/vouchers" element={<VoucherAdminPage />} /><Route path="/admin/reviews" element={<ReviewModerationPage />} /><Route path="/admin/reports" element={<ReportAdminPage />} /><Route path="/admin/audit-logs" element={<AuditLogPage />} /></Route>
       <Route element={<ProtectedRoute roles={['SALES']} />}><Route path="/sales" element={<StaffOverviewPage />} /></Route>
-      <Route element={<ProtectedRoute roles={['WAREHOUSE']} />}><Route path="/warehouse" element={<StaffOverviewPage />} /><Route path="/warehouse/returns" element={<ReturnManagementPage />} /></Route>
+      <Route element={<ProtectedRoute roles={['WAREHOUSE']} />}><Route path="/warehouse" element={<StaffOverviewPage />} /><Route path="/warehouse/rentals" element={<WarehouseRentalsPage />} /><Route path="/warehouse/returns" element={<ReturnManagementPage />} /></Route>
       <Route element={<ProtectedRoute roles={['WAREHOUSE', 'ADMIN']} />}><Route path="/warehouse/inventory" element={<InventoryPage />} /><Route path="/warehouse/history" element={<InventoryHistoryPage />} /></Route>
     </Route></Route>
     <Route path="*" element={<div className="hc-status"><h1>Không tìm thấy trang</h1><Link to="/">Về trang chủ</Link></div>} />

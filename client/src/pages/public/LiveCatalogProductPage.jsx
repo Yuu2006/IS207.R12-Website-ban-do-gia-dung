@@ -3,8 +3,10 @@ import { ArrowLeft, ArrowLeftRight, Minus, Package, Plus, ShieldCheck, ShoppingC
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { API_URL } from '../../services/http-client.js';
 import { getProduct, getProductAttributes } from '../../services/catalog-service.js';
+import { listRentalProducts } from '../../services/rental-service.js';
 import { useOrderService } from '../../context/OrderServiceContext.jsx';
 import ProductReviews from '../../components/reviews/ProductReviews.jsx';
+import ProductRentalPanel from '../../components/rental/ProductRentalPanel.jsx';
 import '../customer/care-pages.css';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -61,6 +63,8 @@ export default function LiveCatalogProductPage() {
   const orderService = useOrderService();
   const [product, setProduct] = useState(null);
   const [attributes, setAttributes] = useState([]);
+  const [rentalConfigs, setRentalConfigs] = useState([]);
+  const [purchaseTab, setPurchaseTab] = useState(() => searchParams.get('tab') === 'rent' ? 'rent' : 'buy');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [quantity, setQuantity] = useState(1);
@@ -78,11 +82,17 @@ export default function LiveCatalogProductPage() {
     setQuantity(1);
     setActionMessage('');
     setActionError(false);
-    Promise.all([getProduct(id), getProductAttributes(id).catch(() => [])])
-      .then(([detail, specs]) => {
+    Promise.all([
+      getProduct(id),
+      getProductAttributes(id).catch(() => []),
+      listRentalProducts({ product_id: id, page_size: 50 }).catch(() => ({ items: [] })),
+    ])
+      .then(([detail, specs, rentalList]) => {
         if (!active) return;
         setProduct(detail);
         setAttributes(Array.isArray(specs) ? specs : []);
+        const rItems = Array.isArray(rentalList?.items) ? rentalList.items : [];
+        setRentalConfigs(rItems);
         setSelectedImage(0);
       })
       .catch(failure => { if (active) setError(failure.message || 'Không thể tải sản phẩm.'); })
@@ -99,6 +109,14 @@ export default function LiveCatalogProductPage() {
   useEffect(() => setImageFailed(false), [imageUrl]);
   const baseSpecifications = useMemo(() => productSpecifications(product?.specifications), [product?.specifications]);
   const availableQuantity = Math.min(5, Number(selected?.stock_quantity || 0));
+  const selectedRentalConfig = useMemo(
+    () => rentalConfigs.find(cfg => String(cfg.variantId) === String(selected?.id)) || null,
+    [rentalConfigs, selected?.id],
+  );
+  useEffect(() => {
+    if (loading) return;
+    if (!selectedRentalConfig && purchaseTab === 'rent') setPurchaseTab('buy');
+  }, [loading, selectedRentalConfig, purchaseTab]);
 
   function selectVariant(variantId) {
     const next = new URLSearchParams(searchParams);
@@ -152,22 +170,48 @@ export default function LiveCatalogProductPage() {
               {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.sku}{variant.variant_name ? ` · ${variant.variant_name}` : ''}</option>)}
             </select>
           </label>
-          <div className="live-product__price">{money(selected?.effective_price)}</div>
-          <span className={`live-product__stock${availableQuantity > 0 ? '' : ' live-product__stock--empty'}`}><Package size={15} aria-hidden="true" />{availableQuantity > 0 ? `Còn ${selected.stock_quantity} sản phẩm` : 'Tạm hết hàng'}</span>
-          <div className="live-product__service"><p><ShieldCheck size={15} aria-hidden="true" /> Bảo hành: {Number(product.warranty_months) > 0 ? `${product.warranty_months} tháng` : 'chưa công bố'}.</p><p><Truck size={15} aria-hidden="true" /> Phí giao hàng được tính tại bước thanh toán.</p><p><Zap size={15} aria-hidden="true" /> Tồn kho sẽ được kiểm tra lại khi đặt hàng.</p></div>
-          <div className="live-product__quantity" aria-label="Số lượng sản phẩm">
-            <button type="button" onClick={() => setQuantity(value => Math.max(1, value - 1))} disabled={quantity <= 1} aria-label="Giảm số lượng"><Minus size={15} /></button>
-            <span aria-live="polite">{quantity}</span>
-            <button type="button" onClick={() => setQuantity(value => Math.min(availableQuantity, 5, value + 1))} disabled={quantity >= availableQuantity} aria-label="Tăng số lượng"><Plus size={15} /></button>
-            <small>Tối đa {Math.min(availableQuantity, 5)} sản phẩm cho SKU này</small>
-          </div>
-          <div className="live-product__actions">
-            <button type="button" className="live-product__add" onClick={() => submitCartAction('add')} disabled={busy || availableQuantity < 1}><ShoppingCart size={17} />{busy ? 'Đang thêm…' : 'Thêm vào giỏ'}</button>
-            <button type="button" className="live-product__buy" onClick={() => submitCartAction('buy')} disabled={busy || availableQuantity < 1}>{busy ? 'Đang xử lý…' : 'Mua ngay'}</button>
-          </div>
-          {actionMessage && <div className={`live-product__action-message${actionError ? ' is-error' : ''}`} role={actionError ? 'alert' : 'status'}>
-            <span>{actionMessage}</span>{!actionError && <Link to="/checkout">Tiến hành thanh toán</Link>}
-          </div>}
+          {selectedRentalConfig && (
+            <div className="mt-3 inline-flex rounded-xl border border-[#C4C6CF] bg-[#F4F3F7] p-1" role="tablist" aria-label="Hình thức mua hoặc thuê">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={purchaseTab === 'buy'}
+                onClick={() => setPurchaseTab('buy')}
+                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${purchaseTab === 'buy' ? 'bg-[#022448] text-white' : 'text-[#43474E] hover:text-[#022448]'}`}
+              >
+                Mua sở hữu
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={purchaseTab === 'rent'}
+                onClick={() => setPurchaseTab('rent')}
+                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${purchaseTab === 'rent' ? 'bg-[#022448] text-white' : 'text-[#43474E] hover:text-[#022448]'}`}
+              >
+                Thuê ngắn hạn
+              </button>
+            </div>
+          )}
+          {(!selectedRentalConfig || purchaseTab === 'buy') ? <>
+            <div className="live-product__price">{money(selected?.effective_price)}</div>
+            <span className={`live-product__stock${availableQuantity > 0 ? '' : ' live-product__stock--empty'}`}><Package size={15} aria-hidden="true" />{availableQuantity > 0 ? `Còn ${selected.stock_quantity} sản phẩm` : 'Tạm hết hàng'}</span>
+            <div className="live-product__service"><p><ShieldCheck size={15} aria-hidden="true" /> Bảo hành: {Number(product.warranty_months) > 0 ? `${product.warranty_months} tháng` : 'chưa công bố'}.</p><p><Truck size={15} aria-hidden="true" /> Phí giao hàng được tính tại bước thanh toán.</p><p><Zap size={15} aria-hidden="true" /> Tồn kho sẽ được kiểm tra lại khi đặt hàng.</p></div>
+            <div className="live-product__quantity" aria-label="Số lượng sản phẩm">
+              <button type="button" onClick={() => setQuantity(value => Math.max(1, value - 1))} disabled={quantity <= 1} aria-label="Giảm số lượng"><Minus size={15} /></button>
+              <span aria-live="polite">{quantity}</span>
+              <button type="button" onClick={() => setQuantity(value => Math.min(availableQuantity, 5, value + 1))} disabled={quantity >= availableQuantity} aria-label="Tăng số lượng"><Plus size={15} /></button>
+              <small>Tối đa {Math.min(availableQuantity, 5)} sản phẩm cho SKU này</small>
+            </div>
+            <div className="live-product__actions">
+              <button type="button" className="live-product__add" onClick={() => submitCartAction('add')} disabled={busy || availableQuantity < 1}><ShoppingCart size={17} />{busy ? 'Đang thêm…' : 'Thêm vào giỏ'}</button>
+              <button type="button" className="live-product__buy" onClick={() => submitCartAction('buy')} disabled={busy || availableQuantity < 1}>{busy ? 'Đang xử lý…' : 'Mua ngay'}</button>
+            </div>
+            {actionMessage && <div className={`live-product__action-message${actionError ? ' is-error' : ''}`} role={actionError ? 'alert' : 'status'}>
+              <span>{actionMessage}</span>{!actionError && <Link to="/checkout">Tiến hành thanh toán</Link>}
+            </div>}
+          </> : (
+            <ProductRentalPanel rentalConfig={selectedRentalConfig} productId={product.id} />
+          )}
         </> : <p role="status">Sản phẩm hiện chưa có SKU đang bán.</p>}
         <Link className="live-product__compare" to={`/compare?product=${encodeURIComponent(product.id)}`}><ArrowLeftRight size={16} aria-hidden="true" />So sánh với sản phẩm cùng loại</Link>
       </section>
