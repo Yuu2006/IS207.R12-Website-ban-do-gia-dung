@@ -93,6 +93,27 @@ export function listRentalProducts(params = {}, { signal } = {}) {
   return requestApi(`/api/rentals/products${buildQuery(params)}`, { signal });
 }
 
+let rentableIdsPromise = null;
+
+/**
+ * Fetches the set of product IDs that currently have at least one active rental SKU.
+ * Never throws: returns an empty Set if the rental API or database tables are unavailable (RENT-UI-06).
+ */
+export function loadRentableProductIds() {
+  rentableIdsPromise ??= listRentalProducts({ page_size: 1 })
+    .then(result => {
+      const ids = Array.isArray(result?.rentableProductIds)
+        ? result.rentableProductIds
+        : (Array.isArray(result?.items) ? result.items.map(item => item.productId) : []);
+      return new Set(ids.map(String));
+    })
+    .catch(() => {
+      rentableIdsPromise = null;
+      return new Set();
+    });
+  return rentableIdsPromise;
+}
+
 export function checkRentalAvailability({ variantId, start, end, qty = 1 }, { signal } = {}) {
   return requestApi(`/api/rentals/availability${buildQuery({ variant_id: variantId, start, end, qty })}`, { signal });
 }

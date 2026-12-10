@@ -1,20 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDownWideNarrow, ArrowRight, ArrowUpNarrowWide, CalendarRange, Search, ShieldCheck, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowRight, ArrowUpNarrowWide, CalendarRange, Search, Sparkles } from 'lucide-react';
+import BrandTile from '../../components/common/BrandTile.jsx';
+import FilterPopover from '../../components/common/FilterPopover.jsx';
 import { formatVnd, listRentalProducts, resolveRentalImageUrl } from '../../services/rental-service.js';
+import { buildPriceBounds } from '../../utils/category-facets.js';
+import { countActiveFilters } from '../../utils/filter-popover-state.js';
 
-const DAILY_PRICE_RANGES = [
-  { key: 'all', label: 'Tất cả mức giá', min: '', max: '' },
-  { key: 'under_100k', label: 'Dưới 100.000 ₫/ngày', min: '', max: '99999' },
-  { key: '100k_150k', label: '100.000 – 150.000 ₫/ngày', min: '100000', max: '150000' },
-  { key: 'over_150k', label: 'Trên 150.000 ₫/ngày', min: '150001', max: '' },
-];
+const ALL_PRICES = [0, Number.MAX_SAFE_INTEGER];
 
 const SORT_OPTIONS = [
   ['price_asc', 'Giá thuê tăng dần', ArrowUpNarrowWide],
   ['price_desc', 'Giá thuê giảm dần', ArrowDownWideNarrow],
   ['newest', 'Mới cập nhật', Sparkles],
 ];
+
+const filterChipClass = (active) =>
+  `rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+    active
+      ? 'border-[#022448] bg-[#EEF2F8] font-medium text-[#022448]'
+      : 'border-[#E2E8F0] text-[#1F2937] hover:border-[#022448]'
+  }`;
 
 function RentalProductCard({ item, onSelect }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -103,23 +109,67 @@ export default function RentalsPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const selectedCategory = params.get('category') || '';
-  const [priceRangeKey, setPriceRangeKey] = useState('all');
+  const [selectedBrands, setSelectedBrands] = useState([]);
+  const [selectedWarranty, setSelectedWarranty] = useState([]);
+  const [priceRange, setPriceRange] = useState(ALL_PRICES);
+  const [priceDraft, setPriceDraft] = useState(null);
   const [minPriceInput, setMinPriceInput] = useState('');
   const [maxPriceInput, setMaxPriceInput] = useState('');
   const [sort, setSort] = useState('price_asc');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [showFilters, setShowFilters] = useState(true);
 
-  const [data, setData] = useState({ items: [], categories: [], pagination: { page: 1, pageSize: 15, totalItems: 0, totalPages: 0 } });
+  const [data, setData] = useState({
+    items: [],
+    categories: [],
+    facets: { brands: [], warranties: [], minDailyPrice: null, maxDailyPrice: null, itemCount: 0 },
+    pagination: { page: 1, pageSize: 12, totalItems: 0, totalPages: 0 },
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
-    document.title = 'Thuê thiết bị gia dụng ngắn hạn · HomeCare';
+    document.title = 'Cho thuê · HomeCare';
   }, []);
+
+  // Đổi loại thiết bị thì đặt lại bộ lọc hãng/giá/bảo hành của loại cũ để không giữ điều kiện lệch loại.
+  useEffect(() => {
+    setSelectedBrands([]);
+    setSelectedWarranty([]);
+    setPriceRange(ALL_PRICES);
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setPage(1);
+  }, [selectedCategory]);
+
+  const priceBounds = useMemo(() => {
+    const min = Number(data.facets?.minDailyPrice ?? 0);
+    const max = Number(data.facets?.maxDailyPrice ?? 0);
+    if (min > 0 && max > min) {
+      return buildPriceBounds([min, max]);
+    }
+    return null;
+  }, [data.facets?.minDailyPrice, data.facets?.maxDailyPrice]);
+
+  useEffect(() => {
+    setPriceDraft(priceBounds ? [priceBounds.min, priceBounds.max] : null);
+  }, [priceBounds?.min, priceBounds?.max]);
+
+  useEffect(() => {
+    if (!priceBounds || !priceDraft) return undefined;
+    const next = [
+      priceDraft[0] <= priceBounds.min ? 0 : priceDraft[0],
+      priceDraft[1] >= priceBounds.max ? Number.MAX_SAFE_INTEGER : priceDraft[1],
+    ];
+    if (next[0] === priceRange[0] && next[1] === priceRange[1]) return undefined;
+    const timer = window.setTimeout(() => {
+      setPriceRange(next);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [priceDraft, priceBounds, priceRange]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -135,12 +185,17 @@ export default function RentalsPage() {
     setLoading(true);
     setError('');
 
-    const preset = DAILY_PRICE_RANGES.find(r => r.key === priceRangeKey) || DAILY_PRICE_RANGES[0];
-    const minDaily = minPriceInput.trim() !== '' ? minPriceInput.trim() : preset.min;
-    const maxDaily = maxPriceInput.trim() !== '' ? maxPriceInput.trim() : preset.max;
+    const minDaily = minPriceInput.trim() !== ''
+      ? minPriceInput.trim()
+      : (priceRange[0] === 0 ? '' : String(priceRange[0]));
+    const maxDaily = maxPriceInput.trim() !== ''
+      ? maxPriceInput.trim()
+      : (priceRange[1] === Number.MAX_SAFE_INTEGER ? '' : String(priceRange[1]));
 
     listRentalProducts({
       category_id: selectedCategory,
+      brand_id: selectedBrands.join(','),
+      warranty_months: selectedWarranty.join(','),
       keyword: debouncedSearch,
       min_daily_price: minDaily,
       max_daily_price: maxDaily,
@@ -153,6 +208,7 @@ export default function RentalsPage() {
         setData({
           items: Array.isArray(result?.items) ? result.items : [],
           categories: Array.isArray(result?.categories) ? result.categories : [],
+          facets: result?.facets || { brands: [], warranties: [], minDailyPrice: null, maxDailyPrice: null, itemCount: 0 },
           pagination: result?.pagination || { page: 1, pageSize: 12, totalItems: 0, totalPages: 0 },
         });
       })
@@ -168,7 +224,7 @@ export default function RentalsPage() {
       active = false;
       controller.abort();
     };
-  }, [selectedCategory, debouncedSearch, priceRangeKey, minPriceInput, maxPriceInput, sort, page, reloadTick]);
+  }, [selectedCategory, selectedBrands, selectedWarranty, debouncedSearch, priceRange, minPriceInput, maxPriceInput, sort, page, reloadTick]);
 
   function selectCategory(catId) {
     const next = String(catId) === String(selectedCategory) ? '' : String(catId);
@@ -176,9 +232,32 @@ export default function RentalsPage() {
     setPage(1);
   }
 
+  function toggleBrand(brandId) {
+    const key = String(brandId);
+    setSelectedBrands(prev => (prev.includes(key) ? prev.filter(item => item !== key) : [...prev, key]));
+    setPage(1);
+  }
+
+  function toggleWarranty(months) {
+    const key = Number(months);
+    setSelectedWarranty(prev => (prev.includes(key) ? prev.filter(item => item !== key) : [...prev, key]));
+    setPage(1);
+  }
+
+  function resetPriceFilter() {
+    setMinPriceInput('');
+    setMaxPriceInput('');
+    setPriceRange(ALL_PRICES);
+    if (priceBounds) setPriceDraft([priceBounds.min, priceBounds.max]);
+    setPage(1);
+  }
+
   function clearAllFilters() {
     setParams({});
-    setPriceRangeKey('all');
+    setSelectedBrands([]);
+    setSelectedWarranty([]);
+    setPriceRange(ALL_PRICES);
+    if (priceBounds) setPriceDraft([priceBounds.min, priceBounds.max]);
     setMinPriceInput('');
     setMaxPriceInput('');
     setSearch('');
@@ -187,84 +266,84 @@ export default function RentalsPage() {
     setPage(1);
   }
 
-  const hasActiveFilters = Boolean(selectedCategory || priceRangeKey !== 'all' || minPriceInput || maxPriceInput || debouncedSearch);
-  const { items, categories, pagination } = data;
+  const { items, categories, facets, pagination } = data;
+  const sliderPriceActive = Boolean(priceBounds && (priceRange[0] !== 0 || priceRange[1] !== Number.MAX_SAFE_INTEGER));
+  const customPriceActive = minPriceInput.trim() !== '' || maxPriceInput.trim() !== '';
+  const priceActive = sliderPriceActive || customPriceActive;
+
+  const chips = [];
+  const currentCat = categories.find(cat => String(cat.id) === String(selectedCategory));
+  if (currentCat) {
+    chips.push({ key: 'cat', label: currentCat.name, remove: () => selectCategory('') });
+  }
+  (facets.brands || [])
+    .filter(brand => selectedBrands.includes(String(brand.id)))
+    .forEach(brand => {
+      chips.push({ key: `brand-${brand.id}`, label: brand.name, remove: () => toggleBrand(brand.id) });
+    });
+  if (priceActive) {
+    const lowLabel = minPriceInput.trim() !== ''
+      ? formatVnd(minPriceInput)
+      : formatVnd(priceRange[0] || priceBounds?.min || 0);
+    const highLabel = maxPriceInput.trim() !== ''
+      ? formatVnd(maxPriceInput)
+      : (priceRange[1] === Number.MAX_SAFE_INTEGER && !priceBounds ? 'trở lên' : formatVnd(priceRange[1] === Number.MAX_SAFE_INTEGER ? priceBounds.max : priceRange[1]));
+    chips.push({
+      key: 'price',
+      label: `${lowLabel} – ${highLabel}/ngày`,
+      remove: resetPriceFilter,
+    });
+  }
+  selectedWarranty.forEach(months => {
+    chips.push({
+      key: `warranty-${months}`,
+      label: `Bảo hành ${months} tháng`,
+      remove: () => toggleWarranty(months),
+    });
+  });
+
+  const activeFilterCount = countActiveFilters({
+    categorySelected: Boolean(selectedCategory),
+    brandCount: selectedBrands.length,
+    priceActive,
+    warrantyCount: selectedWarranty.length,
+  });
+  const hasAnySearchOrFilter = activeFilterCount > 0 || Boolean(debouncedSearch);
 
   return (
     <main className="min-h-screen bg-light-surface">
       <section className="border-b border-light-outline-variant bg-light-surface-lowest">
-        <div className="mx-auto max-w-page px-gutter-md py-gutter-xl lg:px-page-margin">
-          <nav aria-label="Đường dẫn" className="mb-gutter-sm flex items-center gap-gutter-sm text-body-md text-light-on-surface-variant">
+        <div className="mx-auto max-w-page px-gutter-md py-6 lg:px-page-margin">
+          <nav aria-label="Đường dẫn" className="mb-2 flex items-center gap-gutter-sm text-body-md text-light-on-surface-variant">
             <Link to="/" className="hover:text-light-primary">Trang chủ</Link>
             <span aria-hidden="true">/</span>
-            <span className="font-semibold text-light-on-surface" aria-current="page">Thuê đồ</span>
+            <span className="font-semibold text-light-on-surface" aria-current="page">Cho thuê</span>
           </nav>
 
-          <div className="flex flex-col justify-between gap-gutter-md lg:flex-row lg:items-end">
-            <div className="max-w-3xl">
-              <span className="inline-block rounded-sm bg-light-primary px-gutter-sm py-gutter-xs text-label-sm uppercase tracking-wider text-light-on-primary">
-                Thuê ngắn hạn · Có hoàn cọc
-              </span>
-              <h1 className="mt-gutter-sm font-display text-headline-md text-light-primary sm:text-4xl">
-                Cho thuê thiết bị gia dụng ngắn hạn
-              </h1>
-              <p className="mt-gutter-xs text-body-lg text-light-on-surface-variant">
-                Giải pháp tiện lợi cho căn hộ ngắn hạn, sự kiện hoặc trong thời gian chờ bảo dưỡng máy nhà. Giá ưu đãi theo tháng khi thuê từ 30 ngày, kiểm tra minh bạch và hoàn cọc sau khi thu hồi.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-gutter-sm rounded-2xl border border-light-outline-variant bg-[#EEF2F8] px-gutter-md py-gutter-sm text-body-sm text-light-primary">
-              <ShieldCheck size={18} aria-hidden="true" />
-              <span>Kho thuê tách riêng · 1 ngày đệm vệ sinh chuẩn trước mỗi lượt giao</span>
-            </div>
-          </div>
+          <h1 className="text-3xl font-bold text-light-on-surface">Cho thuê</h1>
         </div>
       </section>
 
-      <div className="mx-auto max-w-page px-gutter-md py-gutter-lg lg:px-page-margin">
-        <div className="mb-gutter-md flex flex-wrap items-center gap-gutter-sm">
-          <button
-            type="button"
-            onClick={() => setShowFilters(open => !open)}
-            aria-expanded={showFilters}
-            className="inline-flex items-center gap-gutter-sm rounded-xl border border-light-primary bg-light-surface-lowest px-gutter-md py-2 text-label-lg text-light-primary"
-          >
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>Bộ lọc thuê</span>
-          </button>
-
-          <div className="relative min-w-[240px] flex-1">
-            <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant" aria-hidden="true" />
-            <input
-              type="search"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              aria-label="Tìm kiếm thiết bị cho thuê"
-              placeholder="Tìm theo tên thiết bị, mã SKU hoặc thương hiệu…"
-              className="w-full rounded-xl border border-light-outline-variant bg-light-surface-lowest py-2 pl-10 pr-4 text-body-md text-light-on-surface outline-none focus:border-light-primary"
-            />
-          </div>
-
-          {hasActiveFilters && (
-            <button type="button" onClick={clearAllFilters} className="inline-flex items-center gap-1 rounded-xl border border-light-outline-variant bg-light-surface-lowest px-3 py-2 text-body-sm font-medium text-light-primary hover:border-light-primary">
-              <X size={14} aria-hidden="true" />
-              <span>Xóa lọc</span>
-            </button>
-          )}
-        </div>
-
-        {showFilters && (
-          <section aria-label="Bộ lọc thiết bị cho thuê" className="mb-gutter-lg rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-md">
-            <div className="grid gap-gutter-md lg:grid-cols-2">
+      <div className="mx-auto max-w-page px-gutter-md py-6 lg:px-page-margin">
+        <FilterPopover
+          activeCount={activeFilterCount}
+          chips={chips}
+          onClearAll={clearAllFilters}
+          panelLabel="Bộ lọc thiết bị cho thuê"
+          resultSummaryLabel={`Xem ${pagination.totalItems} thiết bị`}
+        >
+          <div className="space-y-4">
+            {categories.length > 0 && (
               <div>
-                <div className="mb-gutter-xs text-label-md uppercase tracking-wide text-light-on-surface-variant">
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   Loại thiết bị
                 </div>
-                <div className="flex flex-wrap gap-gutter-sm">
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
+                    aria-pressed={!selectedCategory}
                     onClick={() => selectCategory('')}
-                    className={`rounded-xl border px-3 py-1.5 text-body-md transition-colors ${!selectedCategory ? 'border-light-primary bg-[#EEF2F8] font-semibold text-light-primary' : 'border-light-outline-variant text-light-on-surface hover:border-light-primary'}`}
+                    className={filterChipClass(!selectedCategory)}
                   >
                     Tất cả
                   </button>
@@ -274,8 +353,9 @@ export default function RentalsPage() {
                       <button
                         key={cat.id}
                         type="button"
+                        aria-pressed={active}
                         onClick={() => selectCategory(cat.id)}
-                        className={`rounded-xl border px-3 py-1.5 text-body-md transition-colors ${active ? 'border-light-primary bg-[#EEF2F8] font-semibold text-light-primary' : 'border-light-outline-variant text-light-on-surface hover:border-light-primary'}`}
+                        className={filterChipClass(active)}
                       >
                         {cat.name}
                       </button>
@@ -283,61 +363,146 @@ export default function RentalsPage() {
                   })}
                 </div>
               </div>
+            )}
 
+            {(facets.brands || []).length > 0 && (
               <div>
-                <div className="mb-gutter-xs text-label-md uppercase tracking-wide text-light-on-surface-variant">
-                  Mức giá thuê / ngày
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Hãng
                 </div>
-                <div className="flex flex-wrap gap-gutter-sm">
-                  {DAILY_PRICE_RANGES.map(range => {
-                    const active = priceRangeKey === range.key && !minPriceInput && !maxPriceInput;
-                    return (
-                      <button
-                        key={range.key}
-                        type="button"
-                        onClick={() => {
-                          setPriceRangeKey(range.key);
+                <div className="flex flex-wrap gap-2">
+                  {facets.brands.map(brand => (
+                    <BrandTile
+                      key={brand.id}
+                      brand={brand}
+                      logo={brand.logoUrl}
+                      active={selectedBrands.includes(String(brand.id))}
+                      onToggle={() => toggleBrand(brand.id)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Khoảng giá thuê / ngày
+                </div>
+                {priceBounds && priceDraft && (
+                  <>
+                    <div className="mb-2 flex items-center justify-between text-sm font-medium tabular-nums text-[#1F2937]">
+                      <span>{formatVnd(priceDraft[0])}</span>
+                      <span>{formatVnd(priceDraft[1])}</span>
+                    </div>
+                    <div
+                      className="pl-price-slider"
+                      style={{
+                        '--price-start': `${((priceDraft[0] - priceBounds.min) / (priceBounds.max - priceBounds.min)) * 100}%`,
+                        '--price-end': `${((priceDraft[1] - priceBounds.min) / (priceBounds.max - priceBounds.min)) * 100}%`,
+                      }}
+                    >
+                      <div className="pl-price-slider__track" />
+                      <input
+                        type="range"
+                        aria-label="Giá thuê/ngày thấp nhất"
+                        min={priceBounds.min}
+                        max={priceBounds.max}
+                        step={priceBounds.step}
+                        value={priceDraft[0]}
+                        onChange={event => {
                           setMinPriceInput('');
                           setMaxPriceInput('');
-                          setPage(1);
+                          setPriceDraft(([, high]) => [Math.min(Number(event.target.value), high - priceBounds.step), high]);
                         }}
-                        className={`rounded-xl border px-3 py-1.5 text-body-md transition-colors ${active ? 'border-light-primary bg-[#EEF2F8] font-semibold text-light-primary' : 'border-light-outline-variant text-light-on-surface hover:border-light-primary'}`}
-                      >
-                        {range.label}
-                      </button>
-                    );
-                  })}
-                </div>
-                <div className="mt-gutter-sm flex flex-wrap items-center gap-gutter-sm">
-                  <label className="flex items-center gap-1.5 text-body-sm text-light-on-surface-variant">
-                    <span>Từ (₫/ngày):</span>
+                      />
+                      <input
+                        type="range"
+                        aria-label="Giá thuê/ngày cao nhất"
+                        min={priceBounds.min}
+                        max={priceBounds.max}
+                        step={priceBounds.step}
+                        value={priceDraft[1]}
+                        onChange={event => {
+                          setMinPriceInput('');
+                          setMaxPriceInput('');
+                          setPriceDraft(([low]) => [low, Math.max(Number(event.target.value), low + priceBounds.step)]);
+                        }}
+                      />
+                    </div>
+                  </>
+                )}
+
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <label className="pl-price-input">
+                    <span>Từ (₫/ngày)</span>
                     <input
                       type="number"
                       min="0"
                       step="10000"
                       value={minPriceInput}
-                      onChange={e => { setMinPriceInput(e.target.value.replace(/[^\d]/g, '')); setPage(1); }}
-                      placeholder="0"
-                      className="w-28 rounded-lg border border-light-outline-variant px-2.5 py-1 text-body-sm text-light-on-surface focus:border-light-primary"
+                      onChange={e => {
+                        setMinPriceInput(e.target.value.replace(/[^\d]/g, ''));
+                        setPage(1);
+                      }}
+                      placeholder={String(priceBounds?.min ?? 20000)}
                     />
                   </label>
-                  <label className="flex items-center gap-1.5 text-body-sm text-light-on-surface-variant">
-                    <span>Đến (₫/ngày):</span>
+                  <label className="pl-price-input">
+                    <span>Đến (₫/ngày)</span>
                     <input
                       type="number"
                       min="0"
                       step="10000"
                       value={maxPriceInput}
-                      onChange={e => { setMaxPriceInput(e.target.value.replace(/[^\d]/g, '')); setPage(1); }}
-                      placeholder="500000"
-                      className="w-28 rounded-lg border border-light-outline-variant px-2.5 py-1 text-body-sm text-light-on-surface focus:border-light-primary"
+                      onChange={e => {
+                        setMaxPriceInput(e.target.value.replace(/[^\d]/g, ''));
+                        setPage(1);
+                      }}
+                      placeholder={String(priceBounds?.max ?? 500000)}
                     />
                   </label>
                 </div>
               </div>
+
+              {(facets.warranties || []).length > 0 && (
+                <div>
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                    Thời hạn bảo hành
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {facets.warranties.map(months => {
+                      const active = selectedWarranty.includes(Number(months));
+                      return (
+                        <button
+                          key={months}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => toggleWarranty(months)}
+                          className={filterChipClass(active)}
+                        >
+                          {months} tháng
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-          </section>
-        )}
+          </div>
+        </FilterPopover>
+
+        <div className="relative mb-4">
+          <Search size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-light-on-surface-variant" aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            aria-label="Tìm kiếm thiết bị cho thuê"
+            placeholder="Tìm theo tên thiết bị, mã SKU hoặc thương hiệu…"
+            className="w-full rounded-xl border border-light-outline-variant bg-light-surface-lowest py-2.5 pl-10 pr-4 text-body-md text-light-on-surface outline-none focus:border-light-primary"
+          />
+        </div>
 
         <div className="mb-gutter-md flex flex-wrap items-center gap-gutter-md text-body-md">
           <span className="text-light-on-surface-variant">Sắp xếp:</span>
@@ -373,9 +538,9 @@ export default function RentalsPage() {
           <div className="rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-16 text-center">
             <h2 className="text-title-lg text-light-on-surface">Chưa có thiết bị cho thuê phù hợp</h2>
             <p className="mt-gutter-xs text-body-md text-light-on-surface-variant">
-              Hãy thử điều chỉnh bộ lọc loại thiết bị hoặc mức giá/ngày để xem các lựa chọn khác.
+              Hãy thử điều chỉnh bộ lọc loại thiết bị, hãng, giá/ngày hoặc bảo hành để xem các lựa chọn khác.
             </p>
-            {hasActiveFilters && (
+            {hasAnySearchOrFilter && (
               <button type="button" onClick={clearAllFilters} className="mt-gutter-md rounded-xl bg-light-primary px-gutter-md py-2 text-label-lg text-light-on-primary">
                 Xóa bộ lọc
               </button>

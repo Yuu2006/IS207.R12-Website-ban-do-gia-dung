@@ -113,15 +113,54 @@ export default function LiveCatalogProductPage() {
     () => rentalConfigs.find(cfg => String(cfg.variantId) === String(selected?.id)) || null,
     [rentalConfigs, selected?.id],
   );
+  const alternativeRentalConfigs = useMemo(() => {
+    if (selectedRentalConfig) return [];
+    const activeIds = new Set(variants.map(v => String(v.id)));
+    return rentalConfigs.filter(cfg => activeIds.has(String(cfg.variantId)));
+  }, [rentalConfigs, selectedRentalConfig, variants]);
+
+  // Đồng bộ lựa chọn từ ?tab= (Back/Forward hoặc link trực tiếp).
+  const tabParam = searchParams.get('tab');
+  useEffect(() => {
+    const desired = tabParam === 'rent' ? 'rent' : 'buy';
+    if (loading) {
+      setPurchaseTab(desired);
+      return;
+    }
+    if (desired === 'rent' && !selectedRentalConfig) {
+      setPurchaseTab('buy');
+      return;
+    }
+    setPurchaseTab(desired);
+  }, [tabParam, loading, selectedRentalConfig]);
+
+  // Nếu URL đang có ?tab=rent nhưng SKU hiện tại không cho thuê thì quay về Mua và bỏ ?tab=rent trên URL.
   useEffect(() => {
     if (loading) return;
-    if (!selectedRentalConfig && purchaseTab === 'rent') setPurchaseTab('buy');
-  }, [loading, selectedRentalConfig, purchaseTab]);
+    if (!selectedRentalConfig && tabParam === 'rent') {
+      const next = new URLSearchParams(searchParams);
+      next.delete('tab');
+      setSearchParams(next, { replace: true });
+    }
+  }, [loading, selectedRentalConfig, tabParam, searchParams, setSearchParams]);
 
-  function selectVariant(variantId) {
+  function changePurchaseTab(nextTab) {
+    const normalized = nextTab === 'rent' && selectedRentalConfig ? 'rent' : 'buy';
+    setPurchaseTab(normalized);
+    const next = new URLSearchParams(searchParams);
+    if (normalized === 'rent') next.set('tab', 'rent');
+    else next.set('tab', 'buy');
+    setSearchParams(next, { replace: true });
+    setActionMessage('');
+  }
+
+  function selectVariant(variantId, nextTab = null) {
     const next = new URLSearchParams(searchParams);
     next.set('variantId', variantId);
+    if (nextTab === 'rent') next.set('tab', 'rent');
+    else if (nextTab === 'buy') next.set('tab', 'buy');
     setSearchParams(next, { replace: true });
+    if (nextTab) setPurchaseTab(nextTab);
     setQuantity(1);
     setActionMessage('');
   }
@@ -170,26 +209,53 @@ export default function LiveCatalogProductPage() {
               {variants.map(variant => <option key={variant.id} value={variant.id}>{variant.sku}{variant.variant_name ? ` · ${variant.variant_name}` : ''}</option>)}
             </select>
           </label>
-          {selectedRentalConfig && (
-            <div className="mt-3 inline-flex rounded-xl border border-[#C4C6CF] bg-[#F4F3F7] p-1" role="tablist" aria-label="Hình thức mua hoặc thuê">
+          {selectedRentalConfig ? (
+            <div className="mt-3 grid grid-cols-2 gap-2.5" role="tablist" aria-label="Hình thức mua hoặc thuê">
               <button
                 type="button"
                 role="tab"
                 aria-selected={purchaseTab === 'buy'}
-                onClick={() => setPurchaseTab('buy')}
-                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${purchaseTab === 'buy' ? 'bg-[#022448] text-white' : 'text-[#43474E] hover:text-[#022448]'}`}
+                onClick={() => changePurchaseTab('buy')}
+                className={`flex flex-col items-start rounded-xl border-2 px-4 py-3 text-left transition-colors ${
+                  purchaseTab === 'buy'
+                    ? 'border-[#022448] bg-[#022448] text-white shadow-sm'
+                    : 'border-[#C4C6CF] bg-white text-[#1A1C1E] hover:border-[#022448]'
+                }`}
               >
-                Mua sở hữu
+                <span className="text-base font-bold">Mua</span>
+                <span className={`mt-0.5 text-xs font-medium tabular-nums ${purchaseTab === 'buy' ? 'text-white/90' : 'text-[#43474E]'}`}>
+                  {money(selected?.effective_price)}
+                </span>
               </button>
               <button
                 type="button"
                 role="tab"
                 aria-selected={purchaseTab === 'rent'}
-                onClick={() => setPurchaseTab('rent')}
-                className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors ${purchaseTab === 'rent' ? 'bg-[#022448] text-white' : 'text-[#43474E] hover:text-[#022448]'}`}
+                onClick={() => changePurchaseTab('rent')}
+                className={`flex flex-col items-start rounded-xl border-2 px-4 py-3 text-left transition-colors ${
+                  purchaseTab === 'rent'
+                    ? 'border-[#022448] bg-[#022448] text-white shadow-sm'
+                    : 'border-[#C4C6CF] bg-white text-[#1A1C1E] hover:border-[#022448]'
+                }`}
               >
-                Thuê ngắn hạn
+                <span className="text-base font-bold">Thuê</span>
+                <span className={`mt-0.5 text-xs font-medium tabular-nums ${purchaseTab === 'rent' ? 'text-white/90' : 'text-[#43474E]'}`}>
+                  từ {money(selectedRentalConfig.dailyPrice)}/ngày
+                </span>
               </button>
+            </div>
+          ) : alternativeRentalConfigs.length > 0 && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-[#C4C6CF] bg-[#EEF2F8] px-3.5 py-2.5 text-xs text-[#022448]">
+              {alternativeRentalConfigs.map(cfg => (
+                <button
+                  key={cfg.variantId}
+                  type="button"
+                  onClick={() => selectVariant(cfg.variantId, 'rent')}
+                  className="font-semibold text-[#022448] underline underline-offset-2 hover:text-[#1E3A5F]"
+                >
+                  Phiên bản {cfg.sku} có cho thuê (từ {money(cfg.dailyPrice)}/ngày)
+                </button>
+              ))}
             </div>
           )}
           {(!selectedRentalConfig || purchaseTab === 'buy') ? <>

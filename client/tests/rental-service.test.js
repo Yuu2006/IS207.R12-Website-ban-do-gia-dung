@@ -15,6 +15,13 @@ import {
   saveAdminRentalConfig,
   transitionRental,
 } from '../src/services/rental-service.js';
+import {
+  countActiveFilters,
+  formatFilterButtonLabel,
+  INITIAL_FILTER_POPOVER_STATE,
+  isFilterPopoverOpen,
+  reduceFilterPopoverState,
+} from '../src/utils/filter-popover-state.js';
 
 const originalFetch = globalThis.fetch;
 let vite;
@@ -168,10 +175,53 @@ test('storefront Header exposes Thuê đồ link next to Sản phẩm and Rental
   const pageHtml = renderToStaticMarkup(
     createElement(MemoryRouter, { initialEntries: ['/rentals'] }, createElement(RentalsPage)),
   );
-  assert.match(pageHtml, /Cho thuê thiết bị gia dụng ngắn hạn/);
+  assert.match(pageHtml, /<h1[^>]*>Cho thuê<\/h1>/);
+  assert.doesNotMatch(pageHtml, /Kho thuê tách riêng/, 'Old verbose rental hero notice must be removed');
+  assert.match(pageHtml, /aria-expanded="false"/, 'FilterPopover must be closed by default on /rentals');
+  assert.doesNotMatch(pageHtml, /Loại thiết bị/, 'Filter panel contents must not render inline when closed');
 
   for (const [name, StaffPage] of [['sales', SalesRentalsPage], ['warehouse', WarehouseRentalsPage], ['admin', AdminRentalConfigsPage]]) {
     const staffHtml = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(StaffPage)));
     assert.ok(!staffHtml.includes('<dialog'), `${name} rental page must not mount an empty dialog before selection`);
   }
+});
+
+test('FilterPopover state machine and active filter counter follow hover, pin, drag/type protection, and Esc close rules', () => {
+  assert.equal(countActiveFilters(), 0);
+  assert.equal(formatFilterButtonLabel(0), 'Lọc');
+  assert.equal(
+    countActiveFilters({ categorySelected: true, brandCount: 2, priceActive: true, warrantyCount: 1 }),
+    5,
+  );
+  assert.equal(formatFilterButtonLabel(2), 'Lọc (2)');
+
+  // Default closed -> hover opens -> hoverLeaveTimeout closes when unpinned and not interacting
+  let state = INITIAL_FILTER_POPOVER_STATE;
+  assert.equal(isFilterPopoverOpen(state), false);
+  state = reduceFilterPopoverState(state, { type: 'hoverEnter' });
+  assert.equal(isFilterPopoverOpen(state), true);
+  state = reduceFilterPopoverState(state, { type: 'hoverLeaveTimeout' });
+  assert.equal(isFilterPopoverOpen(state), false);
+
+  // While dragging price slider or typing number, leaving panel must NOT auto-close
+  state = reduceFilterPopoverState(state, { type: 'hoverEnter' });
+  state = reduceFilterPopoverState(state, { type: 'interactionStart' });
+  state = reduceFilterPopoverState(state, { type: 'hoverLeaveTimeout' });
+  assert.equal(isFilterPopoverOpen(state), true, 'must stay open while slider/input interaction is active');
+  state = reduceFilterPopoverState(state, { type: 'interactionEnd' });
+  state = reduceFilterPopoverState(state, { type: 'hoverLeaveTimeout' });
+  assert.equal(isFilterPopoverOpen(state), false, 'closes once interaction ends and pointer already left');
+
+  // Pinning keeps open across hoverLeaveTimeout; clicking button again or Esc (closeAll) closes even while hovered
+  state = reduceFilterPopoverState(state, { type: 'hoverEnter' });
+  state = reduceFilterPopoverState(state, { type: 'togglePin' });
+  state = reduceFilterPopoverState(state, { type: 'hoverLeaveTimeout' });
+  assert.equal(isFilterPopoverOpen(state), true, 'pinned popover ignores hoverLeaveTimeout');
+  state = reduceFilterPopoverState(state, { type: 'togglePin' });
+  assert.equal(isFilterPopoverOpen(state), false, 'second click unpins and closes');
+
+  state = reduceFilterPopoverState(state, { type: 'togglePin' });
+  assert.equal(isFilterPopoverOpen(state), true);
+  state = reduceFilterPopoverState(state, { type: 'closeAll' });
+  assert.equal(isFilterPopoverOpen(state), false);
 });
