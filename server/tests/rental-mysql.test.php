@@ -182,6 +182,15 @@ if ($mode === 'test') {
     rentalVerify($cfg['salesStockQuantity'] === 7 && $cfg['rentalPoolQuantity'] === 3 && $cfg['rentalOnHandQuantity'] === 3, 'Sales stock 10->7, rental pool 0->3');
     rentalVerify((int) rentalScalar($pdo, "SELECT COUNT(*) FROM inventory_movements WHERE variant_id = 9101 AND movement_type = 'RENTAL_POOL_IN' AND quantity_change = -3") === 1, 'RENTAL_POOL_IN recorded');
 
+    // Public rental listing filters: warranty_months, multi-brand, facets, rentableProductIds (RENT-UI-04/06)
+    $pub24 = $service->listPublicProducts(['warranty_months' => '24', 'brand_id' => '1']);
+    rentalVerify(in_array('9101', array_column($pub24['items'], 'variantId'), true), 'warranty_months=24 & brand_id=1 matches SKU 9101');
+    rentalVerify(in_array('910', $pub24['rentableProductIds'], true), 'rentableProductIds includes product 910');
+    rentalVerify(in_array(24, $pub24['facets']['warranties'], true), 'facets.warranties exposes 24 months');
+    $pubNoMatch = $service->listPublicProducts(['warranty_months' => '36']);
+    rentalVerify($pubNoMatch['items'] === [], 'warranty_months=36 returns empty items when none have 36m warranty');
+    rentalExpectError(fn () => $service->listPublicProducts(['warranty_months' => 'abc']), 422);
+
     // RBAC checks
     rentalExpectError(fn () => $service->saveAdminConfig($sales, 9101, ['isEnabled' => true, 'dailyPrice' => 100000, 'depositAmount' => 0, 'lateFeePerDay' => 0, 'minDays' => 1, 'maxDays' => 10, 'rentalPoolQuantity' => 1]), 403);
     rentalExpectError(fn () => $service->checkAvailability(['variant_id' => 9103, 'start' => '2027-01-10', 'end' => '2027-01-16']), 404, 'RENTAL_NOT_FOUND');

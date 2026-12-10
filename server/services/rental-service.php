@@ -289,7 +289,8 @@ final class RentalService
         $filters = [
             'productId' => $this->optionalPositiveInt($query['product_id'] ?? null, 'product_id'),
             'categoryId' => $this->optionalPositiveInt($query['category_id'] ?? null, 'category_id'),
-            'brandId' => $this->optionalPositiveInt($query['brand_id'] ?? null, 'brand_id'),
+            'brandIds' => $this->optionalPositiveIntList($query['brand_id'] ?? null, 'brand_id', 30),
+            'warrantyMonths' => $this->optionalPositiveIntList($query['warranty_months'] ?? null, 'warranty_months', 20),
             'keyword' => trim((string) ($query['keyword'] ?? '')),
             'minDailyPrice' => $this->optionalNonNegativeMoney($query['min_daily_price'] ?? ($query['min_price'] ?? null), 'min_daily_price'),
             'maxDailyPrice' => $this->optionalNonNegativeMoney($query['max_daily_price'] ?? ($query['max_price'] ?? null), 'max_daily_price'),
@@ -307,6 +308,8 @@ final class RentalService
         return [
             'items' => $items,
             'categories' => $result['categories'],
+            'facets' => $result['facets'],
+            'rentableProductIds' => $result['rentableProductIds'],
             'pagination' => $result['pagination'],
         ];
     }
@@ -2346,6 +2349,29 @@ final class RentalService
     {
         if ($value === null || $value === '') return null;
         return $this->requiredPositiveInt($value, $field);
+    }
+
+    /**
+     * Parses a comma-separated list (or array) of positive integers (e.g. brand_id=1,2 or warranty_months=12,24).
+     */
+    private function optionalPositiveIntList(mixed $value, string $field, int $maxItems): array
+    {
+        if ($value === null || $value === '') return [];
+        $rawList = is_array($value) ? $value : explode(',', (string) $value);
+        $clean = [];
+        foreach ($rawList as $token) {
+            $trimmed = trim((string) $token);
+            if ($trimmed === '') continue;
+            $clean[] = $this->requiredPositiveInt($trimmed, $field);
+        }
+        $unique = array_values(array_unique($clean));
+        if (count($unique) > $maxItems) {
+            throw new ApiException("Trường {$field} nhận tối đa {$maxItems} giá trị.", 422, [
+                'code' => 'INVALID_INPUT',
+                'fields' => [$field => "Tối đa {$maxItems} lựa chọn."],
+            ]);
+        }
+        return $unique;
     }
 
     private function boundedInt(mixed $value, int $min, int $max, string $field): int

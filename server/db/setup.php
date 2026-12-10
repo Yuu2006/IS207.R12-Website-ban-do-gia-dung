@@ -52,7 +52,7 @@ function setupSeeds(): array
         ['name' => '008_orders_payments'], ['name' => '009_reviews_audit'], ['name' => '010_decision_tools'],
         ['name' => '011_catalog_real_images', 'optional' => true], ['name' => '012_catalog_expansion'],
         ['name' => '013_catalog_expansion_images', 'optional' => true], ['name' => '014_brand_logos', 'optional' => true],
-        ['name' => '015_rentals_demo'],
+        ['name' => '015_rentals_demo'], ['name' => '016_rentals_catalog'],
     ];
 }
 

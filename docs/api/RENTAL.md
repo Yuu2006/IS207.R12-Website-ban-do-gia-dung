@@ -1,6 +1,6 @@
 # Cho thuê thiết bị ngắn hạn (RENT-01..07)
 
-Nguồn: `server/routes/rental-routes.php` → `controllers/rental-controller.php` → `services/rental-service.php` → `models/rental-model.php`. Migration `027_rental_system.sql`, seed demo `015_rentals_demo.sql`.
+Nguồn: `server/routes/rental-routes.php` → `controllers/rental-controller.php` → `services/rental-service.php` → `models/rental-model.php`. Migration `027_rental_system.sql`, seed demo `015_rentals_demo.sql` và `016_rentals_catalog.sql`.
 
 ## Quy tắc nghiệp vụ đã chốt
 
@@ -42,7 +42,7 @@ Envelope chung `{ success, message, data | errors: { code, fields } }`. Ghi cầ
 
 | Method/path | Quyền | Ghi chú |
 | --- | --- | --- |
-| GET `/api/rentals/products` | Công khai | Lọc `category_id, brand_id, product_id, keyword, min_daily_price, max_daily_price, sort, page, page_size` |
+| GET `/api/rentals/products` | Công khai | Lọc `category_id, brand_id (một hoặc nhiều ID cách nhau dấu phẩy), warranty_months (một hoặc nhiều mức tháng cách nhau dấu phẩy), product_id, keyword, min_daily_price, max_daily_price, sort, page, page_size`; trả `{ items, categories, facets: { brands, warranties, minDailyPrice, maxDailyPrice, itemCount }, rentableProductIds, pagination }` |
 | GET `/api/rentals/availability?variant_id&start&end&qty` | Công khai | `{ availableUnits, canRent, rentalDays, pricing }` |
 | POST `/api/rentals/quote` | CUSTOMER | Báo giá chính thức + `quoteFingerprint` |
 | POST `/api/rentals` | CUSTOMER | `{ variantId, startDate, endDate, quantity, addressId, paymentMethod, termsAccepted, quoteFingerprint?, note? }`; `Idempotency-Key` bắt buộc; trả `{ rental, payment }` |
@@ -62,8 +62,9 @@ Lỗi chính: 404 `RENTAL_NOT_FOUND`, 409 `NOT_AVAILABLE`, `RENTAL_DISABLED`, `R
 
 | Route | Vai trò |
 | --- | --- |
-| `/rentals` | Danh sách thiết bị cho thuê (menu "Thuê đồ") |
-| `/products/:id?tab=rent` | Tab "Thuê ngắn hạn": chọn ngày, SL, xem lịch trống + bảng phí |
+| `/rentals` | Danh sách thiết bị cho thuê (tiêu đề gọn "Cho thuê", bộ lọc ẩn `FilterPopover` theo loại, hãng, khoảng giá/ngày, bảo hành) |
+| `/products` | Danh sách sản phẩm bán, gắn nhãn nhỏ "Cho thuê" cho sản phẩm có ít nhất 1 SKU đang cho thuê; dùng chung `FilterPopover` |
+| `/products/:id[?variantId=…&tab=buy\|rent]` | Bộ chọn lớn **Mua** \| **Thuê** khi SKU đang chọn có cấu hình thuê (hoặc gợi ý chuyển sang SKU cho thuê của cùng sản phẩm) |
 | `/rentals/checkout` | Chọn địa chỉ, COD/VNPay, đồng ý điều khoản |
 | `/customer/rentals[/:id]` | Đơn thuê, timeline, hủy, gia hạn, quyết toán cọc |
 | `/sales/rentals` | Xác nhận/từ chối, lịch giao/thu hôm nay, hoàn cọc, thu nợ |

@@ -158,9 +158,15 @@ final class RentalModel
             $params[] = $filters['categoryId'];
             $params[] = $filters['categoryId'];
         }
-        if ($filters['brandId'] !== null) {
-            $where[] = 'p.brand_id = ?';
-            $params[] = $filters['brandId'];
+        if ($filters['brandIds'] !== []) {
+            $placeholders = implode(', ', array_fill(0, count($filters['brandIds']), '?'));
+            $where[] = "p.brand_id IN ({$placeholders})";
+            array_push($params, ...$filters['brandIds']);
+        }
+        if ($filters['warrantyMonths'] !== []) {
+            $placeholders = implode(', ', array_fill(0, count($filters['warrantyMonths']), '?'));
+            $where[] = "p.warranty_months IN ({$placeholders})";
+            array_push($params, ...$filters['warrantyMonths']);
         }
         if ($filters['keyword'] !== '') {
             $where[] = '(p.name LIKE ? OR pv.sku LIKE ? OR b.name LIKE ?)';
@@ -228,6 +234,43 @@ final class RentalModel
             ORDER BY c.name ASC
         ")->fetchAll(PDO::FETCH_ASSOC);
 
+        $facetSql = "
+            FROM rental_configs rc
+            JOIN product_variants pv ON pv.id = rc.variant_id AND pv.is_active = 1 AND COALESCE(pv.is_deleted, 0) = 0
+            JOIN products p ON p.id = pv.product_id AND p.is_active = 1 AND COALESCE(p.is_deleted, 0) = 0
+            JOIN categories c ON c.id = p.category_id AND c.is_active = 1 AND COALESCE(c.is_deleted, 0) = 0
+            JOIN brands b ON b.id = p.brand_id
+            WHERE rc.is_enabled = 1 AND rc.rental_pool_quantity > 0
+        ";
+        $facetParams = [];
+        if ($filters['categoryId'] !== null) {
+            $facetSql .= ' AND (p.category_id = ? OR c.parent_id = ?)';
+            $facetParams[] = $filters['categoryId'];
+            $facetParams[] = $filters['categoryId'];
+        }
+
+        $brandStmt = $this->pdo->prepare("SELECT b.id, b.name, b.logo_url, COUNT(*) AS item_count {$facetSql} GROUP BY b.id, b.name, b.logo_url ORDER BY b.name ASC");
+        $brandStmt->execute($facetParams);
+        $brandRows = $brandStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $warrantyStmt = $this->pdo->prepare("SELECT DISTINCT p.warranty_months {$facetSql} AND p.warranty_months > 0 ORDER BY p.warranty_months ASC");
+        $warrantyStmt->execute($facetParams);
+        $warrantyRows = $warrantyStmt->fetchAll(PDO::FETCH_COLUMN);
+
+        $priceStmt = $this->pdo->prepare("SELECT MIN(rc.daily_price) AS min_daily_price, MAX(rc.daily_price) AS max_daily_price, COUNT(*) AS item_count {$facetSql}");
+        $priceStmt->execute($facetParams);
+        $priceRow = $priceStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        $rentableProductIds = array_map('strval', $this->pdo->query("
+            SELECT DISTINCT p.id
+            FROM rental_configs rc
+            JOIN product_variants pv ON pv.id = rc.variant_id AND pv.is_active = 1 AND COALESCE(pv.is_deleted, 0) = 0
+            JOIN products p ON p.id = pv.product_id AND p.is_active = 1 AND COALESCE(p.is_deleted, 0) = 0
+            JOIN categories c ON c.id = p.category_id AND c.is_active = 1 AND COALESCE(c.is_deleted, 0) = 0
+            WHERE rc.is_enabled = 1 AND rc.rental_pool_quantity > 0
+            ORDER BY p.id ASC
+        ")->fetchAll(PDO::FETCH_COLUMN));
+
         return [
             'rows' => $rows,
             'categories' => array_map(static fn (array $cat): array => [
@@ -235,6 +278,19 @@ final class RentalModel
                 'name' => $cat['name'],
                 'parentId' => $cat['parent_id'] === null ? null : (string) $cat['parent_id'],
             ], $catRows),
+            'facets' => [
+                'brands' => array_map(static fn (array $brand): array => [
+                    'id' => (string) $brand['id'],
+                    'name' => $brand['name'],
+                    'logoUrl' => $brand['logo_url'] ?: '',
+                    'count' => (int) $brand['item_count'],
+                ], $brandRows),
+                'warranties' => array_values(array_map('intval', $warrantyRows)),
+                'minDailyPrice' => $priceRow['min_daily_price'] !== null ? self::money($priceRow['min_daily_price']) : null,
+                'maxDailyPrice' => $priceRow['max_daily_price'] !== null ? self::money($priceRow['max_daily_price']) : null,
+                'itemCount' => (int) ($priceRow['item_count'] ?? 0),
+            ],
+            'rentableProductIds' => $rentableProductIds,
             'pagination' => [
                 'page' => $page,
                 'pageSize' => $pageSize,
