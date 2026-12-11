@@ -7,9 +7,13 @@ import {
   LogOut,
   Heart,
   Bell,
+  ChevronDown,
+  LayoutDashboard,
+  ReceiptText,
 } from "lucide-react";
 
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { OrderServiceContext } from "../context/OrderServiceContext.jsx";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useCustomerAuth } from "../context/CustomerAuthContext.jsx";
 import { roleHome } from "../context/auth-context.js";
@@ -30,8 +34,34 @@ function activeStorefrontPath(pathname) {
   if (pathname.startsWith("/products")) return "/products";
   if (pathname === "/compare") return "/compare";
   if (pathname.startsWith("/warranty")) return "/warranty";
-  if (pathname.startsWith("/orders")) return "/orders";
+  if (pathname.startsWith("/orders") || pathname.startsWith("/account/orders")) return "/orders";
   return null;
+}
+
+// Khách hàng dùng khu /account/* (UI-ACC-02); khách vãng lai và nhân viên giữ đường dẫn cũ.
+const customerLinks = { "/orders": "/account/orders" };
+
+// Số sản phẩm trên icon giỏ: tải khi đổi trang/tài khoản và sau mỗi thay đổi giỏ (sự kiện hc:cart-updated).
+function useCartCount(enabled) {
+  const service = useContext(OrderServiceContext);
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!enabled || !service?.getCart) { setCount(0); return undefined; }
+    let active = true;
+    let controller = null;
+    const refresh = () => {
+      controller?.abort();
+      controller = new AbortController();
+      service.getCart({ signal: controller.signal })
+        .then(cart => { if (active) setCount(cart.items.reduce((sum, item) => sum + item.quantity, 0)); })
+        .catch(() => { /* Giữ số cũ khi API tạm lỗi. */ });
+    };
+    refresh();
+    window.addEventListener("hc:cart-updated", refresh);
+    window.addEventListener("focus", refresh);
+    return () => { active = false; controller?.abort(); window.removeEventListener("hc:cart-updated", refresh); window.removeEventListener("focus", refresh); };
+  }, [enabled, service]);
+  return count;
 }
 
 // Header chung của storefront; đơn hàng và tài khoản dùng cùng phiên khách hàng.
@@ -45,9 +75,24 @@ export default function Header() {
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState("");
   const [unreadCount, setUnreadCount] = useState(0);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef(null);
   const activePath = activeStorefrontPath(location.pathname);
+  const isCustomer = user?.role === "CUSTOMER";
+  const cartCount = useCartCount(isCustomer);
+  const linkFor = (path) => (isCustomer && customerLinks[path]) || path;
+  const notificationsPath = isCustomer ? "/account/notifications" : "/notifications";
 
-  useEffect(() => { setMenuOpen(false); setMegaOpen(false); setError(""); }, [location.pathname]);
+  useEffect(() => { setMenuOpen(false); setMegaOpen(false); setAccountOpen(false); setError(""); }, [location.pathname]);
+
+  useEffect(() => {
+    if (!accountOpen) return undefined;
+    const onKey = (event) => { if (event.key === "Escape") setAccountOpen(false); };
+    const onClick = (event) => { if (!accountRef.current?.contains(event.target)) setAccountOpen(false); };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClick);
+    return () => { window.removeEventListener("keydown", onKey); document.removeEventListener("mousedown", onClick); };
+  }, [accountOpen]);
 
   // Mega menu "Sản phẩm": tải danh mục một lần, ở lần rê chuột đầu tiên.
   useEffect(() => {
@@ -94,6 +139,8 @@ export default function Header() {
     if (signingOut) return;
     setSigningOut(true);
     setError("");
+    // Rời khu /account/* trước khi phiên mất, để guard không chuyển sang trang đăng nhập.
+    if (location.pathname.startsWith("/account")) navigate("/", { replace: true });
     try { await signOut(); navigate("/", { replace: true }); }
     catch (failure) { setError(failure.message || "Chưa thể đăng xuất. Hãy thử lại."); }
     finally { setSigningOut(false); }
@@ -116,7 +163,7 @@ export default function Header() {
               const active = activePath === path;
               return <Link
                 key={path}
-                to={path}
+                to={linkFor(path)}
                 aria-current={active ? "page" : undefined}
                 aria-haspopup={path === "/products" ? "true" : undefined}
                 aria-expanded={path === "/products" ? megaOpen : undefined}
@@ -135,47 +182,70 @@ export default function Header() {
           </Link>
 
           {/* Wishlist (CUS-11) is customer-only; guests are sent to login by the route guard. Staff accounts have no wishlist. */}
-          {(!user || user.role === "CUSTOMER") && <Link
-            to="/wishlist"
+          {(!user || isCustomer) && <Link
+            to="/account/wishlist"
             aria-label="Sản phẩm yêu thích"
             title="Sản phẩm yêu thích"
-            aria-current={location.pathname === "/wishlist" ? "page" : undefined}
+            aria-current={location.pathname === "/account/wishlist" ? "page" : undefined}
             className={iconBtn}
           >
             <Heart size={20} />
           </Link>}
 
           {user && <Link
-            to="/notifications"
+            to={notificationsPath}
             aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"}
             title="Thông báo"
-            aria-current={location.pathname === "/notifications" ? "page" : undefined}
+            aria-current={location.pathname === notificationsPath ? "page" : undefined}
             className={iconBtn}
           >
             <Bell size={20} />
             {unreadCount > 0 && <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-sale px-gutter-xs text-label-sm tabular-nums text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
           </Link>}
 
-          <Link
+          {isCustomer ? <div ref={accountRef} className="relative">
+            <button
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              aria-controls="storefront-account-menu"
+              aria-label={`Tài khoản của ${user.fullName || "tôi"}`}
+              onClick={() => setAccountOpen((open) => !open)}
+              className={iconBtn + " sm:w-auto sm:gap-gutter-xs sm:px-gutter-sm focus-visible:outline-2 focus-visible:outline-light-primary"}
+            >
+              <User size={20} />
+              <span className="hidden max-w-28 truncate text-label-md lg:inline">{user.fullName || "Tài khoản"}</span>
+              <ChevronDown size={14} aria-hidden="true" className={"hidden transition-transform sm:inline " + (accountOpen ? "rotate-180" : "")} />
+            </button>
+            {accountOpen && <div id="storefront-account-menu" role="menu" aria-label="Tài khoản" className="absolute right-0 top-full z-50 mt-gutter-xs w-60 rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-xs shadow-lg">
+              <div className="border-b border-light-outline-variant px-gutter-sm py-gutter-sm">
+                <p className="truncate text-title-sm text-light-on-surface">{user.fullName || "Khách hàng"}</p>
+                <p className="truncate text-body-sm text-light-on-surface-variant">{user.email}</p>
+              </div>
+              {[["/account", "Tài khoản", LayoutDashboard], ["/account/orders", "Đơn hàng", ReceiptText], ["/account/wishlist", "Yêu thích", Heart]].map(([to, label, Icon]) => <Link key={to} to={to} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><Icon size={16} aria-hidden="true" />{label}</Link>)}
+              <button type="button" role="menuitem" disabled={signingOut} onClick={handleSignOut} className="flex w-full items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-left text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-accent-sale focus-visible:outline-2 focus-visible:outline-light-primary disabled:opacity-50"><LogOut size={16} aria-hidden="true" />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>
+            </div>}
+          </div> : <Link
             to={user ? roleHome[user.role] || "/profile" : "/login"}
             aria-label={user ? `Không gian của ${user.fullName || "tôi"}` : "Đăng nhập"}
             className={iconBtn + (user ? " w-auto gap-gutter-sm px-gutter-sm" : "")}
           >
             <User size={20} />
             {user && <span className="hidden max-w-28 truncate text-label-md lg:inline">{user.fullName || "Tài khoản"}</span>}
-          </Link>
+          </Link>}
 
           <Link
             to="/cart"
-            aria-label="Giỏ hàng"
+            aria-label={cartCount > 0 ? `Giỏ hàng (${cartCount} sản phẩm)` : "Giỏ hàng"}
             title="Mở giỏ hàng"
             aria-current={location.pathname === "/cart" ? "page" : undefined}
             className={iconBtn}
           >
             <ShoppingCart size={20} />
+            {cartCount > 0 && <span aria-hidden="true" className="absolute right-0.5 top-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-light-primary px-gutter-xs text-label-sm tabular-nums text-light-on-primary">{cartCount > 99 ? "99+" : cartCount}</span>}
           </Link>
 
-          {user && <button type="button" aria-label="Đăng xuất" title="Đăng xuất" disabled={signingOut} onClick={handleSignOut} className={iconBtn + " hidden disabled:opacity-50 sm:inline-flex"}><LogOut size={20} /></button>}
+          {user && !isCustomer && <button type="button" aria-label="Đăng xuất" title="Đăng xuất" disabled={signingOut} onClick={handleSignOut} className={iconBtn + " hidden disabled:opacity-50 sm:inline-flex"}><LogOut size={20} /></button>}
 
           <button
             type="button"
@@ -207,9 +277,10 @@ export default function Header() {
       {menuOpen && <nav id="storefront-mobile-nav" aria-label="Điều hướng trên điện thoại" className="grid gap-gutter-xs border-t border-light-outline-variant bg-light-surface-lowest px-gutter-md py-gutter-sm lg:hidden">
         {storefrontLinks.map(([path, label]) => {
           const active = activePath === path;
-          return <Link key={path} to={path} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${active ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}>{label}</Link>;
+          return <Link key={path} to={linkFor(path)} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${active ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}>{label}</Link>;
         })}
-        {user && <Link to="/notifications" aria-current={location.pathname === "/notifications" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link flex items-center justify-between px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${location.pathname === "/notifications" ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}><span>Thông báo</span>{unreadCount > 0 && <span className="rounded-full bg-accent-sale px-gutter-sm text-label-sm text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>}
+        {isCustomer && <Link to="/account" aria-current={location.pathname === "/account" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${location.pathname.startsWith("/account") ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}>Tài khoản</Link>}
+        {user && <Link to={notificationsPath} aria-current={location.pathname === notificationsPath ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link flex items-center justify-between px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${location.pathname === notificationsPath ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}><span>Thông báo</span>{unreadCount > 0 && <span className="rounded-full bg-accent-sale px-gutter-sm text-label-sm text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>}
         {user && <button type="button" disabled={signingOut} onClick={handleSignOut} className="flex items-center gap-gutter-sm px-gutter-md py-gutter-md text-left text-label-lg uppercase tracking-wide text-light-on-surface-variant disabled:opacity-50"><LogOut size={16} />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>}
       </nav>}
       {error && <p role="alert" className="mx-auto max-w-page px-gutter-md py-gutter-sm text-body-md text-accent-sale">{error}</p>}

@@ -90,7 +90,9 @@ export default function LoginForm({ initialScreen = 'login' }) {
   async function finish() {
     const session = await refreshSession();
     const { returnTo, from } = location.state || {};
-    navigate(returnTo ? customerReturnPath(returnTo) : safeReturnPath(from) || roleHome[session.user.role], { replace: true });
+    // ?redirect= do khu /account/* đặt; vẫn chỉ nhận đường dẫn nội bộ.
+    const redirect = new URLSearchParams(location.search).get('redirect');
+    navigate(returnTo ? customerReturnPath(returnTo) : safeReturnPath(from) || safeReturnPath(redirect) || roleHome[session.user.role], { replace: true });
   }
 
   async function submit(event, action) {

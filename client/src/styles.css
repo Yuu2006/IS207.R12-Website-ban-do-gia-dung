@@ -21,6 +21,15 @@
   --color-light-inverse-surface: #2F3033;
   --color-light-inverse-on-surface: #F1F0F4;
 
+  /* Nhãn trạng thái thống nhất cho khu tài khoản: chờ = vàng, đang xử lý = navy nhạt, hoàn tất = xanh lá, hủy/lỗi = accent-sale. */
+  --color-status-pending: #FDF1D8;
+  --color-status-on-pending: #7A4F05;
+  --color-status-progress: #E3EAF4;
+  --color-status-on-progress: #022448;
+  --color-status-done: #E1F4EA;
+  --color-status-on-done: #1C6B45;
+  --color-status-error: #FBE9E6;
+
   --spacing-gutter-xs: 4px;
   --spacing-gutter-sm: 8px;
   --spacing-gutter-md: 16px;

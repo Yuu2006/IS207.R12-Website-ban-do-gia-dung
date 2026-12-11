@@ -6,6 +6,7 @@ import { changePassword } from '../../services/auth-service.js';
 import { uploadImage } from '../../services/http-client.js';
 import { getLoginHistory, getProfile, updateProfile } from '../../services/user-service.js';
 import { passwordError, profileErrors } from '../../utils/account-validation.js';
+import AccountSection from '../../components/account/AccountSection.jsx';
 
 const editable = profile => ({ fullName: profile.fullName, phone: profile.phone, birthDate: profile.birthDate, avatarUrl: profile.avatarUrl });
 
@@ -143,9 +144,12 @@ export default function ProfilePage() {
       {editing && <div className="hc-form-footer"><span className="hc-muted">Email đăng nhập và vai trò do hệ thống quản lý.</span><span className="hc-dialog-actions"><button className="hc-button hc-button--outline" type="button" disabled={busy} onClick={cancelEdit}>Hủy</button><button className="hc-button" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button></span></div>}
     </form>
   );
-  return <section>{staff ? <PageHead title="Hồ sơ" subtitle="Thông tin tài khoản và bảo mật của bạn" /> : <div className="hc-page-heading"><span className="hc-eyebrow">Tài khoản · {roleLabels[user.role]}</span><h1>Hồ sơ của tôi</h1></div>}
+  const body = <>
     {notice && <p className="hc-success" role="status">{notice}</p>}
     {staff ? <div className="ad-pcols">{card}<div className="ad-stack"><section className="hc-card ad-identity">{values.avatarUrl ? <img className="hc-avatar hc-avatar--image" src={values.avatarUrl} alt={`Ảnh đại diện của ${profile.fullName}`} /> : <div className="hc-avatar" aria-hidden="true">{profile.fullName.charAt(0)}</div>}<div><strong>{profile.fullName}</strong><small>{profile.email}</small></div><span className="hc-badge hc-badge--dark">{roleLabels[user.role]}</span></section><LoginHistory /></div></div> : card}
     {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={() => { setPasswordOpen(false); setNotice('Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.'); }} />}
-  </section>;
+  </>;
+  // Khách dùng khung tài khoản chung (UI-ACC-05); nhân viên giữ tiêu đề AppShell.
+  if (!staff) return <AccountSection eyebrow="Tài khoản" title="Hồ sơ của tôi" description="Thông tin cá nhân, ảnh đại diện và bảo mật đăng nhập." className="acc-legacy">{body}</AccountSection>;
+  return <section><PageHead title="Hồ sơ" subtitle="Thông tin tài khoản và bảo mật của bạn" />{body}</section>;
 }
