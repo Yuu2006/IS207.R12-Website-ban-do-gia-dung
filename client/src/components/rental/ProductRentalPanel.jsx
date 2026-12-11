@@ -121,26 +121,28 @@ export default function ProductRentalPanel({ rentalConfig, productId }) {
 
   return (
     <section id="rental-box" aria-label="Đặt thuê ngắn hạn" className="mt-4 rounded-2xl border border-[#C4C6CF] bg-[#FAF9FC] p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E7EB] pb-3">
-        <div>
-          <span className="inline-block rounded-sm bg-[#022448] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">
-            Thuê ngắn hạn có đặt cọc
-          </span>
-          <h3 className="mt-1 text-base font-bold text-[#022448]">
-            {formatVnd(rentalConfig.dailyPrice)} <span className="text-xs font-normal text-[#43474E]">/ ngày</span>
-          </h3>
-        </div>
-        <div className="text-right text-xs text-[#43474E]">
-          <div>Tiền cọc: <strong className="text-[#022448]">{formatVnd(rentalConfig.depositAmount)} / máy</strong></div>
+      <div className="border-b border-[#E5E7EB] pb-3">
+        <span className="inline-block rounded-sm bg-[#022448] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-white">
+          Thuê ngắn hạn có đặt cọc
+        </span>
+        <h3 className="mt-2 text-xl font-bold text-[#022448]">
+          {formatVnd(rentalConfig.dailyPrice)} <span className="text-xs font-normal text-[#43474E]">/ ngày</span>
+        </h3>
+        <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-[#43474E]">
+          <dt>Tiền cọc</dt>
+          <dd className="font-semibold tabular-nums text-[#022448]">{formatVnd(rentalConfig.depositAmount)} / máy</dd>
           {rentalConfig.monthlyPrice && (
-            <div>Thuê ≥30 ngày: <strong className="text-[#022448]">{formatVnd(rentalConfig.monthlyPrice)} / tháng</strong></div>
+            <>
+              <dt>Thuê từ 30 ngày</dt>
+              <dd className="font-semibold tabular-nums text-[#022448]">{formatVnd(rentalConfig.monthlyPrice)} / tháng</dd>
+            </>
           )}
-        </div>
+        </dl>
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-xs font-semibold text-[#1A1C1E]">
-          <span>Ngày bắt đầu nhận máy</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-[#1A1C1E]">
+          <span>Ngày nhận máy</span>
           <input
             type="date"
             min={today}
@@ -150,8 +152,8 @@ export default function ProductRentalPanel({ rentalConfig, productId }) {
           />
         </label>
 
-        <label className="flex flex-col gap-1 text-xs font-semibold text-[#1A1C1E]">
-          <span>Ngày kết thúc trả máy ({minDays}–{maxDays} ngày)</span>
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-[#1A1C1E]">
+          <span>Ngày trả máy</span>
           <input
             type="date"
             min={minAllowedEnd}
@@ -162,8 +164,9 @@ export default function ProductRentalPanel({ rentalConfig, productId }) {
           />
         </label>
       </div>
+      <p className="mt-1.5 text-[11px] text-[#43474E]">Thời hạn thuê: {minDays}–{maxDays} ngày.</p>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-3 flex flex-col items-start gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-[#1A1C1E]">Số lượng thuê:</span>
           <div className="inline-flex items-center rounded-xl border border-[#C4C6CF] bg-white">
