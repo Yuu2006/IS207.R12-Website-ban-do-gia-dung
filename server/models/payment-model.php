@@ -24,6 +24,19 @@ final class PaymentModel
         return $row ?: null;
     }
 
+    public function findOwnedRentalVnpayAttempt(string $paymentCode, string $customerId): ?array
+    {
+        try {
+            $statement = $this->pdo->prepare('SELECT p.rental_order_id, p.status, p.expires_at, r.rental_code, r.rental_status, r.payment_status FROM payments p JOIN rental_orders r ON r.id = p.rental_order_id WHERE p.payment_code = ? AND p.payment_method = ? AND p.is_deleted = 0 AND r.customer_id = ? AND r.is_deleted = 0 LIMIT 1');
+            $statement->execute([$paymentCode, 'VNPAY', $customerId]);
+            $row = $statement->fetch(\PDO::FETCH_ASSOC);
+            return $row ?: null;
+        } catch (\PDOException $error) {
+            if (in_array((int) ($error->errorInfo[1] ?? 0), [1054, 1146], true)) return null;
+            throw $error;
+        }
+    }
+
     // A paid order header alone is not evidence of a valid payment ledger.
     public function assertSettled(array $order, array $payments): void
     {

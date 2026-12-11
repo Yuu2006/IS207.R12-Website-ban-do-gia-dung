@@ -6,16 +6,16 @@ namespace {
 // Persists user-scoped inbox events with a unique recipient/event key for safe retries.
 final class NotificationModel
 {
-    private const ALLOWED_TYPES = ['ORDER', 'RETURN', 'CARE', 'WARRANTY', 'ACCOUNT', 'SYSTEM'];
-    private const ALLOWED_TARGETS = ['/orders', '/customer/devices', '/sales/orders', '/sales/returns', '/warehouse/returns', '/notifications'];
+    private const ALLOWED_TYPES = ['ORDER', 'RETURN', 'CARE', 'WARRANTY', 'ACCOUNT', 'SYSTEM', 'RENTAL'];
+    private const ALLOWED_TARGETS = ['/orders', '/customer/devices', '/sales/orders', '/sales/returns', '/warehouse/returns', '/notifications', '/customer/rentals', '/sales/rentals', '/warehouse/rentals'];
 
     public function __construct(private PDO $pdo) {}
 
-    // Allow approved static internal routes and canonical customer order detail routes (/orders/{id}).
+    // Allow approved static internal routes and canonical customer order/rental detail routes.
     public static function isAllowedTarget(string $targetUrl): bool
     {
         return in_array($targetUrl, self::ALLOWED_TARGETS, true)
-            || preg_match('#^/orders/[1-9][0-9]{0,18}$#D', $targetUrl) === 1;
+            || preg_match('#^/(orders|customer/rentals)/[1-9][0-9]{0,18}$#D', $targetUrl) === 1;
     }
 
     // Validate the persisted notification before it becomes a clickable inbox item.

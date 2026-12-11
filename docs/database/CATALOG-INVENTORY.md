@@ -42,6 +42,9 @@ Mọi thay đổi `product_variants.stock_quantity` đi kèm một dòng `invent
 | `export` | WAREHOUSE/ADMIN xuất kho | Không xuất vượt tồn |
 | `RESERVE` | Tạo đơn (checkout) | Giữ tồn ngay khi tạo đơn; `orders.inventory_state = RESERVED` |
 | `RELEASE` | Hủy đơn / hết hạn thanh toán VNPay | Hoàn tồn đúng một lần (`inventory_state` chuyển `RELEASED`) |
+| `RENTAL_POOL_IN` / `RENTAL_POOL_OUT` | ADMIN cấu hình cho thuê | Chuyển máy giữa tồn bán (`stock_quantity`) và kho thuê (`rental_configs`) |
+| `RENTAL_OUT` / `RENTAL_RETURN` | WAREHOUSE bàn giao / thu hồi đơn thuê | Chỉ đổi `rental_on_hand_quantity`, không đụng tồn bán |
+| `RENTAL_WRITE_OFF` | WAREHOUSE kiểm tra `MAJOR_DAMAGE` | Giảm kho thuê, máy hỏng không quay lại bán. Xem [RENTAL](../api/RENTAL.md) |
 
 Đơn chuyển sang xử lý thì `inventory_state = CONSUMED`, không trừ thêm. Trả hàng **không** tự nhập lại kho. Cảnh báo sắp hết: SKU đang bán có `stock_quantity <= low_stock_threshold` (mặc định 5), hiển thị ở trang Tồn kho và dashboard.
 

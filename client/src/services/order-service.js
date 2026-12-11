@@ -81,7 +81,15 @@ function mapPage(dto) {
 
 export function mapVnpayAttempt(dto) {
   if (!isId(dto?.orderId) || !isId(dto?.orderCode) || !['pending', 'paid', 'failed', 'refunded', 'partially_refunded'].includes(dto.paymentStatus) || !statuses.includes(dto.orderStatus) || (dto.expiresAt !== null && Number.isNaN(Date.parse(dto.expiresAt)))) badResponse();
-  return { orderId: dto.orderId, orderCode: dto.orderCode, paymentStatus: dto.paymentStatus, orderStatus: dto.orderStatus, expiresAt: dto.expiresAt, refundRequired: Boolean(dto.refundRequired) };
+  return {
+    ...(dto.targetType === 'rental' ? { targetType: 'rental', rentalId: String(dto.rentalId || dto.orderId), rentalStatus: dto.rentalStatus || null } : {}),
+    orderId: dto.orderId,
+    orderCode: dto.orderCode,
+    paymentStatus: dto.paymentStatus,
+    orderStatus: dto.orderStatus,
+    expiresAt: dto.expiresAt,
+    refundRequired: Boolean(dto.refundRequired),
+  };
 }
 
 // Không chuyển token/actor/customerId/giá/tồn từ component thành căn cứ xác thực.

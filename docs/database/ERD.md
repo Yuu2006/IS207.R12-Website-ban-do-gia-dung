@@ -286,11 +286,69 @@ erDiagram
 
 Migration 024 bổ sung ảnh và phản hồi bối cảnh riêng, không ghi đè nội dung đánh giá gốc. PUBLIC chỉ đọc review đang hiển thị, không nhận dữ liệu định danh khách hàng; ADMIN chỉ đổi `is_visible` và phải ghi lý do vào `audit_logs`. 30-day reflection mở từ ngày 30 đến trước ngày 90; 90-day reflection mở từ ngày 90. Index `product_reviews.idx_reviews_context_rating` phục vụ lọc rating/bối cảnh.
 
-## 6. Bảng phạm vi cũ (giữ, không dùng trong MVP)
+## 6. Cho thuê thiết bị ngắn hạn có đặt cọc (RENT-01..07, migration 027)
+
+```mermaid
+erDiagram
+    product_variants ||--o| rental_configs : "cấu hình kho thuê"
+    users ||--o{ rental_orders : "khách thuê"
+    product_variants ||--o{ rental_orders : "SKU thuê"
+    rental_orders ||--|{ rental_order_items : "từng đơn vị máy"
+    rental_orders ||--o{ rental_status_history : "lịch sử trạng thái"
+    rental_orders ||--o| rental_inspections : "kiểm tra sau thu hồi"
+    rental_orders ||--o{ rental_extensions : "gia hạn"
+    rental_orders ||--o{ payments : "rental_order_id"
+    rental_configs {
+        bigint id PK
+        bigint variant_id FK "UK"
+        tinyint is_enabled
+        decimal daily_price
+        decimal monthly_price
+        decimal deposit_amount
+        decimal late_fee_per_day
+        smallint min_days
+        smallint max_days
+        int rental_pool_quantity
+        int rental_on_hand_quantity
+    }
+    rental_orders {
+        bigint id PK
+        varchar rental_code UK
+        bigint customer_id FK
+        bigint variant_id FK
+        tinyint quantity
+        date start_date
+        date end_date
+        decimal rental_subtotal
+        decimal deposit_total
+        decimal shipping_fee
+        decimal total_amount
+        decimal late_fee_amount
+        decimal damage_fee_amount
+        decimal deposit_refund_amount
+        decimal amount_owed
+        varchar payment_method "COD | VNPAY"
+        varchar payment_status
+        varchar rental_status
+        bigint version
+    }
+    rental_inspections {
+        bigint id PK
+        bigint rental_order_id FK "UK"
+        enum condition_status "OK | MINOR_DAMAGE | MAJOR_DAMAGE"
+        decimal damage_fee
+        tinyint write_off_quantity
+        bigint inspected_by FK
+    }
+```
+
+Chi tiết nghiệp vụ và API: [docs/api/RENTAL.md](../api/RENTAL.md). Tiền dùng `DECIMAL(15,2)`.
+
+## 7. Bảng phạm vi cũ (giữ, không dùng trong MVP)
 
 `repair_requests`, `repair_appointments`, `repair_quotes`, `repair_quote_items`, `repair_media`, `repair_expenses`, `repair_status_history`, `repair_work_logs`, `repair_service_reviews`, `technician_unavailability`, `warranties`, `support_tickets`, `payment_reconciliations` và cột `payments.repair_request_id` đến từ baseline của phạm vi trước. Không triển khai, không xóa (theo AGENTS.md).
 
-## 7. Index phục vụ truy vấn thường dùng
+## 8. Index phục vụ truy vấn thường dùng
 
 FIT-02 tuần 4 thêm migration 021: `installation_checklists` FK tới `users`, `products`, `room_profiles` (nullable); unique `(customer_id, product_id, room_scope)` với room_scope là COALESCE phòng/0, index `first_completed_at,id` phục vụ số đếm theo kỳ. `installation_checklist_events` FK tới customer/checklist, unique customer/request_key, giữ request_hash và snapshot response từng revision để replay/audit. Phiên bản cũ không bị viết lại; lần hoàn tất đầu tiên giữ nguyên khi bỏ check/hoàn tất lại. Không dùng bảng checklist nhận hàng trả của 015 để tính FIT-02.
 

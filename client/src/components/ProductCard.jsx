@@ -44,6 +44,7 @@ export default function ProductCard({
   favorite = false,
   onToggleWishlist,
   wishlistBusy = false,
+  rentable = false,
 }) {
   if (mode === "admin") return <AdminProductCard product={product} onEdit={onEdit} onToggleActive={onToggleActive} busy={busy} />;
   const unavailable = adding || !product.inStock;
@@ -59,6 +60,12 @@ export default function ProductCard({
               onError={(event) => { event.currentTarget.hidden = true; }}
             /> : <span className="flex h-full items-center justify-center text-body-sm text-light-on-surface-variant">Chưa có hình ảnh</span>}
           </button>
+
+          {rentable && (
+            <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-light-primary px-gutter-sm py-gutter-xs text-label-sm uppercase tracking-wide text-light-on-primary shadow-sm">
+              Cho thuê
+            </span>
+          )}
 
           {/* Wishlist heart sits beside (not inside) the image button; shown only where the page wires CUS-11. */}
           {onToggleWishlist && <button
