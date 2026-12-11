@@ -17,13 +17,15 @@ const roleIcons = { CUSTOMER: UserRound, ADMIN: LayoutDashboard, SALES: Store, W
 export const pathIcons = { '/customer/decision-tools': House, '/customer/devices': PackageCheck, '/customer/rentals': CalendarClock, '/admin/care-rules': CalendarClock, '/admin/rental-configs': CalendarClock, '/admin/chatbot-faqs': MessageCircleQuestion, '/admin/fit-rules': Ruler, '/customer': LayoutDashboard, '/admin': LayoutDashboard, '/sales': LayoutDashboard, '/warehouse': LayoutDashboard, '/admin/products': Package, '/warehouse/inventory': Boxes, '/warehouse/history': History, '/warehouse/rentals': PackageCheck, '/warehouse/returns': Undo2, '/admin/users': Users, '/admin/vouchers': Ticket, '/admin/reviews': MessageCircleQuestion, '/admin/reports': ChartColumn, '/admin/audit-logs': FileClock, '/notifications': Bell, '/profile': UserRound, '/addresses': MapPin, '/wishlist': Heart, '/orders': ReceiptText, '/checkout': CreditCard, '/sales/orders': ClipboardList, '/sales/rentals': CalendarClock, '/sales/returns': Undo2 };
 const overviewPaths = ['/customer', '/admin', '/sales', '/warehouse'];
 
-// Font của template chỉ nạp khi vào khu nhân viên để giao diện khách không đổi.
-function useStaffFont(enabled) {
-  useEffect(() => {
-    if (!enabled || document.getElementById('hc-staff-font')) return;
-    const link = Object.assign(document.createElement('link'), { id: 'hc-staff-font', rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap' });
-    document.head.append(link);
-  }, [enabled]);
+function getWorkspaceTitle(pathname, role) {
+  const menu = workspaceMenus[role] || [];
+  const match = menu.find(([path]) => path === pathname)
+    || [...menu].sort((a, b) => b[0].length - a[0].length).find(([path]) => pathname.startsWith(path + '/'));
+  return match?.[1] || 'Không gian làm việc';
+}
+
+function getInitials(name = '') {
+  return name.trim().split(/\\s+/).filter(Boolean).slice(-2).map(part => part[0]).join('').toUpperCase() || 'HC';
 }
 
 // Shell dùng chung cho bốn vai trò; nhân viên không dùng thanh điều hướng cửa hàng, chỉ menu được phép.
@@ -37,7 +39,7 @@ export default function AppShell() {
   const { pathname } = useLocation();
   const staff = user.role !== 'CUSTOMER';
   const RoleIcon = roleIcons[user.role];
-  useStaffFont(staff);
+
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
     let active = true;
@@ -64,16 +66,26 @@ export default function AppShell() {
     finally { setBusy(false); }
   }
 
-  const nav = <nav id="hc-side-nav" aria-label={`Menu ${roleLabels[user.role]}`}>{workspaceMenus[user.role].map(([path, title]) => { const Icon = staff && pathIcons[path]; return <NavLink key={path} end={overviewPaths.includes(path)} to={path}>{Icon && <Icon size={20} aria-hidden="true" />}<span>{title}</span>{path === '/notifications' && unreadCount > 0 && <span className="hc-notification-count" aria-label={`${unreadCount} chưa đọc`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}</NavLink>; })}</nav>;
-  const logout = <div className={staff ? 'ad-logout' : undefined}><button className="hc-logout" type="button" disabled={busy} onClick={handleLogout}><LogOut size={staff ? 20 : 17} aria-hidden="true" />{busy ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></div>;
+  const nav = <nav id="hc-side-nav" aria-label={`Menu ${roleLabels[user.role]}`}>{(workspaceMenus[user.role] || []).map(([path, title]) => { const Icon = staff && pathIcons[path]; return <NavLink key={path} end={overviewPaths.includes(path)} to={path}>{Icon && <Icon size={20} aria-hidden="true" />}<span>{title}</span>{path === '/notifications' && unreadCount > 0 && <span className="hc-notification-count" aria-label={`${unreadCount} chưa đọc`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}</NavLink>; })}</nav>;
+  const logoutButton = <div className={staff ? 'ad-logout' : undefined}><button className="hc-logout" type="button" disabled={busy} onClick={handleLogout}><LogOut size={staff ? 20 : 17} aria-hidden="true" />{busy ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></div>;
+  // Dùng dashboard đầu tiên trong menu làm đích Home, không phụ thuộc export roleHome bên auth-context.
+  const dashboardPath = workspaceMenus[user.role]?.[0]?.[0] || '/';
 
   return <div className={`hc-app${staff ? ' hc-app--staff' : ''}`}>{!staff && <Header />}<div className="hc-app-body">
     <aside className={`hc-sidebar${open ? ' is-open' : ''}`}>{staff
-      ? <div className="ad-brand"><span className="ad-brand-mark" aria-hidden="true"><House size={20} /></span><span><strong>{roleLabels[user.role]}</strong><small>Bảng điều khiển</small></span>
+      ? <div className="ad-brand"><NavLink to={dashboardPath} className="ad-brand-link" aria-label="HomeCare - Trang tổng quan"><img src="/logo-mark.svg" alt="" /><span>HomeCare</span></NavLink><span className="ad-brand-role">{roleLabels[user.role]}</span>
         <button className="ad-menu-toggle" type="button" aria-expanded={open} aria-controls="hc-side-nav" aria-label={open ? 'Đóng menu' : 'Mở menu'} onClick={() => setOpen(current => !current)}>{open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}</button></div>
       : <div className="hc-role"><span className="hc-role-icon" aria-hidden="true"><RoleIcon size={22} /></span><span><small>KHÔNG GIAN LÀM VIỆC</small><strong>{roleLabels[user.role]}</strong></span></div>}
-      {staff ? <div className="ad-side-body">{nav}{logout}</div> : <>{nav}{logout}</>}
+      {staff ? <div className="ad-side-body">{nav}{logoutButton}</div> : <>{nav}{logoutButton}</>}
       {error && <p className="hc-error" role="alert">{error}</p>}</aside>
-    <main className="hc-main"><Outlet /></main>
+    <main className="hc-main">{staff && <header className="ad-topbar">
+      <div className="ad-topbar-heading">
+  <span className="ad-topbar-kicker">HOMECARE ADMIN</span>
+</div>
+      <div className="ad-topbar-actions">
+        <NavLink to="/notifications" className="ad-topbar-icon" aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}><Bell size={19} />{unreadCount > 0 && <span className="ad-topbar-dot" />}</NavLink>
+        <div className="ad-user-chip"><span className="ad-user-avatar">{getInitials(user.fullName || user.name || '')}</span><span className="ad-user-meta"><strong>{user.fullName || user.name || roleLabels[user.role]}</strong><small>{roleLabels[user.role]}</small></span></div>
+      </div>
+    </header>}<Outlet /></main>
   </div></div>;
 }
