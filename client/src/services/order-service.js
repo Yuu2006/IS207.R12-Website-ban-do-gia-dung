@@ -56,7 +56,15 @@ export function mapCart(dto) {
   return { cartVersion: dto.cartVersion, items: dto.items.map(item => {
     if (item?.availableQuantity !== undefined && (!Number.isSafeInteger(item.availableQuantity) || item.availableQuantity < 0)) badResponse();
     if (item?.available !== undefined && typeof item.available !== 'boolean') badResponse();
-    return { ...mapLine(item), available: item.available ?? true, availableQuantity: item.availableQuantity ?? null };
+    if (item?.productId != null && !/^[1-9][0-9]{0,19}$/.test(String(item.productId))) badResponse();
+    if (item?.listUnitPrice != null && !isMoney(item.listUnitPrice)) badResponse();
+    // productId/brandName/listUnitPrice chỉ để hiển thị giỏ; server cũ không gửi thì UI tự ẩn phần tương ứng.
+    return {
+      ...mapLine(item), available: item.available ?? true, availableQuantity: item.availableQuantity ?? null,
+      productId: item.productId == null ? null : String(item.productId),
+      brand: typeof item.brandName === 'string' ? item.brandName : '',
+      listPrice: item.listUnitPrice ?? null,
+    };
   }) };
 }
 

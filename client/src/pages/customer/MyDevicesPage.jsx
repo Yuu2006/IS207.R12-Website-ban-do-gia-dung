@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import AnimatedTabs from '../../components/common/AnimatedTabs.jsx';
 import { careService } from '../../services/care-service.js';
 import './care-pages.css';
+import AccountSection from '../../components/account/AccountSection.jsx';
 
 const dateLabel = value => value ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value.slice(0, 10)}T00:00:00Z`)) : 'Chưa xác nhận';
 const deviceStatusTabs = [['ACTIVE', 'Đang sử dụng'], ['ARCHIVED', 'Đã lưu trữ'], ['RETURNED', 'Đã trả lại']];
@@ -146,8 +147,7 @@ export default function MyDevicesPage() {
     finally { deviceActionsInFlight.current.delete(deviceId); setBusyDeviceId(''); }
   }
 
-  return <section className="dt-page care-page">
-    <div className="hc-page-heading"><span className="hc-eyebrow">TÀI KHOẢN</span><h1>Thiết bị của tôi</h1><p>Thông tin thiết bị, bảo hành và lịch chăm sóc được tạo từ các đơn hàng đã hoàn tất.</p></div>
+  return <AccountSection eyebrow="Tài khoản" title="Thiết bị của tôi" description="Thông tin thiết bị, bảo hành và lịch chăm sóc được tạo từ các đơn hàng đã hoàn tất." className="dt-page care-page acc-legacy">
     <div className="care-toolbar"><AnimatedTabs className="care-tabs" options={deviceStatusTabs} value={status} onChange={value => { setPage(1); setStatus(value); }} label="Lọc thiết bị" idPrefix="device-tab" panelId="devices-panel" /><button type="button" className="care-button care-button--quiet" onClick={loadDevices} disabled={loading}><RefreshCw size={15} aria-hidden="true" /> Làm mới</button></div>
     {notice && <p className="care-notice" role="status">{notice}</p>}{error && <div className="care-error" role="alert"><span>{error}</span><button type="button" onClick={loadDevices}>Thử lại</button></div>}
     <div id="devices-panel" key={status} className="hc-tab-content" role="tabpanel" aria-labelledby={`device-tab-${status}`}>
@@ -155,5 +155,5 @@ export default function MyDevicesPage() {
         : <div className="hc-card care-empty"><Package size={36} aria-hidden="true" /><h2>{status === 'ACTIVE' ? 'Chưa có thiết bị được ghi nhận' : status === 'RETURNED' ? 'Chưa có thiết bị đã trả' : 'Không có thiết bị lưu trữ'}</h2><p>{status === 'RETURNED' ? 'Thiết bị sẽ xuất hiện tại đây sau khi kho xác nhận nhận hàng trả.' : 'Thiết bị sẽ xuất hiện tại đây khi đơn hàng của bạn được hoàn tất.'}</p>{status !== 'RETURNED' && <Link className="care-button" to="/orders">Xem đơn hàng</Link>}</div>}
       {!loading && pagination.totalPages > 1 && <nav className="care-pagination" aria-label="Phân trang thiết bị"><button type="button" className="care-button care-button--quiet" onClick={() => setPage(value => Math.max(1, value - 1))} disabled={page <= 1}><ChevronLeft size={16} aria-hidden="true" />Trước</button><span>Trang {pagination.page} / {pagination.totalPages} · {pagination.totalItems} thiết bị</span><button type="button" className="care-button care-button--quiet" onClick={() => setPage(value => Math.min(pagination.totalPages, value + 1))} disabled={page >= pagination.totalPages}>Sau<ChevronRight size={16} aria-hidden="true" /></button></nav>}
     </div>
-  </section>;
+  </AccountSection>;
 }

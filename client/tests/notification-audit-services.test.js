@@ -150,7 +150,7 @@ test('notification, audit, user pages and storefront header render valid button 
   const signedInHeader = renderToStaticMarkup(createElement(MemoryRouter, null,
     createElement(CustomerAuthContext.Provider, { value: { user: { id: '7', role: 'CUSTOMER', fullName: 'Minh' }, signOut: async () => {} } },
       createElement(Header))));
-  assert.match(signedInHeader, /href="\/notifications"/);
+  assert.match(signedInHeader, /href="\/account\/notifications"/);
 
   const guestHeader = renderToStaticMarkup(createElement(MemoryRouter, null,
     createElement(CustomerAuthContext.Provider, { value: { user: null, signOut: async () => {} } },

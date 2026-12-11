@@ -5368,7 +5368,7 @@
       "CartLine": {
         "allOf": [
           {"$ref": "#/components/schemas/Line"},
-          {"type": "object", "properties": {"available": {"type": "boolean", "description": "False when this catalog SKU/product has been deactivated; checkout cannot purchase it, but CUSTOMER can remove it."}, "availableQuantity": {"type": "integer", "minimum": 0, "description": "Current sellable stock for this SKU; informational only, server rechecks every update and checkout."}}}
+          {"type": "object", "properties": {"available": {"type": "boolean", "description": "False when this catalog SKU/product has been deactivated; checkout cannot purchase it, but CUSTOMER can remove it."}, "availableQuantity": {"type": "integer", "minimum": 0, "description": "Current sellable stock for this SKU; informational only, server rechecks every update and checkout."}, "productId": {"type": "string", "pattern": "^[1-9][0-9]{0,19}$", "description": "Product of this SKU, for the cart link and move-to-wishlist (UI-ACC-03). Display only, not snapshotted into orders."}, "brandName": {"type": "string", "nullable": true, "description": "Brand label for display only."}, "listUnitPrice": {"type": "integer", "minimum": 0, "nullable": true, "description": "VND list price, present only while an active sale makes unitPrice lower; null otherwise and for unavailable lines. Display only: totals still come from unitPrice and POST /checkout/quote."}}}
         ]
       },
       "AddressList": {
