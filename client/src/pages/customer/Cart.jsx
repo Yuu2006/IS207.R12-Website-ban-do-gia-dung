@@ -159,13 +159,14 @@ export default function Cart() {
     </div>}
 
     {cart && items.length > 0 && <div className="grid items-start gap-gutter-lg lg:grid-cols-12">
-      <section aria-label="Sản phẩm trong giỏ" className="grid gap-gutter-md lg:col-span-8">
+      {/* min-w-0: ô lưới mặc định rộng theo nội dung, tên/biến thể dài sẽ kéo tràn ngang trên mobile. */}
+      <section aria-label="Sản phẩm trong giỏ" className="grid min-w-0 gap-gutter-md lg:col-span-8">
         {notice?.tone === 'success' && <p role="status" className="rounded-md bg-status-done px-gutter-md py-gutter-sm text-body-md text-status-on-done">{notice.message} <Link to="/account/wishlist" className="font-semibold underline">Xem yêu thích</Link></p>}
         {action.error && !lineError && !notice && <p role="alert" className="rounded-md bg-status-error px-gutter-md py-gutter-sm text-body-md text-accent-sale">{action.error.message}</p>}
         {items.map(item => {
           const off = item.available === false;
           const atMax = Number.isSafeInteger(item.availableQuantity) && item.quantity >= item.availableQuantity;
-          return <article key={item.sku_id} className={`${card} flex gap-gutter-md p-gutter-md ${off ? 'opacity-60' : ''}`}>
+          return <article key={item.sku_id} className={`${card} flex min-w-0 gap-gutter-md p-gutter-md ${off ? 'opacity-60' : ''}`}>
             <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-light-surface-low sm:h-28 sm:w-28">
               <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-light-on-surface-variant"><Package size={28} /></span>
               {item.image && <img src={imageSource(item.image)} alt={item.name} className="relative h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
@@ -206,7 +207,7 @@ export default function Cart() {
         <Link to="/products" className="w-fit text-label-lg text-light-primary hover:underline">← Tiếp tục mua sắm</Link>
       </section>
 
-      <aside aria-labelledby="cart-summary" className={`${card} p-gutter-lg lg:sticky lg:top-24 lg:col-span-4`}>
+      <aside aria-labelledby="cart-summary" className={`${card} min-w-0 p-gutter-lg lg:sticky lg:top-24 lg:col-span-4`}>
         <h2 id="cart-summary" className="mb-gutter-md font-display text-title-lg text-light-on-surface">Tóm tắt đơn hàng</h2>
         <form onSubmit={applyVoucher} className="mb-gutter-md">
           <label htmlFor="cart-voucher" className="mb-gutter-xs block text-label-lg text-light-on-surface">Mã ưu đãi</label>
