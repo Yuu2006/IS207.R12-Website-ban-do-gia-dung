@@ -1,18 +1,21 @@
 import { useState, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   getWishlist,
   addWishlist,
   removeWishlist,
 } from "../../services/wishlist-service.js";
 import { useOrderAction, useOrderQuery } from "../../hooks/use-order-api.js";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Flame, Search, SlidersHorizontal, Sparkles, Star, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Flame, Search, Sparkles, Star } from "lucide-react";
 import { useProductList } from "../../hooks/use-product-list";
 import { getProduct, listProducts } from "../../services/catalog-service.js";
+import { loadRentableProductIds } from "../../services/rental-service.js";
 import { buildCategoryFacets } from "../../utils/category-facets.js";
-import { API_URL } from "../../services/http-client.js";
+import { countActiveFilters } from "../../utils/filter-popover-state.js";
 import { formatPrice } from "../../data";
 import { useOrderService } from "../../context/OrderServiceContext.jsx";
+import BrandTile from "../../components/common/BrandTile.jsx";
+import FilterPopover from "../../components/common/FilterPopover.jsx";
 import ProductCard from "../../components/ProductCard";
 
 const ALL_PRICES = [0, Number.MAX_SAFE_INTEGER];
@@ -26,27 +29,6 @@ const sortOptions = [
   ["Đánh giá cao nhất", Star],
 ];
 
-const logoSrc = (url) => (/^https?:\/\//i.test(url) ? url : `${API_URL}${url.startsWith("/") ? url : `/${url}`}`);
-
-// Ô hãng: logo hãng; hãng chưa có logo (hoặc logo lỗi) hiện tên chữ trong cùng khung.
-function BrandTile({ brand, logo, active, onToggle }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      aria-label={brand.name}
-      title={brand.name}
-      onClick={onToggle}
-      className={`flex h-12 w-28 items-center justify-center rounded-lg border bg-white p-2 transition-colors ${active ? "border-[#022448] ring-2 ring-[#022448]/25" : "border-[#E2E8F0] hover:border-[#022448]"}`}
-    >
-      {logo && !failed
-        ? <img src={logoSrc(logo)} alt="" loading="lazy" onError={() => setFailed(true)} className="max-h-full max-w-full object-contain" />
-        : <span className="line-clamp-2 text-center text-xs font-semibold leading-tight text-[#1F2937]">{brand.name}</span>}
-    </button>
-  );
-}
-
 const filterChip = (active) =>
   `rounded-lg border px-3 py-1.5 text-sm transition-colors ${
     active
@@ -55,6 +37,7 @@ const filterChip = (active) =>
   }`;
 
 export default function ProductListPage() {
+  const navigate = useNavigate();
   // Danh mục nằm trên URL (?category=<id>) để trang chủ trỏ thẳng tới và nút Back hoạt động.
   const [params, setParams] = useSearchParams();
   const selectedCat = params.get("category") ?? "";
@@ -98,9 +81,18 @@ export default function ProductListPage() {
   }, [priceDraft, facets, priceRange]);
   const [sort, setSort] = useState("Bán chạy nhất");
   const [page, setPage] = useState(1);
-  const [showFilters, setShowFilters] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [rentableProductIds, setRentableProductIds] = useState(() => new Set());
+
+  // Lấy một lần danh sách sản phẩm đang có cấu hình cho thuê; API lỗi thì giữ rỗng, trang vẫn chạy bình thường (RENT-UI-06).
+  useEffect(() => {
+    let live = true;
+    loadRentableProductIds().then((ids) => {
+      if (live) setRentableProductIds(ids);
+    });
+    return () => { live = false; };
+  }, []);
   // Tải danh sách yêu thích một lần tại trang sản phẩm
   const orderService = useOrderService();
   const [addingProductId, setAddingProductId] = useState("");
@@ -200,7 +192,8 @@ export default function ProductListPage() {
   if (currentCat) chips.push({ key: "cat", label: currentCat.name, remove: () => { setSelectedCat(""); setPage(1); } });
   (facets?.brands ?? []).filter((brand) => selectedBrands.includes(brand.id)).forEach((brand) => chips.push({ key: `brand-${brand.id}`, label: brand.name, remove: () => toggleBrand(brand.id) }));
   const bounds = facets?.priceBounds;
-  if (bounds && (priceRange[0] !== 0 || priceRange[1] !== Number.MAX_SAFE_INTEGER)) {
+  const priceActive = Boolean(bounds && (priceRange[0] !== 0 || priceRange[1] !== Number.MAX_SAFE_INTEGER));
+  if (priceActive) {
     chips.push({
       key: "price",
       label: `${formatPrice(priceRange[0] || bounds.min)} - ${formatPrice(priceRange[1] === Number.MAX_SAFE_INTEGER ? bounds.max : priceRange[1])}`,
@@ -209,9 +202,15 @@ export default function ProductListPage() {
   }
   const logoByBrand = new Map((brands ?? []).map((brand) => [String(brand.id), brand.logo_url]));
   selectedWarranty.forEach((warranty) => chips.push({ key: warranty, label: `Bảo hành ${warranty}`, remove: () => toggleWarranty(warranty) }));
+  const activeFilterCount = countActiveFilters({
+    categorySelected: Boolean(selectedCat),
+    brandCount: selectedBrands.length,
+    priceActive,
+    warrantyCount: selectedWarranty.length,
+  });
 
   const handleProductClick = (id) => {
-    window.location.href = `/products/${id}`;
+    navigate(`/products/${encodeURIComponent(id)}`);
   };
 
   // Single-SKU products go straight to the cart (backend rechecks stock); multi-SKU products open the detail page to pick one.
@@ -246,20 +245,15 @@ export default function ProductListPage() {
       {/* PAGE HEADER */}
       <section className="border-b border-[#E2E8F0] bg-white">
         <div className="mx-auto max-w-7xl px-4 py-6">
-          <div className="mb-2 flex items-center gap-2 text-sm text-[#64748B]">
-            <button
-              onClick={() => {
-                window.location.href = "/";
-              }}
-              className="hover:text-[#022448]"
-            >
+          <nav aria-label="Đường dẫn" className="mb-2 flex items-center gap-2 text-sm text-[#64748B]">
+            <Link to="/" className="hover:text-[#022448]">
               Trang chủ
-            </button>
+            </Link>
 
-            <span>/</span>
+            <span aria-hidden="true">/</span>
 
-            <span className="font-medium text-[#1F2937]">Sản phẩm</span>
-          </div>
+            <span className="font-medium text-[#1F2937]" aria-current="page">Sản phẩm</span>
+          </nav>
 
           <h1
             className="text-3xl font-bold text-[#1F2937]"
@@ -278,136 +272,90 @@ export default function ProductListPage() {
       </section>
 
       <div className="mx-auto max-w-7xl px-4 py-6">
-        {/* TOP BAR: nút Lọc + chip đang áp dụng */}
-        <div className="mb-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setShowFilters((open) => !open)}
-            aria-expanded={showFilters}
-            className="flex items-center gap-2 rounded-lg border border-[#022448] bg-white px-4 py-2 text-sm font-medium text-[#022448]"
-          >
-            <SlidersHorizontal size={16} />
-            Lọc
-          </button>
-
-          {chips.map((chip) => (
-            <span
-              key={chip.key}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#EEF2F6] px-3 py-2 text-sm text-[#1F2937]"
-            >
-              {chip.label}
-              <button
-                type="button"
-                onClick={chip.remove}
-                aria-label={`Bỏ lọc ${chip.label}`}
-                className="text-[#64748B] hover:text-[#1F2937]"
-              >
-                <X size={14} />
-              </button>
-            </span>
-          ))}
-
-          {chips.length > 0 && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="text-sm font-medium text-[#022448] hover:underline"
-            >
-              Xóa tất cả
-            </button>
-          )}
-        </div>
-
-        {/* FILTER PANEL: loại sản phẩm chọn ở menu "Sản phẩm"; mỗi loại có bộ lọc riêng (hãng, khoảng giá, bảo hành) */}
-        {showFilters && (
-          <div className="mb-4 rounded-2xl border border-[#E2E8F0] bg-white p-4">
-            {!selectedCat ? (
-              <p className="text-sm text-[#64748B]">
-                Chọn một loại sản phẩm ở menu <span className="font-semibold text-[#1F2937]">Sản phẩm</span> để lọc theo hãng, khoảng giá và bảo hành của loại đó.
-              </p>
-            ) : !facets ? (
-              <p role="status" className="text-sm text-[#64748B]">Đang tải bộ lọc…</p>
-            ) : !facets.brands.length && !facets.priceBounds && !facets.warranties.length ? (
-              <p className="text-sm text-[#64748B]">Loại sản phẩm này chưa có đủ lựa chọn để lọc thêm.</p>
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {facets.brands.length > 0 && (
-                  <div className="sm:col-span-2 lg:col-span-3">
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Hãng</div>
-                    <div className="flex flex-wrap gap-2">
-                      {facets.brands.map((brand) => (
-                        <BrandTile key={brand.id} brand={brand} logo={logoByBrand.get(brand.id)} active={selectedBrands.includes(brand.id)} onToggle={() => toggleBrand(brand.id)} />
-                      ))}
-                    </div>
+        {/* TOP BAR + FILTER POPOVER: mặc định đóng, mở khi hover hoặc chọn (RENT-UI-04) */}
+        <FilterPopover
+          activeCount={activeFilterCount}
+          chips={chips}
+          onClearAll={clearFilters}
+          panelLabel="Bộ lọc sản phẩm"
+          resultSummaryLabel={`Xem ${pagination.total_items} sản phẩm`}
+        >
+          {!selectedCat ? (
+            <p className="text-sm text-[#64748B]">
+              Chọn một loại sản phẩm ở menu <span className="font-semibold text-[#1F2937]">Sản phẩm</span> để lọc theo hãng, khoảng giá và bảo hành của loại đó.
+            </p>
+          ) : !facets ? (
+            <p role="status" className="text-sm text-[#64748B]">Đang tải bộ lọc…</p>
+          ) : !facets.brands.length && !facets.priceBounds && !facets.warranties.length ? (
+            <p className="text-sm text-[#64748B]">Loại sản phẩm này chưa có đủ lựa chọn để lọc thêm.</p>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {facets.brands.length > 0 && (
+                <div className="sm:col-span-2 lg:col-span-3">
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Hãng</div>
+                  <div className="flex flex-wrap gap-2">
+                    {facets.brands.map((brand) => (
+                      <BrandTile key={brand.id} brand={brand} logo={logoByBrand.get(brand.id)} active={selectedBrands.includes(brand.id)} onToggle={() => toggleBrand(brand.id)} />
+                    ))}
                   </div>
-                )}
+                </div>
+              )}
 
-                {facets.priceBounds && priceDraft && (
-                  <div>
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Khoảng giá</div>
-                    <div className="mb-2 flex items-center justify-between text-sm font-medium tabular-nums text-[#1F2937]">
-                      <span>{formatPrice(priceDraft[0])}</span>
-                      <span>{formatPrice(priceDraft[1])}</span>
-                    </div>
-                    <div
-                      className="pl-price-slider"
-                      style={{
-                        "--price-start": `${((priceDraft[0] - facets.priceBounds.min) / (facets.priceBounds.max - facets.priceBounds.min)) * 100}%`,
-                        "--price-end": `${((priceDraft[1] - facets.priceBounds.min) / (facets.priceBounds.max - facets.priceBounds.min)) * 100}%`,
-                      }}
-                    >
-                      <div className="pl-price-slider__track" />
-                      <input
-                        type="range"
-                        aria-label="Giá thấp nhất"
-                        min={facets.priceBounds.min}
-                        max={facets.priceBounds.max}
-                        step={facets.priceBounds.step}
-                        value={priceDraft[0]}
-                        onChange={(event) => setPriceDraft(([, high]) => [Math.min(Number(event.target.value), high - facets.priceBounds.step), high])}
-                      />
-                      <input
-                        type="range"
-                        aria-label="Giá cao nhất"
-                        min={facets.priceBounds.min}
-                        max={facets.priceBounds.max}
-                        step={facets.priceBounds.step}
-                        value={priceDraft[1]}
-                        onChange={(event) => setPriceDraft(([low]) => [low, Math.max(Number(event.target.value), low + facets.priceBounds.step)])}
-                      />
-                    </div>
+              {facets.priceBounds && priceDraft && (
+                <div>
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Khoảng giá</div>
+                  <div className="mb-2 flex items-center justify-between text-sm font-medium tabular-nums text-[#1F2937]">
+                    <span>{formatPrice(priceDraft[0])}</span>
+                    <span>{formatPrice(priceDraft[1])}</span>
                   </div>
-                )}
-
-                {facets.warranties.length > 0 && (
-                  <div>
-                    <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Thời hạn bảo hành</div>
-                    <div className="flex flex-wrap gap-2">
-                      {facets.warranties.map((months) => {
-                        const label = `${months} tháng`;
-                        return (
-                          <button key={months} type="button" aria-pressed={selectedWarranty.includes(label)} onClick={() => toggleWarranty(label)} className={filterChip(selectedWarranty.includes(label))}>
-                            {label}
-                          </button>
-                        );
-                      })}
-                    </div>
+                  <div
+                    className="pl-price-slider"
+                    style={{
+                      "--price-start": `${((priceDraft[0] - facets.priceBounds.min) / (facets.priceBounds.max - facets.priceBounds.min)) * 100}%`,
+                      "--price-end": `${((priceDraft[1] - facets.priceBounds.min) / (facets.priceBounds.max - facets.priceBounds.min)) * 100}%`,
+                    }}
+                  >
+                    <div className="pl-price-slider__track" />
+                    <input
+                      type="range"
+                      aria-label="Giá thấp nhất"
+                      min={facets.priceBounds.min}
+                      max={facets.priceBounds.max}
+                      step={facets.priceBounds.step}
+                      value={priceDraft[0]}
+                      onChange={(event) => setPriceDraft(([, high]) => [Math.min(Number(event.target.value), high - facets.priceBounds.step), high])}
+                    />
+                    <input
+                      type="range"
+                      aria-label="Giá cao nhất"
+                      min={facets.priceBounds.min}
+                      max={facets.priceBounds.max}
+                      step={facets.priceBounds.step}
+                      value={priceDraft[1]}
+                      onChange={(event) => setPriceDraft(([low]) => [low, Math.max(Number(event.target.value), low + facets.priceBounds.step)])}
+                    />
                   </div>
-                )}
-              </div>
-            )}
+                </div>
+              )}
 
-            <div className="mt-4 text-right">
-              <button
-                type="button"
-                onClick={() => setShowFilters(false)}
-                className="rounded-lg bg-[#022448] px-4 py-2 text-sm font-medium text-white"
-              >
-                Xem {pagination.total_items} sản phẩm
-              </button>
+              {facets.warranties.length > 0 && (
+                <div>
+                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Thời hạn bảo hành</div>
+                  <div className="flex flex-wrap gap-2">
+                    {facets.warranties.map((months) => {
+                      const label = `${months} tháng`;
+                      return (
+                        <button key={months} type="button" aria-pressed={selectedWarranty.includes(label)} onClick={() => toggleWarranty(label)} className={filterChip(selectedWarranty.includes(label))}>
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        )}
+          )}
+        </FilterPopover>
 
         {/* SEARCH */}
         <div className="relative mb-4">
@@ -507,6 +455,7 @@ export default function ProductListPage() {
                       wishlistAction.busy ||
                       wishlistAction.uncertain
                     }
+                    rentable={rentableProductIds.has(String(product.id))}
                   />
                 ))}
               </div>

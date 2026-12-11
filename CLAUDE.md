@@ -16,7 +16,7 @@ Tổng hợp nhanh về yêu cầu, tình trạng và cách tổ chức repo. **
 
 **P0 — luồng mua hàng hoàn chỉnh:** tài khoản/hồ sơ/địa chỉ; danh mục, thương hiệu, sản phẩm, SKU, thông số động; tìm kiếm/lọc, wishlist, đánh giá; giỏ hàng, một voucher/đơn, checkout, COD; đơn hàng, hủy, trả hàng + hoàn tiền mô phỏng; tồn kho cơ bản; quản trị, thông báo trong web, dashboard, CSV, audit log. **VNPay Sandbox cũng thuộc nghiệm thu.**
 
-**P1 — khác biệt:** HOME-01 hồ sơ không gian · FIT-01/ADM-FIT-01 FitCheck Lite (3 mức: Phù hợp / Cần kiểm tra thêm / Không phù hợp, có giải thích) · TCO-01 chi phí sở hữu 1/3/5 năm · LIFE-01/CARE-01/ADM-CARE-01 Thiết bị của tôi + bảo trì · FIT-02 checklist giao lắp · BOT-01..06 chatbot theo quy tắc (không LLM) + so sánh 2–4 sản phẩm · REV-03 đánh giá theo bối cảnh.
+**P1 — khác biệt:** HOME-01 hồ sơ không gian · FIT-01/ADM-FIT-01 FitCheck Lite (3 mức: Phù hợp / Cần kiểm tra thêm / Không phù hợp, có giải thích) · TCO-01 chi phí sở hữu 1/3/5 năm · LIFE-01/CARE-01/ADM-CARE-01 Thiết bị của tôi + bảo trì · FIT-02 checklist giao lắp · BOT-01..06 chatbot theo quy tắc (không LLM) + so sánh 2–4 sản phẩm · REV-03 đánh giá theo bối cảnh · Cho thuê ngắn hạn (RENT-*, chi tiết tại `docs/api/RENTAL.md`).
 
 **Ngoài MVP (không tự thêm):** sửa chữa, kỹ thuật viên, nhà cung cấp/phiếu nhập, RBAC động, AR/3D, chẩn đoán ảnh, thu cũ đổi mới, OTP SMS, hoàn tiền ngân hàng tự động, LLM/vector DB/Elasticsearch. Code cũ của các module này vẫn còn trong repo (đồng đội viết) — **không xóa**, không phát triển thêm.
 

@@ -51,12 +51,13 @@ function listInventoryMovements(): void
         // Lọc theo loại biến động
         if (isset($_GET['movement_type']) && $_GET['movement_type'] !== '') {
             $type = trim($_GET['movement_type']);
+            $allowedMovementTypes = ['import', 'export', 'RESERVE', 'RELEASE', 'RETURN_RESTOCK', 'RENTAL_POOL_IN', 'RENTAL_POOL_OUT', 'RENTAL_OUT', 'RENTAL_RETURN', 'RENTAL_WRITE_OFF'];
 
-            if (!in_array($type, ['import', 'export'], true)) {
+            if (!in_array($type, $allowedMovementTypes, true)) {
                 http_response_code(400);
                 echo json_encode([
                     'success' => false,
-                    'message' => 'Loại biến động chỉ được là import hoặc export.'
+                    'message' => 'Loại biến động kho không hợp lệ.'
                 ], JSON_UNESCAPED_UNICODE);
                 return;
             }

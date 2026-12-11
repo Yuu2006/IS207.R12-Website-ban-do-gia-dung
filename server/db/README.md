@@ -69,12 +69,17 @@ Script dùng đúng thứ tự này; khi áp thủ công (Workbench, `mysql < fi
 | 19 | `migrations/024_product_review_lifecycle.sql` | Bối cảnh đánh giá, ảnh đánh giá, cập nhật 30/90 ngày (REV-03) |
 | 20 | `migrations/025_return_line_items.sql` | Dòng hàng/số lượng trả, số lượng bán lại được và ảnh bằng chứng trả hàng |
 | 21 | `migrations/026_installation_checklist_reference_photo.sql` | Ảnh tham khảo tùy chọn cho checklist FIT-02 |
+| 22 | `migrations/027_rental_system.sql` | Cho thuê ngắn hạn: `rental_configs`, `rental_orders`, items/history/inspections/extensions; thêm `payments.rental_order_id`, `payment_purpose`. Xem [RENTAL](../../docs/api/RENTAL.md) |
 
 Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Seed `013_catalog_expansion_images` (chạy sau 012) thêm URL ảnh sản phẩm thật cùng loại từ Điện Máy Xanh cho các sản phẩm của 012 chưa có ảnh (chỉ cho demo; không ghi đè ảnh đã có; 5 danh mục chưa tìm được ảnh phù hợp). Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
 
 `seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
 
-Migration mới đánh số từ **027** và phải được thêm vào `setupMigrations()` trong `setup.php` kèm dấu hiệu nhận biết (`probe`); `server/tests/db-setup.test.php` báo lỗi nếu có file migration chưa được liệt kê. 021–026 chỉ thêm bảng/cột/index, không chuyển đổi/xóa dữ liệu cũ; xem [FIT-02](../../docs/api/INSTALLATION-CHECKLIST.md) và [Thông báo & Audit](../../docs/api/NOTIFICATIONS-AUDIT.md).
+Seed `015_rentals_demo` (sau 013/014 tùy chọn) bật cho thuê 3 SKU demo (`ML-005-01`, `TL-002-01`, `MG-002-01`), chuyển máy từ tồn bán sang kho thuê có log và tạo 2 đơn thuê mẫu cho `customer@example.test`.
+
+Seed `016_rentals_catalog` (chạy sau 015, idempotent) bật cho thuê thêm tối đa 3 SKU ở mỗi loại trong 13 danh mục đồ dùng ngắn hạn (`tu-lanh`, `may-giat`, `may-lanh`, `tu-dong`, `tivi`, `loa-dan-am-thanh`, `micro`, `may-hut-bui`, `robot-hut-bui`, `may-loc-khong-khi`, `quat-dieu-hoa`, `may-hut-am`, `ghe-massage`, không gồm đồ vệ sinh cá nhân/chăm sóc da): chọn SKU đang bán chưa có `rental_configs` với `stock_quantity >= 3` (ưu tiên tồn cao rồi `sku` tăng dần), chuyển 2 máy sang kho thuê (`RENTAL_POOL_IN`), giữ ít nhất 1 máy để bán, tính giá ngày/tháng/cọc/phí trễ từ `price` với kỳ thuê 2–60 ngày.
+
+Migration mới đánh số từ **028** và phải được thêm vào `setupMigrations()` trong `setup.php` kèm dấu hiệu nhận biết (`probe`); `server/tests/db-setup.test.php` báo lỗi nếu có file migration chưa được liệt kê. 021–026 chỉ thêm bảng/cột/index, không chuyển đổi/xóa dữ liệu cũ; xem [FIT-02](../../docs/api/INSTALLATION-CHECKLIST.md) và [Thông báo & Audit](../../docs/api/NOTIFICATIONS-AUDIT.md).
 
 ## Tạo database HomeCare mới trên Windows (không dùng Docker)
 

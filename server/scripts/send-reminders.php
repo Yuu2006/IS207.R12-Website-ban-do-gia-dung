@@ -49,4 +49,12 @@ while ($processed < $maximum) {
 
 echo 'Care reminders created: ' . $created['care'] . PHP_EOL;
 echo 'Warranty reminders created: ' . $created['warranty'] . PHP_EOL;
+try {
+    require_once __DIR__ . '/../utils/response.php';
+    require_once __DIR__ . '/../services/rental-service.php';
+    $rentalSync = (new RentalService(new RentalModel(db())))->syncTimeBasedStates();
+    echo 'Rental reminders created: ' . $rentalSync['reminders'] . PHP_EOL;
+} catch (PDOException $e) {
+    if (!in_array((int) ($e->errorInfo[1] ?? 0), [1054, 1146], true)) throw $e;
+}
 if ($processed >= $maximum) fwrite(STDERR, "Batch cap reached; schedule another run to continue.\n");
