@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Heart } from 'lucide-react';
+import { Heart, Package, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import ProductCard from '../../components/ProductCard.jsx';
 import AccountSection, { AccountEmpty, primaryButton } from '../../components/account/AccountSection.jsx';
@@ -14,13 +14,15 @@ const imageSource = value => !value ? '' : /^https?:\/\//i.test(value) ? value :
 
 const sorts = [['newest', 'Mới thêm'], ['price_asc', 'Giá tăng'], ['price_desc', 'Giá giảm']];
 
-// Dòng GET /wishlist -> dạng ProductCard dùng; API chưa có hãng/đánh giá nên không hiển thị số giả.
+// Dòng GET /wishlist -> dạng ProductCard dùng; API chưa có đánh giá nên không hiển thị số giả.
 export function wishlistCard(row, index = 0) {
   return {
     id: String(row.product_id),
     name: row.name,
     price: Number(row.min_price) || 0,
     inStock: Number(row.total_stock) > 0,
+    // Server cũ không gửi is_available (chỉ trả sản phẩm đang bán) nên mặc định là còn bán.
+    available: Number(row.is_available ?? 1) === 1,
     variant_count: Number(row.variant_count) || 0,
     image: imageSource(row.image_url),
     brand: row.brand_name || '',
@@ -33,9 +35,29 @@ export function wishlistCard(row, index = 0) {
 
 export function sortWishlist(cards, sort) {
   const list = [...cards];
-  if (sort === 'price_asc') return list.sort((a, b) => a.price - b.price || a.order - b.order);
-  if (sort === 'price_desc') return list.sort((a, b) => b.price - a.price || a.order - b.order);
-  return list.sort((a, b) => b.addedAt - a.addedAt || a.order - b.order);
+  // Sản phẩm ngừng kinh doanh luôn xuống cuối, không xen vào thứ tự giá.
+  const byAvailability = (a, b) => (a.available === false) - (b.available === false);
+  if (sort === 'price_asc') return list.sort((a, b) => byAvailability(a, b) || a.price - b.price || a.order - b.order);
+  if (sort === 'price_desc') return list.sort((a, b) => byAvailability(a, b) || b.price - a.price || a.order - b.order);
+  return list.sort((a, b) => byAvailability(a, b) || b.addedAt - a.addedAt || a.order - b.order);
+}
+
+// Sản phẩm đã ngừng bán: không mở trang chi tiết (đã ẩn) và không thêm vào giỏ, chỉ cho bỏ khỏi danh sách.
+function DiscontinuedCard({ product, onRemove, busy }) {
+  return <article className="flex flex-col gap-gutter-sm rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-sm" aria-label={`${product.name} (ngừng kinh doanh)`}>
+    <div className="relative aspect-square overflow-hidden rounded-xl bg-light-surface-low opacity-60 grayscale">
+      <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-light-on-surface-variant"><Package size={32} /></span>
+      {product.image && <img src={product.image} alt="" className="relative h-full w-full object-cover" onError={event => { event.currentTarget.hidden = true; }} />}
+    </div>
+    <div className="flex flex-1 flex-col gap-gutter-xs px-gutter-xs pb-gutter-xs">
+      {product.brand && <p className="truncate text-label-md uppercase tracking-wide text-light-on-surface-variant">{product.brand}</p>}
+      <h3 className="line-clamp-2 text-title-sm text-light-on-surface-variant" title={product.name}>{product.name}</h3>
+      <span className="w-fit rounded-sm bg-status-error px-gutter-sm py-[2px] text-label-md text-accent-sale">Ngừng kinh doanh</span>
+      <button type="button" disabled={busy} onClick={() => onRemove(product)} className="mt-auto inline-flex w-fit items-center gap-gutter-xs pt-gutter-xs text-label-lg text-light-primary hover:underline disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary">
+        <Trash2 size={14} aria-hidden="true" />{busy ? 'Đang bỏ…' : 'Bỏ khỏi yêu thích'}
+      </button>
+    </div>
+  </article>;
 }
 
 // Yêu thích (UI-ACC-04). Guard đăng nhập nằm ở CustomerAccountLayout.
@@ -80,7 +102,8 @@ export default function Wishlist() {
     if (busyId) return;
     setBusyId(product.id);
     try {
-      await removeWishlist(product.id);
+      // Lệnh ghi /wishlist bắt buộc Idempotency-Key; bỏ yêu thích vốn idempotent nên mỗi lần bấm dùng khóa mới.
+      await removeWishlist(product.id, { idempotencyKey: crypto.randomUUID() });
       setRows(current => (current || []).filter(row => String(row.product_id) !== product.id));
       setToast({ tone: 'success', title: 'Đã bỏ yêu thích', message: product.name });
     } catch (error) {
@@ -127,7 +150,7 @@ export default function Wishlist() {
     </AccountEmpty>}
 
     {cards.length > 0 && <div className="grid grid-cols-2 items-stretch gap-gutter-md md:grid-cols-3 xl:grid-cols-4">
-      {cards.map(product => <ProductCard
+      {cards.map(product => !product.available ? <DiscontinuedCard key={product.id} product={product} onRemove={handleRemove} busy={busyId === product.id} /> : <ProductCard
         key={product.id}
         product={product}
         navigate={id => navigate(`/products/${id}`)}

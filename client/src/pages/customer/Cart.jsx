@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
+import { Heart, Minus, Package, Plus, ShoppingBag, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useOrderAction } from '../../hooks/use-order-api.js';
 import { useOrderService } from '../../context/OrderServiceContext.jsx';
 import { money } from '../../services/order-ui-data.js';
 import { API_URL } from '../../services/http-client.js';
+import { addWishlist } from '../../services/wishlist-service.js';
 
 const imageSource = value => !value ? '' : /^https?:\/\//i.test(value) ? value : `${API_URL}${value.startsWith('/') ? '' : '/'}${value}`;
 const card = 'rounded-2xl border border-light-outline-variant bg-light-surface-lowest';
@@ -23,6 +24,8 @@ export default function Cart() {
   const [voucher, setVoucher] = useState('');
   const [appliedVoucher, setAppliedVoucher] = useState(null);
   const [quote, setQuote] = useState({ loading: false, totals: null, error: null });
+  const [saving, setSaving] = useState('');
+  const [notice, setNotice] = useState(null);
   const lastTotals = useRef(null);
 
   // Lỗi mạng giữ nguyên dữ liệu đang hiện; chỉ báo lỗi trong khối kèm nút Thử lại.
@@ -74,6 +77,7 @@ export default function Cart() {
   async function mutate(item, name, input, call) {
     if (!cart || action.busy) return;
     setLineError(null);
+    setNotice(null);
     const result = await action.run(name, input, call);
     if (result) {
       setCart(result);
@@ -93,6 +97,31 @@ export default function Cart() {
   function removeItem(item) {
     const input = { variantId: String(item.sku_id), expectedCartVersion: cart.cartVersion };
     void mutate(item, 'removeCartItem', input, options => service.removeCartItem(input.variantId, input.expectedCartVersion, options));
+  }
+
+  // Lưu vào yêu thích trước; chỉ xóa khỏi giỏ khi lưu thành công để không mất sản phẩm.
+  async function moveToWishlist(item) {
+    if (!item.productId || saving || locked) return;
+    setSaving(item.sku_id);
+    setNotice(null);
+    try {
+      // Server thêm lại không tạo dòng trùng nên mỗi lần bấm dùng khóa chống gửi lặp mới.
+      await addWishlist(item.productId, { idempotencyKey: crypto.randomUUID() });
+    } catch (error) {
+      setNotice({ skuId: item.sku_id, tone: 'error', message: error.message || 'Chưa lưu được vào yêu thích.' });
+      setSaving('');
+      return;
+    }
+    const input = { variantId: String(item.sku_id), expectedCartVersion: cart.cartVersion };
+    const result = await action.run('removeCartItem', input, options => service.removeCartItem(input.variantId, input.expectedCartVersion, options));
+    setSaving('');
+    if (result) {
+      setCart(result);
+      setNotice({ tone: 'success', message: `Đã chuyển “${item.name}” vào yêu thích.` });
+    } else {
+      setNotice({ skuId: item.sku_id, tone: 'error', message: 'Đã lưu vào yêu thích nhưng chưa xóa được khỏi giỏ. Hãy thử xóa lại.' });
+      void load();
+    }
   }
 
   function applyVoucher(event) {
@@ -131,7 +160,8 @@ export default function Cart() {
 
     {cart && items.length > 0 && <div className="grid items-start gap-gutter-lg lg:grid-cols-12">
       <section aria-label="Sản phẩm trong giỏ" className="grid gap-gutter-md lg:col-span-8">
-        {action.error && !lineError && <p role="alert" className="rounded-md bg-status-error px-gutter-md py-gutter-sm text-body-md text-accent-sale">{action.error.message}</p>}
+        {notice?.tone === 'success' && <p role="status" className="rounded-md bg-status-done px-gutter-md py-gutter-sm text-body-md text-status-on-done">{notice.message} <Link to="/account/wishlist" className="font-semibold underline">Xem yêu thích</Link></p>}
+        {action.error && !lineError && !notice && <p role="alert" className="rounded-md bg-status-error px-gutter-md py-gutter-sm text-body-md text-accent-sale">{action.error.message}</p>}
         {items.map(item => {
           const off = item.available === false;
           const atMax = Number.isSafeInteger(item.availableQuantity) && item.quantity >= item.availableQuantity;
@@ -142,7 +172,12 @@ export default function Cart() {
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-gutter-xs">
               <div className="flex items-start justify-between gap-gutter-sm">
-                <h2 className="line-clamp-2 min-w-0 text-title-sm text-light-on-surface" title={item.name}>{item.name}</h2>
+                <div className="min-w-0">
+                  {item.brand && <p className="truncate text-label-md uppercase tracking-wide text-light-on-surface-variant">{item.brand}</p>}
+                  <h2 className="line-clamp-2 text-title-sm text-light-on-surface" title={item.name}>
+                    {item.productId && !off ? <Link to={`/products/${item.productId}`} className={`hover:text-light-primary hover:underline ${focusRing}`}>{item.name}</Link> : item.name}
+                  </h2>
+                </div>
                 <button type="button" aria-label={`Xóa ${item.name} khỏi giỏ hàng`} title="Xóa" disabled={locked} onClick={() => removeItem(item)} className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-light-on-surface-variant hover:bg-light-surface-low hover:text-accent-sale disabled:opacity-50 ${focusRing}`}><Trash2 size={18} /></button>
               </div>
               <p className="truncate text-body-sm text-light-on-surface-variant">{[item.variant, `SKU ${item.sku}`].filter(Boolean).join(' · ')}</p>
@@ -158,9 +193,12 @@ export default function Cart() {
                   </div>
                   <div className="text-right">
                     <p className="text-title-md tabular-nums text-light-on-surface">{money(item.price * item.quantity)}</p>
+                    {item.listPrice > item.price && <p className="text-body-sm tabular-nums text-light-on-surface-variant"><span className="sr-only">Giá gốc </span><del>{money(item.listPrice * item.quantity)}</del></p>}
                     {item.quantity > 1 && <p className="text-body-sm tabular-nums text-light-on-surface-variant">{money(item.price)} / sản phẩm</p>}
                   </div>
                 </div>}
+              {item.productId && !off && <button type="button" disabled={locked || Boolean(saving)} onClick={() => moveToWishlist(item)} aria-label={`Chuyển ${item.name} vào yêu thích`} className={`inline-flex w-fit items-center gap-gutter-xs text-body-sm font-semibold text-light-primary hover:underline disabled:opacity-50 ${focusRing}`}><Heart size={14} aria-hidden="true" />{saving === item.sku_id ? 'Đang chuyển…' : 'Chuyển vào yêu thích'}</button>}
+              {notice?.skuId === item.sku_id && <p role="alert" className="text-body-sm text-accent-sale">{notice.message}</p>}
               {lineError?.skuId === item.sku_id && action.error && <p role="alert" className="text-body-sm text-accent-sale">{action.error.message}</p>}
             </div>
           </article>;
