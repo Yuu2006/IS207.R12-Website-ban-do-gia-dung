@@ -149,13 +149,13 @@ export default function Header() {
   const iconBtn = "relative inline-flex h-10 w-10 items-center justify-center rounded-full text-light-on-surface transition-colors duration-120 hover:bg-light-surface-low";
   return (
     <header onMouseLeave={() => setMegaOpen(false)} className="sticky top-0 z-50 border-b border-light-outline-variant bg-light-surface-lowest">
-      <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-gutter-lg px-gutter-md lg:px-page-margin">
+      <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-gutter-sm px-gutter-md sm:gap-gutter-lg lg:px-page-margin">
 
         {/* LOGO + NAVIGATION */}
         <div className="flex items-center gap-gutter-xl">
           <Link to="/" aria-label="HomeCare - Trang chủ" className="flex shrink-0 items-center gap-gutter-sm">
             <img src="/logo-mark.svg" alt="" className="h-9 w-9" />
-            <span className="font-display text-title-lg tracking-tight text-light-primary">HomeCare</span>
+            <span className="hidden font-display text-title-lg tracking-tight text-light-primary min-[400px]:inline">HomeCare</span>
           </Link>
 
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-gutter-xl lg:flex">
@@ -177,7 +177,8 @@ export default function Header() {
 
         {/* ACTIONS */}
         <div onMouseEnter={() => setMegaOpen(false)} className="flex items-center gap-gutter-xs">
-          <Link to="/products" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" className={iconBtn}>
+          {/* Màn hẹp (<640px) không đủ chỗ cho 6 icon; tìm kiếm vẫn vào được qua mục Sản phẩm trong menu. */}
+          <Link to="/products" aria-label="Tìm kiếm sản phẩm" title="Tìm kiếm" className={iconBtn.replace("inline-flex", "hidden sm:inline-flex")}>
             <Search size={20} />
           </Link>
 
