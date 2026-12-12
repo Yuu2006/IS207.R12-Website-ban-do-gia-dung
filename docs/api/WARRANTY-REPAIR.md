@@ -15,7 +15,7 @@ Nguồn yêu cầu: `docs/plan/SPEC-WARRANTY-REPAIR.md`. Mã nguồn: `server/se
 - Bắt đầu = `owned_devices.warranty_start_date`, nếu null thì ngày (giờ Việt Nam) đơn chuyển `COMPLETED`. Hết hạn = bắt đầu + `warranty_months_snapshot` tháng, kẹp ngày cuối tháng như `DATE_ADD` của MySQL.
 - `expiresAt` là **ngày cuối còn hiệu lực**: hôm nay ≤ `expiresAt` còn hạn (ngày cuối hiện "0 ngày còn lại"); ngày sau đó là `EXPIRED`.
 - `status`: `ACTIVE` (còn > 30 ngày), `EXPIRING` (còn ≤ 30 ngày), `EXPIRED`. Kèm `daysLeft`, `daysOverdue`, `progressPercent`.
-- Phiếu `BH-YYYYMMDD-XXXXXX` được tạo khi đơn hoàn tất (cùng transaction với `owned_devices`), mỗi đơn vị một phiếu, chạy lại không tạo trùng (khóa duy nhất `order_item_id, unit_number, generation`). Migration 027 tạo phiếu bù cho thiết bị đã có.
+- Phiếu `BH-YYYYMMDD-XXXXXX` được tạo khi đơn hoàn tất (cùng transaction với `owned_devices`), mỗi đơn vị một phiếu, chạy lại không tạo trùng (khóa duy nhất `order_item_id, unit_number, generation`). Migration 028 tạo phiếu bù cho thiết bị đã có.
 
 ## Tra cứu và phiếu của tôi (WAR-01)
 

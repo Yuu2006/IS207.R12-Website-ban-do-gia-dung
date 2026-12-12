@@ -82,7 +82,7 @@ final class RepairService
             $code = (string) $this->model->lockRequest($id)['request_code'];
             $this->audit($actor, 'WARRANTY_REQUEST_CREATE', $id, ['warrantyId' => (string) $warranty['id'], 'method' => $values['method'], 'paidRepairAccepted' => $expired, 'imageCount' => count($values['images'])]);
             $notify = new NotificationModel($this->model->pdo());
-            $notify->create($customerId, "repair:{$id}:v1:customer", 'WARRANTY', 'Đã nhận yêu cầu bảo hành', "Yêu cầu {$code} đã được gửi. Cửa hàng sẽ phản hồi sớm.", "/customer/warranty/{$id}");
+            $notify->create($customerId, "repair:{$id}:v1:customer", 'WARRANTY', 'Đã nhận yêu cầu bảo hành', "Yêu cầu {$code} đã được gửi. Cửa hàng sẽ phản hồi sớm.", "/account/warranty/{$id}");
             $this->notifyStaff($notify, ['SALES', 'ADMIN'], "repair:{$id}:created", 'Có yêu cầu bảo hành mới', "Yêu cầu {$code} đang chờ tiếp nhận.");
             return $id;
         });
@@ -316,7 +316,7 @@ final class RepairService
         if (isset(self::CUSTOMER_MESSAGES[$to]) && (int) $actor['id'] !== (int) $request['customer_id']) {
             [$title, $template] = self::CUSTOMER_MESSAGES[$to];
             $message = sprintf($template, $code) . ($to === 'REJECTED' && $note !== null ? ' Lý do: ' . $note : '') . (isset($extra['appointment']) ? ' Lịch hẹn: ' . $extra['appointment'] . '.' : '');
-            $notify->create((int) $request['customer_id'], "repair:{$id}:v{$newVersion}:customer", 'WARRANTY', $title, $this->truncate($message, 500), "/customer/warranty/{$id}");
+            $notify->create((int) $request['customer_id'], "repair:{$id}:v{$newVersion}:customer", 'WARRANTY', $title, $this->truncate($message, 500), "/account/warranty/{$id}");
         }
     }
 

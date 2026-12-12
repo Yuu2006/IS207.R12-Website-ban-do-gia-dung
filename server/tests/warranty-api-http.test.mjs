@@ -123,7 +123,7 @@ const detail = await customer.request(`/api/warranty-requests/${request.id}`);
 same(detail.json.data.request.timeline.map(step => step.to), ['SUBMITTED', 'ACCEPTED', 'ASSIGNED', 'DIAGNOSING', 'IN_WARRANTY', 'REPAIRING', 'COMPLETED', 'RETURNED']);
 const customerInbox = await customer.request('/notifications?pageSize=50');
 ok(customerInbox.json.data.items.filter(item => item.type === 'WARRANTY').length >= 7, 'khách nhận thông báo ở mỗi lần đổi trạng thái');
-ok(customerInbox.json.data.items.some(item => item.targetUrl === `/customer/warranty/${request.id}`), 'thông báo dẫn tới trang chi tiết yêu cầu');
+ok(customerInbox.json.data.items.some(item => item.targetUrl === `/account/warranty/${request.id}`), 'thông báo dẫn tới trang chi tiết yêu cầu');
 const stats = await sales.request('/api/warranty-requests/stats');
 ok(stats.json.data.byStatus.RETURNED >= 1 && stats.json.data.averageHandlingHours !== undefined, 'thống kê cho dashboard');
 same((await customer.request('/api/warranty-requests/stats')).status, 403);

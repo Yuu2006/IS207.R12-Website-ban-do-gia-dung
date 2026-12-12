@@ -3,8 +3,28 @@ import { Chips, DataTable, EmptyCard, PageHead, SearchBox } from '../../componen
 import { listMovements } from '../../services/catalog-service.js';
 
 // WH-04: nhật ký kho kiểu audit log — ai, lúc nào, nhập/xuất gì, tồn trước/sau, chứng từ và lý do.
-const actions = { import: ['Nhập kho', 'in'], export: ['Xuất kho', 'mute'] };
-const typeOptions = [['', 'Tất cả'], ['import', 'Nhập kho'], ['export', 'Xuất kho']];
+const actions = {
+  import: ['Nhập kho', 'in'],
+  export: ['Xuất kho', 'mute'],
+  RESERVE: ['Giữ tồn đơn', 'mute'],
+  RELEASE: ['Hoàn tồn đơn', 'in'],
+  RETURN_RESTOCK: ['Nhập hàng trả', 'in'],
+  RENTAL_POOL_IN: ['Chuyển sang kho thuê', 'mute'],
+  RENTAL_POOL_OUT: ['Thu hồi về tồn bán', 'in'],
+  RENTAL_OUT: ['Xuất giao thuê', 'mute'],
+  RENTAL_RETURN: ['Thu hồi máy thuê', 'in'],
+  RENTAL_WRITE_OFF: ['Loại bỏ máy thuê hỏng', 'mute'],
+};
+const typeOptions = [
+  ['', 'Tất cả'],
+  ['import', 'Nhập kho'],
+  ['export', 'Xuất kho'],
+  ['RENTAL_POOL_IN', 'Chuyển kho thuê'],
+  ['RENTAL_POOL_OUT', 'Thu hồi về bán'],
+  ['RENTAL_OUT', 'Giao thuê'],
+  ['RENTAL_RETURN', 'Thu hồi thuê'],
+  ['RENTAL_WRITE_OFF', 'Hỏng nặng (thuê)'],
+];
 // created_at lưu UTC (không kèm múi giờ); hiển thị theo giờ máy.
 const formatTime = value => new Date(`${value.replace(' ', 'T')}Z`).toLocaleString('vi-VN', { hour12: false, day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
 

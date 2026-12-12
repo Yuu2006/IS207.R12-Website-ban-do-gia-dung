@@ -4,7 +4,7 @@ INSERT INTO users (full_name, email, phone, password_hash, role, status)
 VALUES ('Kỹ thuật viên demo', 'technician@example.test', NULL, '$2y$10$KkT8yurULCYRqY29j/rVcugGKg57g8LIftRaQId.pugTgOyQ779yq', 'TECHNICIAN', 'ACTIVE')
 ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), role = VALUES(role), status = VALUES(status), is_deleted = 0;
 
--- Phiếu bảo hành cho thiết bị tạo sau migration (seed 010 chạy sau 027 trên database mới).
+-- Phiếu bảo hành cho thiết bị tạo sau migration (seed 010 chạy sau 028 trên database mới).
 INSERT INTO warranties (warranty_code, order_item_id, unit_number, customer_id, owned_device_id, purchase_date, starts_at, expires_at, status)
 SELECT CONCAT('BH-', DATE_FORMAT(s.starts_on, '%Y%m%d'), '-', LPAD(UPPER(CONV(s.id, 10, 36)), 6, '0')),
        s.order_item_id, s.unit_number, s.customer_id, s.id,

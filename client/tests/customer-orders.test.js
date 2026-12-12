@@ -122,7 +122,7 @@ test('customer page uses storefront header/footer with status tabs and no worksp
   assert.doesNotMatch(html, /oc-nav-indicator|oc-announcement|Không gian nhân viên|href="\/sales\/orders"/);
   assert.doesNotMatch(html, />Thanh toán<\/a>/);
   assert.match(html, /aria-label="Giỏ hàng"[^>]*href="\/cart"/);
-  assert.match(html, /href="\/wishlist"/);
+  assert.match(html, /href="\/account\/wishlist"/);
   assert.match(html, /aria-label="Mở menu"/);
 });
 
@@ -134,7 +134,7 @@ test('warranty route renders the public lookup page with working navigation, not
   assert.match(html, /Kiểm tra bảo hành chỉ trong vài giây/);
   assert.match(html, /Mã phiếu bảo hành/);
   assert.match(html, /Số serial/);
-  assert.match(html, /href="\/customer\/warranty"/);
+  assert.match(html, /href="\/account\/warranty"/);
   assert.match(html, /href="\/products"/);
   assert.match(html, /cskh@homecare.vn/);
   assert.doesNotMatch(html, /Không tìm thấy trang/);

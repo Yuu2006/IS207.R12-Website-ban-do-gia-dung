@@ -10,6 +10,7 @@ function handleUploadRoutes(string $method, string $path): bool
         $type = $_POST['type'] ?? '';
         if ($type === 'avatars') requireSessionRole(AUTH_ROLES);
         elseif (in_array($type, ['reviews', 'checklists', 'returns', 'repairs'], true)) requireSessionRole(['CUSTOMER']);
+        elseif ($type === 'rentals') requireSessionRole(['WAREHOUSE', 'ADMIN']);
         else requireAdmin();
         uploadImage();
         return true;

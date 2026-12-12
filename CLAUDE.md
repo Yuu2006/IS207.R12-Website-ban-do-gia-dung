@@ -16,7 +16,7 @@ Tổng hợp nhanh về yêu cầu, tình trạng và cách tổ chức repo. **
 
 **P0 — luồng mua hàng hoàn chỉnh:** tài khoản/hồ sơ/địa chỉ; danh mục, thương hiệu, sản phẩm, SKU, thông số động; tìm kiếm/lọc, wishlist, đánh giá; giỏ hàng, một voucher/đơn, checkout, COD; đơn hàng, hủy, trả hàng + hoàn tiền mô phỏng; tồn kho cơ bản; quản trị, thông báo trong web, dashboard, CSV, audit log. **VNPay Sandbox cũng thuộc nghiệm thu.**
 
-**P1 — khác biệt:** HOME-01 hồ sơ không gian · FIT-01/ADM-FIT-01 FitCheck Lite (3 mức: Phù hợp / Cần kiểm tra thêm / Không phù hợp, có giải thích) · TCO-01 chi phí sở hữu 1/3/5 năm · LIFE-01/CARE-01/ADM-CARE-01 Thiết bị của tôi + bảo trì · FIT-02 checklist giao lắp · BOT-01..06 chatbot theo quy tắc (không LLM) + so sánh 2–4 sản phẩm · REV-03 đánh giá theo bối cảnh.
+**P1 — khác biệt:** HOME-01 hồ sơ không gian · FIT-01/ADM-FIT-01 FitCheck Lite (3 mức: Phù hợp / Cần kiểm tra thêm / Không phù hợp, có giải thích) · TCO-01 chi phí sở hữu 1/3/5 năm · LIFE-01/CARE-01/ADM-CARE-01 Thiết bị của tôi + bảo trì · FIT-02 checklist giao lắp · BOT-01..06 chatbot theo quy tắc (không LLM) + so sánh 2–4 sản phẩm · REV-03 đánh giá theo bối cảnh · Cho thuê ngắn hạn (RENT-*, chi tiết tại `docs/api/RENTAL.md`).
 
 **Bảo hành & sửa chữa (WAR-01..08, quyết định 09/12/2026):** bảo hành đầy đủ có sửa chữa nằm trong phạm vi — tra cứu công khai, phiếu `BH-…` tự tạo khi đơn hoàn tất, yêu cầu `SC-…` với máy trạng thái (SALES tiếp nhận/phân công/báo giá, TECHNICIAN chẩn đoán/sửa, WAREHOUSE xuất máy đổi, khách theo dõi timeline/đồng ý báo giá/hủy). Ngoài bảo hành chỉ **báo giá + xác nhận**, thu tiền mặt khi trả máy, không qua VNPay. Spec: `docs/plan/SPEC-WARRANTY-REPAIR.md`; API: `docs/api/WARRANTY-REPAIR.md`.
 
@@ -71,7 +71,7 @@ Luồng: `index.php` (router + CORS + session + CSRF) → `routes/` → `control
 - `index.php` điều phối ba nhóm: `/auth/*`, `/users/*` (auth/hồ sơ/địa chỉ) · `/api/*` (catalog, kho, upload) · còn lại → Order API (`utils/order-api.php`, namespace `HomeCare\OrderApi`, có contract/CSRF riêng).
 - `middleware/`: `auth-middleware`, `role-middleware`, `validation-middleware` (dùng namespace có ngoặc, chứa cả guard global và phần của Order API).
 - `utils/`: `response.php`, `api-response.php`, `order-api.php`, `order-domain.php`.
-- `db/migrations/` (008 ×2, 009–027), `db/seeds/` (001 user demo, 003 30 sản phẩm …, 013 bảo hành/sửa chữa + kỹ thuật viên demo). Migration mới đánh số từ **028**.
+- `db/migrations/` (008 ×2, 009–028), `db/seeds/` (001 user demo, 003 30 sản phẩm …, 017 bảo hành/sửa chữa + kỹ thuật viên demo). Migration mới đánh số từ **029**.
 - `tests/`: PHP/MJS cho auth và order (runner MySQL cô lập `run-order-mysql-tests.mjs`).
 - `uploads/` (avatars, products, …) bị `.gitignore`, chỉ giữ `.gitkeep`.
 - **Cảnh báo:** nhiều file controller/service/model/route chỉ có 2 dòng (scaffold rỗng) — xem §4, đừng coi là đã làm.
@@ -90,7 +90,7 @@ Luồng: `index.php` (router + CORS + session + CSRF) → `routes/` → `control
 | Catalog admin | PRD-*, ADM-PRO-03 | Sản phẩm, SKU, giá khuyến mãi, thư viện ảnh, thuộc tính theo danh mục, thương hiệu, danh mục, banner, upload an toàn; soft delete. |
 | Kho | WH-03/04 | Nhập/xuất/điều chỉnh qua `inventory_movements` (transaction + `FOR UPDATE`, lưu người/lý do/tồn trước-sau), trang tồn kho + lịch sử cho WAREHOUSE/ADMIN. |
 | Storefront (đọc) | một phần CUS-06.. | Trang chủ, danh sách, chi tiết sản phẩm; seed 30 sản phẩm mô phỏng. |
-| Bảo hành & sửa chữa | WAR-01..08 | Migration 027 + seed 013; `warranty-*`/`repair-*` (rules, model, service, controller, route); phiếu tạo trong transaction hoàn tất đơn; máy trạng thái có `version`, idempotency, một yêu cầu mở mỗi phiếu, đổi máy qua `inventory_movements` (`WARRANTY_REPLACEMENT`) và phiếu mới kế thừa hạn; trang `/warranty`, `/customer/warranty[/:id]`, hàng chờ `/sales|admin|warehouse/warranty` và `/technician`. Test: `server/tests/run-warranty-mysql-tests.mjs` (cần Docker). `expires_at` là ngày cuối còn hiệu lực. |
+| Bảo hành & sửa chữa | WAR-01..08 | Migration 028 + seed 017; `warranty-*`/`repair-*` (rules, model, service, controller, route); phiếu tạo trong transaction hoàn tất đơn; máy trạng thái có `version`, idempotency, một yêu cầu mở mỗi phiếu, đổi máy qua `inventory_movements` (`WARRANTY_REPLACEMENT`) và phiếu mới kế thừa hạn; trang `/warranty`, `/account/warranty[/:id]`, hàng chờ `/sales|admin|warehouse/warranty` và `/technician`. Test: `server/tests/run-warranty-mysql-tests.mjs` (cần Docker). `expires_at` là ngày cuối còn hiệu lực. |
 | Order/checkout service | ORD, một phần CHK | State machine, idempotency key, optimistic version, snapshot, return request; test PHP + MySQL cô lập. **Mặc định tắt** (`ORDER_STORAGE_MODE=disabled`); client mặc định dùng **mock** (`VITE_ORDER_API_MODE=mock`). |
 
 ### Chưa làm / mới là scaffold

@@ -169,7 +169,16 @@ try {
   console.log((await callNotification('verify-reminders', JSON.stringify(reminderFixtures))).output.trim());
   const reviewSuite = fileURLToPath(new URL('./review-mysql.test.php', import.meta.url));
   console.log((await run(php, [...phpArgs, reviewSuite])).output.trim());
-  console.log('PASS: isolated MySQL integration, payment ledger, care, chatbot/dashboard, week4, notification/audit, reviews and two-process races.');
+  const rentalSuite = fileURLToPath(new URL('./rental-mysql.test.php', import.meta.url));
+  const callRental = (...args) => run(php, [...phpArgs, rentalSuite, ...args]);
+  console.log((await callRental('init')).output.trim());
+  console.log((await callRental('test')).output.trim());
+  const rentalRaceInputs = JSON.parse((await callRental('prepare-last-unit-race')).output);
+  const rentalRaceResults = (await Promise.all(rentalRaceInputs.map(input => callRental('booking-race-worker', JSON.stringify(input))))).map(r => JSON.parse(r.output));
+  assert.equal(rentalRaceResults.filter(r => r.ok).length, 1, `Expected 1 rental race winner, got ${JSON.stringify(rentalRaceResults)}`);
+  assert.equal(rentalRaceResults.filter(r => !r.ok && r.status === 409 && r.code === 'NOT_AVAILABLE').length, 1, `Expected 1 NOT_AVAILABLE loser, got ${JSON.stringify(rentalRaceResults)}`);
+  console.log((await callRental('verify-last-unit-race')).output.trim());
+  console.log('PASS: isolated MySQL integration, payment ledger, care, chatbot/dashboard, week4, notification/audit, reviews, rentals and two-process races.');
 } finally {
   // Remove only container IDs created by this invocation, including their own anonymous test volume.
   for (const container of [phpContainer, databaseContainer]) {

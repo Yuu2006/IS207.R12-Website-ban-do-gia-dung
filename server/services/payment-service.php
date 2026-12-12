@@ -49,6 +49,40 @@ final class PaymentService
     {
         $payment = (new PaymentModel($this->orders->pdo))->byReference($reference);
         if (!$payment) throw new ApiException(404, 'PAYMENT_NOT_FOUND', 'Không tìm thấy giao dịch.');
+        if (!empty($payment['rental_order_id'])) {
+            $this->orders->requireActor($actor, ['CUSTOMER']);
+            require_once __DIR__ . '/rental-service.php';
+            $rentalModel = new \RentalModel($this->orders->pdo);
+            $rental = $rentalModel->findRental((int) $payment['rental_order_id'], (int) $actor['id'], false);
+            if (!$rental) throw new ApiException(404, 'PAYMENT_NOT_FOUND', 'Không tìm thấy giao dịch.');
+            $normalizedStatus = match ($payment['status']) {
+                'DEPOSIT_REFUNDED' => 'refunded',
+                default => strtolower((string) $payment['status']),
+            };
+            $refundedAmount = orderMoney($rental['deposit_refund_amount']);
+            $hasSimRefund = in_array($rental['payment_status'], ['REFUNDED', 'DEPOSIT_REFUNDED', 'PARTIALLY_REFUNDED'], true) && $refundedAmount > 0;
+            return [
+                'targetType' => 'rental',
+                'rentalId' => (string) $rental['id'],
+                'orderId' => (string) $rental['id'],
+                'orderCode' => $rental['rental_code'],
+                'version' => (int) $rental['version'],
+                'reference' => $payment['payment_code'],
+                'method' => $payment['payment_method'],
+                'status' => $normalizedStatus,
+                'amount' => orderMoney($payment['amount']),
+                'paidAt' => $payment['paid_at'] ? orderIsoDate($payment['paid_at']) : null,
+                'refundRequired' => false,
+                'bank' => null,
+                'canSimulateRefund' => false,
+                'simulatedRefund' => $hasSimRefund ? [
+                    'amount' => $refundedAmount,
+                    'refundedAt' => $rental['deposit_refunded_at'] ? orderIsoDate($rental['deposit_refunded_at']) : null,
+                    'reference' => 'RENTAL-DEPOSIT-REFUND:' . $rental['id'],
+                    'simulated' => true,
+                ] : null,
+            ];
+        }
         return $this->status($actor, (string) $payment['order_id'], false);
     }
 
@@ -126,6 +160,10 @@ final class PaymentService
         $model = new PaymentModel($this->orders->pdo);
         $found = $model->byReference($params['vnp_TxnRef'] ?? '');
         if (!$found || $found['payment_method'] !== 'VNPAY') return ['RspCode' => '01', 'Message' => 'Payment not found'];
+        if (!empty($found['rental_order_id'])) {
+            require_once __DIR__ . '/rental-service.php';
+            return (new \RentalService(new \RentalModel($this->orders->pdo)))->handleVnpayIpn($found, $params);
+        }
         $pdo = $this->orders->pdo;
         $pdo->beginTransaction();
         try {

@@ -5,6 +5,7 @@ import { Gallery, QuoteBox, StatusBadge, TermMeter, Timeline } from '../../compo
 import { decisionLabels, formatDate, formatDateTime, methodLabels, readApiError, requestStatusHints, slotLabels } from '../../components/warranty/warranty-labels.js';
 import { API_URL } from '../../services/http-client.js';
 import { warrantyService } from '../../services/warranty-service.js';
+import AccountSection from '../../components/account/AccountSection.jsx';
 import '../warranty/warranty.css';
 
 // Hành động cần xác nhận lần hai để tránh bấm nhầm; nội dung nói rõ hậu quả.
@@ -53,9 +54,9 @@ export default function WarrantyRequestPage() {
   }
 
   if (status === 'loading') return <section className="wr-page"><div className="wr-loading" role="status">Đang tải yêu cầu…</div></section>;
-  if (status === 'missing') return <section className="wr-page"><Link className="wr-back" to="/customer/warranty"><ChevronLeft size={16} aria-hidden="true" />Bảo hành</Link>
-    <div className="wr-card wr-empty"><AlertTriangle size={36} aria-hidden="true" /><h2>Không tìm thấy yêu cầu</h2><p>Yêu cầu không tồn tại hoặc không thuộc tài khoản của bạn.</p><Link className="wr-btn" to="/customer/warranty">Về trang Bảo hành</Link></div></section>;
-  if (status === 'error') return <section className="wr-page"><Link className="wr-back" to="/customer/warranty"><ChevronLeft size={16} aria-hidden="true" />Bảo hành</Link>
+  if (status === 'missing') return <section className="wr-page"><Link className="wr-back" to="/account/warranty"><ChevronLeft size={16} aria-hidden="true" />Bảo hành</Link>
+    <div className="wr-card wr-empty"><AlertTriangle size={36} aria-hidden="true" /><h2>Không tìm thấy yêu cầu</h2><p>Yêu cầu không tồn tại hoặc không thuộc tài khoản của bạn.</p><Link className="wr-btn" to="/account/warranty">Về trang Bảo hành</Link></div></section>;
+  if (status === 'error') return <section className="wr-page"><Link className="wr-back" to="/account/warranty"><ChevronLeft size={16} aria-hidden="true" />Bảo hành</Link>
     <div className="wr-alert wr-alert--error" role="alert"><span>{error}</span><button type="button" className="wr-link-button" onClick={() => load()}>Thử lại</button></div></section>;
 
   const canCancel = request.actions.transitions.includes('CANCELLED');
@@ -63,9 +64,8 @@ export default function WarrantyRequestPage() {
   const confirmation = confirmations[confirm];
   const closedNote = request.timeline.at(-1);
 
-  return <section className="wr-page">
-    <Link className="wr-back" to="/customer/warranty"><ChevronLeft size={16} aria-hidden="true" />Bảo hành</Link>
-    <div className="wr-heading"><span className="wr-eyebrow">YÊU CẦU BẢO HÀNH</span><h1>{request.code}</h1><p>{request.device.productName} · gửi lúc {formatDateTime(request.createdAt)}</p></div>
+  return <AccountSection eyebrow="Yêu cầu bảo hành" title={request.code} description={<>{request.device.productName} · gửi lúc {formatDateTime(request.createdAt)}</>} documentTitle={false} className="wr-page">
+    <Link className="wr-back" to="/account/warranty"><ChevronLeft size={16} aria-hidden="true" />Bảo hành</Link>
 
     {notice && <p className="wr-alert wr-alert--success" role="status"><CheckCircle2 size={16} aria-hidden="true" />{notice}</p>}
     {error && <p className="wr-alert wr-alert--error" role="alert"><AlertTriangle size={16} aria-hidden="true" />{error}</p>}
@@ -106,5 +106,5 @@ export default function WarrantyRequestPage() {
 
       <aside className="wr-card" aria-labelledby="wr-progress"><h2 id="wr-progress" style={{ marginBottom: 16 }}>Tiến độ xử lý</h2><Timeline steps={request.timeline} /></aside>
     </div>
-  </section>;
+  </AccountSection>;
 }

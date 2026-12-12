@@ -109,7 +109,7 @@ ensureBot($dashboard['decisionTools']['fitChecks'] === 0 && $dashboard['decision
 $february = $reports->dashboard($admin, ['from' => '2020-02-01', 'to' => '2020-02-29']);
 ensureBot($february['sales']['grossSalesVnd'] === 800000 && $february['sales']['placedOrders'] === 0, 'Vietnam-time boundary moves the late completion into February');
 
-// CUS-11 wishlist: active products only, one row per product, move-to-cart through the shared cart service.
+// CUS-11 wishlist: add only active products, one row per product, move-to-cart through the shared cart service.
 $wishlist = new HomeCare\OrderApi\WishlistService($pdo, new HomeCare\OrderApi\WishlistModel($pdo), new HomeCare\OrderApi\CartService(new HomeCare\OrderApi\OrderModel($pdo), new HomeCare\OrderApi\MysqlCheckoutDependencies()));
 $buyer = ['id' => '7', 'role' => 'CUSTOMER'];
 rejectedWith(fn () => $wishlist->add($buyer, 52), 'PRODUCT_NOT_FOUND');
@@ -123,6 +123,21 @@ rejectedWith(fn () => $wishlist->moveToCart($buyer, 51, 501, 1, 'wishlist-move-n
 $moved = $wishlist->moveToCart($buyer, 50, 500, 2, 'wishlist-move-valid-key-00000001');
 ensureBot(array_column($moved['cart']['items'], 'quantity', 'skuId') === ['500' => 2], 'move adds the chosen SKU to the cart');
 rejectedWith(fn () => $wishlist->moveToCart($buyer, 50, 500, 5, 'wishlist-move-too-many-key-00001'), 'OUT_OF_STOCK');
+// UI-ACC-03: cart lines carry product/brand for display and the list price only while a sale lowers it.
+$cartLine = $moved['cart']['items'][0];
+ensureBot($cartLine['productId'] === '50' && $cartLine['brandName'] === 'LG' && $cartLine['listUnitPrice'] === null, 'cart line exposes product, brand and no list price without a sale');
+$pdo->exec("UPDATE product_variants SET sale_price = 7000000 WHERE id = 500");
+$saleLine = (new HomeCare\OrderApi\CheckoutRuntimeModel($pdo))->cartSnapshot((string) $buyer['id'])['items'][0];
+ensureBot($saleLine['unitPrice'] === 7000000 && $saleLine['listUnitPrice'] === 8000000, 'cart line keeps the list price beside the sale price');
+$pdo->exec("UPDATE product_variants SET sale_price = NULL WHERE id = 500");
+// UI-ACC-04: a saved product that is later deactivated stays listed as unavailable so it can be removed.
+$wishlist->add($buyer, 51);
+$pdo->exec("UPDATE products SET is_active = 0 WHERE id = 51");
+$discontinued = array_values(array_filter($wishlist->getWishlist($buyer), fn ($row) => (string) $row['product_id'] === '51'));
+ensureBot(count($discontinued) === 1 && (int) $discontinued[0]['is_available'] === 0 && $discontinued[0]['brand_name'] === 'Toshiba', 'deactivated saved product is listed as unavailable');
+rejectedWith(fn () => $wishlist->add($buyer, 51), 'PRODUCT_NOT_FOUND');
+$wishlist->remove($buyer, 51);
+$pdo->exec("UPDATE products SET is_active = 1 WHERE id = 51");
 $wishlist->remove($buyer, 50);
 ensureBot($wishlist->getWishlist($buyer) === [], 'removed item disappears');
 $wishlist->remove($buyer, 50);

@@ -63,8 +63,8 @@ export default function WarrantyPage() {
             <li><span><b>Theo dõi</b> tiến độ và nhận thông báo ở mỗi bước.</span></li>
           </ol>
           <div className="wr-actions" style={{ justifyContent: 'flex-start', marginTop: 24 }}>
-            {customer && <Link className="wr-btn" to="/customer/warranty"><PackageCheck size={17} aria-hidden="true" />Thiết bị & yêu cầu của tôi</Link>}
-            {!user && <Link className="wr-btn" to="/customer/warranty"><Wrench size={17} aria-hidden="true" />Đăng nhập để gửi yêu cầu</Link>}
+            {customer && <Link className="wr-btn" to="/account/warranty"><PackageCheck size={17} aria-hidden="true" />Thiết bị & yêu cầu của tôi</Link>}
+            {!user && <Link className="wr-btn" to="/account/warranty"><Wrench size={17} aria-hidden="true" />Đăng nhập để gửi yêu cầu</Link>}
             <Link className="wr-btn wr-btn--outline" to="/products">Xem sản phẩm</Link>
           </div>
         </div>

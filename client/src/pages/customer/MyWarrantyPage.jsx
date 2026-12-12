@@ -6,6 +6,7 @@ import { StatusBadge, TermMeter } from '../../components/warranty/WarrantyParts.
 import { formatDate, methodLabels } from '../../components/warranty/warranty-labels.js';
 import { warrantyService } from '../../services/warranty-service.js';
 import RepairRequestDialog from './RepairRequestDialog.jsx';
+import AccountSection from '../../components/account/AccountSection.jsx';
 import '../warranty/warranty.css';
 
 const tabs = [['devices', 'Thiết bị & hạn bảo hành'], ['requests', 'Yêu cầu của tôi']];
@@ -22,7 +23,7 @@ function DeviceCard({ warranty, onRequest }) {
     <TermMeter term={warranty} />
     <div className="wr-device__foot">
       {warranty.openRequest
-        ? <><span>Đang có yêu cầu <b>{warranty.openRequest.code}</b> <StatusBadge status={warranty.openRequest.status} /></span><Link className="wr-btn wr-btn--outline wr-btn--sm" to={`/customer/warranty/${warranty.openRequest.id}`}>Xem yêu cầu</Link></>
+        ? <><span>Đang có yêu cầu <b>{warranty.openRequest.code}</b> <StatusBadge status={warranty.openRequest.status} /></span><Link className="wr-btn wr-btn--outline wr-btn--sm" to={`/account/warranty/${warranty.openRequest.id}`}>Xem yêu cầu</Link></>
         : <><span className="wr-muted">{expired ? 'Đã hết hạn: vẫn gửi được yêu cầu sửa chữa tính phí.' : 'Thiết bị gặp sự cố? Gửi yêu cầu để được hỗ trợ.'}</span>
           <button type="button" className={`wr-btn wr-btn--sm${expired ? ' wr-btn--outline' : ''}`} onClick={() => onRequest(warranty)}><Wrench size={15} aria-hidden="true" />{expired ? 'Yêu cầu sửa chữa (tính phí)' : 'Yêu cầu bảo hành'}</button></>}
     </div>
@@ -50,7 +51,7 @@ export default function MyWarrantyPage() {
     catch (error) { setRequests(current => ({ ...current, status: 'error', message: error.message })); }
   }, [page]);
 
-  useEffect(() => { document.title = 'Bảo hành · HomeCare'; }, []);
+  
   useEffect(() => { loadWarranties(); }, [loadWarranties]);
   useEffect(() => { loadRequests(); }, [loadRequests]);
 
@@ -60,7 +61,7 @@ export default function MyWarrantyPage() {
     if (!deviceParam || warranties.status !== 'ready') return;
     const match = warranties.items.find(item => item.deviceId === deviceParam);
     setSearchParams({}, { replace: true });
-    if (match?.openRequest) navigate(`/customer/warranty/${match.openRequest.id}`, { replace: true });
+    if (match?.openRequest) navigate(`/account/warranty/${match.openRequest.id}`, { replace: true });
     else if (match) setTarget(match);
   }, [deviceParam, warranties, navigate, setSearchParams]);
 
@@ -70,11 +71,10 @@ export default function MyWarrantyPage() {
 
   function created(request, existingId) {
     setTarget(null);
-    navigate(`/customer/warranty/${request?.id ?? existingId}`, { state: { justCreated: Boolean(request) } });
+    navigate(`/account/warranty/${request?.id ?? existingId}`, { state: { justCreated: Boolean(request) } });
   }
 
-  return <section className="wr-page">
-    <div className="wr-heading"><span className="wr-eyebrow">BẢO HÀNH</span><h1>Bảo hành & sửa chữa</h1><p>Xem hạn bảo hành của từng thiết bị, gửi yêu cầu và theo dõi tiến độ xử lý. Tra cứu nhanh không cần đăng nhập tại <Link className="wr-link-button" to="/warranty">trang tra cứu bảo hành</Link>.</p></div>
+  return <AccountSection eyebrow="Tài khoản" title="Bảo hành & sửa chữa" description={<>Xem hạn bảo hành của từng thiết bị, gửi yêu cầu và theo dõi tiến độ xử lý. Tra cứu nhanh không cần đăng nhập tại <Link className="wr-link-button" to="/warranty">trang tra cứu bảo hành</Link>.</>} className="wr-page">
 
     <div className="wr-kpis" style={{ marginBottom: 18 }} aria-label="Tóm tắt bảo hành">
       <div className="wr-kpi"><small>Thiết bị có phiếu bảo hành</small><b>{warranties.status === 'ready' ? items.length : '—'}</b></div>
@@ -99,7 +99,7 @@ export default function MyWarrantyPage() {
         {requests.status === 'error' && <div className="wr-alert wr-alert--error" role="alert"><span>{requests.message}</span><button type="button" className="wr-link-button" onClick={loadRequests}>Thử lại</button></div>}
         {requests.status === 'loading' && !requests.items.length && <div className="wr-list" role="status" aria-label="Đang tải yêu cầu"><div className="wr-skeleton" /><div className="wr-skeleton" /></div>}
         {requests.status === 'ready' && !requests.items.length && <div className="wr-card wr-empty"><ClipboardList size={36} aria-hidden="true" /><h2>Bạn chưa gửi yêu cầu nào</h2><p>Khi thiết bị gặp sự cố, chọn thiết bị ở tab “Thiết bị & hạn bảo hành” rồi bấm “Yêu cầu bảo hành”.</p><button type="button" className="wr-btn" onClick={() => setTab('devices')}>Chọn thiết bị</button></div>}
-        {requests.items.length > 0 && <div className="wr-list">{requests.items.map(item => <Link key={item.id} className="wr-card wr-request-row" to={`/customer/warranty/${item.id}`}>
+        {requests.items.length > 0 && <div className="wr-list">{requests.items.map(item => <Link key={item.id} className="wr-card wr-request-row" to={`/account/warranty/${item.id}`}>
           <div><strong>{item.productName}</strong><small>Mã {item.code} · {methodLabels[item.method]} · Gửi ngày {formatDate(item.createdAt)}{item.appointmentDate ? ` · Hẹn ${formatDate(item.appointmentDate)}` : ''}</small></div>
           <StatusBadge status={item.status} /></Link>)}</div>}
         {requests.pagination.totalPages > 1 && <nav className="wr-pager" aria-label="Phân trang yêu cầu"><button type="button" className="wr-btn wr-btn--outline wr-btn--sm" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft size={14} aria-hidden="true" />Trước</button>
@@ -107,5 +107,5 @@ export default function MyWarrantyPage() {
       </>}
     </div>
     {target && <RepairRequestDialog warranty={target} onClose={() => setTarget(null)} onCreated={created} />}
-  </section>;
+  </AccountSection>;
 }

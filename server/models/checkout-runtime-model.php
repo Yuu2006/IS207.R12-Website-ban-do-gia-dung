@@ -149,6 +149,11 @@ final class CheckoutRuntimeModel
                 ];
             }
             $item['available'] = $available;
+            // Chỉ để hiển thị giỏ (UI-ACC-03): không đưa vào mapItems nên không vào snapshot đơn hàng.
+            $item['productId'] = (string) $variant['product_id'];
+            $item['brandName'] = $variant['brand_name'] !== null ? (string) $variant['brand_name'] : null;
+            $listPrice = $available ? orderMoney($variant['price']) : 0;
+            $item['listUnitPrice'] = $available && $listPrice > $item['unitPrice'] ? $listPrice : null;
             $items[] = $item;
         }
         return ['cartVersion' => (int) $cart['version'], 'items' => $items];
@@ -163,10 +168,12 @@ final class CheckoutRuntimeModel
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $sql = "SELECT v.id, v.sku, v.variant_name, v.price, v.sale_price, v.sale_starts_at, v.sale_ends_at, v.stock_quantity,
                        v.is_active AS variant_active, v.is_deleted AS variant_deleted,
-                       p.name AS product_name, p.warranty_months, p.is_active AS product_active, p.is_deleted AS product_deleted,
+                       p.id AS product_id, p.name AS product_name, p.warranty_months, p.is_active AS product_active, p.is_deleted AS product_deleted,
+                       b.name AS brand_name,
                        (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = p.id AND pi.is_deleted = 0 ORDER BY pi.is_primary DESC, pi.sort_order, pi.id LIMIT 1) AS image_url
                 FROM product_variants v
                 JOIN products p ON p.id = v.product_id
+                LEFT JOIN brands b ON b.id = p.brand_id
                 WHERE v.id IN ({$placeholders})
                 ORDER BY v.id";
         $statement = $this->pdo->prepare($sql);

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { ApiError, createApiClient } from '../src/services/api-client.js';
-import { createOrderService, mapOrder, mapVnpayAttempt } from '../src/services/order-service.js';
+import { createOrderService, mapCart, mapOrder, mapVnpayAttempt } from '../src/services/order-service.js';
 import { createMockOrderService } from '../src/services/order-mock-service.js';
 import { downloadRevenueCsv } from '../src/services/reports-service.js';
 import { createReturnRefundService } from '../src/services/return-refund-service.js';
@@ -423,4 +423,15 @@ test('revenue CSV download uses authenticated CSV request and rejects invalid/er
     fetchImpl: async () => new Response('not csv', { status: 200, headers: { 'Content-Type': 'application/json' } }),
   }), error => error.code === 'INVALID_REPORT_RESPONSE');
   await assert.rejects(downloadRevenueCsv('2026-11-01', '2026-11-04', { fetchImpl: async () => { throw new TypeError('Offline'); } }), error => error.code === 'NETWORK_ERROR');
+});
+
+// UI-ACC-03: dòng giỏ mang productId/hãng/giá gốc để hiển thị; server cũ không gửi thì để trống, giá trị sai thì báo lỗi.
+test('mapCart exposes display-only product, brand and list price', () => {
+  const line = { skuId: '5', skuCode: 'ML-1', productName: 'Máy lạnh', unitPrice: 7000000, quantity: 1, available: true, availableQuantity: 3 };
+  const mapped = mapCart({ cartVersion: 2, items: [{ ...line, productId: '9', brandName: 'LG', listUnitPrice: 8000000 }] }).items[0];
+  assert.deepEqual([mapped.productId, mapped.brand, mapped.listPrice, mapped.price], ['9', 'LG', 8000000, 7000000]);
+  const legacy = mapCart({ cartVersion: 2, items: [line] }).items[0];
+  assert.deepEqual([legacy.productId, legacy.brand, legacy.listPrice], [null, '', null]);
+  assert.throws(() => mapCart({ cartVersion: 2, items: [{ ...line, listUnitPrice: -1 }] }));
+  assert.throws(() => mapCart({ cartVersion: 2, items: [{ ...line, productId: 'abc' }] }));
 });
