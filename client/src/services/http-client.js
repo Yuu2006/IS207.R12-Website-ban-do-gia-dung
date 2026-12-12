@@ -3,7 +3,7 @@ export const API_URL = (env.VITE_API_URL || 'http://localhost:8080').replace(/\/
 let csrfToken = '';
 
 // Cookie do máy chủ quản lý; response lỗi giữ status và lỗi theo trường cho form.
-export async function requestApi(path, { method = 'GET', body, retried = false, signal } = {}) {
+export async function requestApi(path, { method = 'GET', body, headers: extraHeaders = {}, retried = false, signal } = {}) {
   if (signal?.aborted) throw new DOMException('Request cancelled', 'AbortError');
   if (method !== 'GET' && !csrfToken) await requestApi('/auth/me', { signal });
   const isForm = body instanceof FormData;
@@ -16,7 +16,7 @@ export async function requestApi(path, { method = 'GET', body, retried = false, 
   try {
     response = await fetch(`${API_URL}${path}`, {
       method, credentials: 'include', cache: 'no-store', signal: controller.signal,
-      headers: { ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
+      headers: { ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}), ...extraHeaders },
       ...(body !== undefined ? { body: isForm ? body : JSON.stringify(body) } : {}),
     });
   } catch { if (signal?.aborted) throw new DOMException('Request cancelled', 'AbortError'); throw new Error('Không thể kết nối máy chủ. Hãy kiểm tra kết nối và thử lại.'); }
@@ -25,7 +25,7 @@ export async function requestApi(path, { method = 'GET', body, retried = false, 
   if (!result || typeof result.success !== 'boolean') throw Object.assign(new Error('Máy chủ trả dữ liệu không đúng hợp đồng API.'), { status: response.status });
   if (!response.ok || !result.success) {
     // Phiên máy chủ đổi (hết hạn/đăng nhập ở tab khác) làm token cũ sai: lấy token mới và thử lại một lần.
-    if (response.status === 403 && /CSRF/.test(result.message || '') && !retried) { csrfToken = ''; return requestApi(path, { method, body, retried: true, signal }); }
+    if (response.status === 403 && /CSRF/.test(result.message || '') && !retried) { csrfToken = ''; return requestApi(path, { method, body, headers: extraHeaders, retried: true, signal }); }
     throw Object.assign(new Error(result.message || 'Yêu cầu chưa thực hiện được.'), { status: response.status, errors: result.errors || {} });
   }
   if (result.data?.csrfToken) csrfToken = result.data.csrfToken;

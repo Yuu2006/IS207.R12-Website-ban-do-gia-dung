@@ -12,9 +12,8 @@
 | CART / PROMO / CHK / PAY | `/cart`, checkout HTTP, QR chuyển khoản chờ đối soát, kết quả VNPay, bill khách và chứng từ nhân viên | Giỏ/version, snapshot giá/voucher/kho, COD, BANK_TRANSFER xác nhận thủ công có audit, VNPay Sandbox ký/IPN, expiry CLI, chứng từ bất biến, ADMIN hoàn toàn bộ mô phỏng cho đơn đã hủy + đã thu tiền; cần migration 014/cấu hình và test merchant thật |
 | ORD / RET | orders/returns | Order, ReturnRefund |
 | NOTI-01 (STT 18) | `customer/NotificationsPage.jsx`, `services/notification-service.js`, badge chưa đọc tại `AppShell.jsx` & `Header.jsx` | `notification-*`, `send-reminders.php`; migrations `022_notifications_audit.sql` + `023_owned_device_returns.sql`; thông báo đơn/trả/thanh toán/bảo trì/bảo hành idempotent theo `(recipient_id, event_key)`, kiểm tra chủ sở hữu và allowlist đường dẫn nội bộ |
-| SER / WAR | warranty | Serial, Warranty |
-| REP | repair | Repair |
-| TEC | technician | Technician, Repair |
+| WAR-01..08 | `public/WarrantyPage.jsx` (tra cứu), `customer/MyWarrantyPage.jsx` + `WarrantyRequestPage.jsx` + `RepairRequestDialog.jsx`, `warranty/WarrantyQueuePage.jsx` (SALES/ADMIN/TECHNICIAN/WAREHOUSE) | `warranty-*`, `repair-*` (rules/model/service/controller/route); migration 027, seed 013; xem `docs/api/WARRANTY-REPAIR.md` |
+| SER | warranty | Serial (phạm vi cũ, không phát triển) |
 | SAL | sales | Order, ReturnRefund |
 | WH | warehouse | Inventory |
 | SUP | suppliers | Supplier |

@@ -39,6 +39,7 @@ function setupMigrations(): array
         ['name' => '024_product_review_lifecycle', 'probe' => ['table', 'product_review_followups']],
         ['name' => '025_return_line_items', 'probe' => ['table', 'order_return_request_items']],
         ['name' => '026_installation_checklist_reference_photo', 'probe' => ['column', 'installation_checklists', 'reference_photo_url']],
+        ['name' => '028_warranty_repair', 'probe' => ['table', 'warranty_lookup_attempts']],
     ];
 }
 
@@ -50,6 +51,7 @@ function setupSeeds(): array
         ['name' => '005_catalog_media'], ['name' => '006_customers_addresses'], ['name' => '007_vouchers'],
         ['name' => '008_orders_payments'], ['name' => '009_reviews_audit'], ['name' => '010_decision_tools'],
         ['name' => '011_catalog_real_images', 'optional' => true], ['name' => '012_catalog_expansion'],
+        ['name' => '017_warranty_repair'],
     ];
 }
 

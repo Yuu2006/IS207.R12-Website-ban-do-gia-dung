@@ -69,12 +69,13 @@ Script dùng đúng thứ tự này; khi áp thủ công (Workbench, `mysql < fi
 | 19 | `migrations/024_product_review_lifecycle.sql` | Bối cảnh đánh giá, ảnh đánh giá, cập nhật 30/90 ngày (REV-03) |
 | 20 | `migrations/025_return_line_items.sql` | Dòng hàng/số lượng trả, số lượng bán lại được và ảnh bằng chứng trả hàng |
 | 21 | `migrations/026_installation_checklist_reference_photo.sql` | Ảnh tham khảo tùy chọn cho checklist FIT-02 |
+| 22 | `migrations/028_warranty_repair.sql` | Bảo hành/sửa chữa WAR-01..08: phiếu gắn thiết bị (`generation`), yêu cầu có `version`/idempotency/một yêu cầu mở, nhật ký, giới hạn tra cứu IP; tạo phiếu bù cho thiết bị đã có. Xem [WARRANTY-REPAIR](../../docs/database/WARRANTY-REPAIR.md) |
 
-Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
+Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`), rồi `017_warranty_repair` (tài khoản kỹ thuật viên demo, phiếu bảo hành và 3 yêu cầu mẫu; cần migration 027 và seed 010). Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
 
-`seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
+`seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`); seed `013` thêm `technician@example.test` (cùng mật khẩu). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
 
-Migration mới đánh số từ **027** và phải được thêm vào `setupMigrations()` trong `setup.php` kèm dấu hiệu nhận biết (`probe`); `server/tests/db-setup.test.php` báo lỗi nếu có file migration chưa được liệt kê. 021–026 chỉ thêm bảng/cột/index, không chuyển đổi/xóa dữ liệu cũ; xem [FIT-02](../../docs/api/INSTALLATION-CHECKLIST.md) và [Thông báo & Audit](../../docs/api/NOTIFICATIONS-AUDIT.md).
+Migration mới đánh số từ **028** và phải được thêm vào `setupMigrations()` trong `setup.php` kèm dấu hiệu nhận biết (`probe`); `server/tests/db-setup.test.php` báo lỗi nếu có file migration chưa được liệt kê. 021–026 chỉ thêm bảng/cột/index, không chuyển đổi/xóa dữ liệu cũ; xem [FIT-02](../../docs/api/INSTALLATION-CHECKLIST.md) và [Thông báo & Audit](../../docs/api/NOTIFICATIONS-AUDIT.md).
 
 ## Tạo database HomeCare mới trên Windows (không dùng Docker)
 
