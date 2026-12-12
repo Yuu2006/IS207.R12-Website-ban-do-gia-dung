@@ -9,7 +9,7 @@ function handleUploadRoutes(string $method, string $path): bool
         // Ảnh đại diện, review và checklist thuộc khách/tài khoản đã đăng nhập; ảnh catalog/banner chỉ ADMIN.
         $type = $_POST['type'] ?? '';
         if ($type === 'avatars') requireSessionRole(AUTH_ROLES);
-        elseif (in_array($type, ['reviews', 'checklists', 'returns'], true)) requireSessionRole(['CUSTOMER']);
+        elseif (in_array($type, ['reviews', 'checklists', 'returns', 'repairs'], true)) requireSessionRole(['CUSTOMER']);
         elseif ($type === 'rentals') requireSessionRole(['WAREHOUSE', 'ADMIN']);
         else requireAdmin();
         uploadImage();

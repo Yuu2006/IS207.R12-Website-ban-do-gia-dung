@@ -53,7 +53,7 @@
 Ví dụ: `feature/product-filter`, `feature/vnpay-payment`, `fix/partial-refund-status`.
 
 ## Module nghiệp vụ (MVP)
-Bốn vai trò cố định: CUSTOMER, ADMIN, SALES, WAREHOUSE.
+Năm vai trò cố định: CUSTOMER, ADMIN, SALES, WAREHOUSE, TECHNICIAN.
 
 P0, luồng mua hàng:
 1. Tài khoản, hồ sơ, địa chỉ
@@ -108,4 +108,4 @@ Kiểm thử: `cd client && npm test && npm run build`. Backend auth trên MySQL
 
 Script mặc định cho phép origin localhost/127.0.0.1:5173 nếu chưa có `CLIENT_URL`; đặt `CLIENT_URL` rõ trong `.env` nếu dùng cổng khác. PHP built-in server chỉ để phát triển, không dùng triển khai production.
 
-`/warranty` là trang hướng dẫn bảo hành với header/footer và link đơn hàng yêu cầu đăng nhập; không có đăng ký bảo hành giả hoặc module sửa chữa/kỹ thuật viên. Khi API không kết nối được, trang đơn hàng giữ trạng thái lỗi xác thực, không lộ đơn và không thay bằng fixture. Nút Thử lại có loading, chống gửi lặp và cập nhật thông báo khi kết nối vẫn lỗi.
+`/warranty` là trang tra cứu bảo hành công khai (mã phiếu hoặc serial, giới hạn tần suất theo IP); khách đăng nhập gửi và theo dõi yêu cầu tại `/account/warranty`, nhân viên xử lý tại `/sales/warranty`, `/admin/warranty`, `/warehouse/warranty` và kỹ thuật viên tại `/technician` (xem `docs/api/WARRANTY-REPAIR.md`). Khi API không kết nối được, trang đơn hàng giữ trạng thái lỗi xác thực, không lộ đơn và không thay bằng fixture. Nút Thử lại có loading, chống gửi lặp và cập nhật thông báo khi kết nối vẫn lỗi.

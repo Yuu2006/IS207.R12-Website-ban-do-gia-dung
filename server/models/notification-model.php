@@ -7,7 +7,7 @@ namespace {
 final class NotificationModel
 {
     private const ALLOWED_TYPES = ['ORDER', 'RETURN', 'CARE', 'WARRANTY', 'ACCOUNT', 'SYSTEM', 'RENTAL'];
-    private const ALLOWED_TARGETS = ['/orders', '/customer/devices', '/sales/orders', '/sales/returns', '/warehouse/returns', '/notifications', '/customer/rentals', '/sales/rentals', '/warehouse/rentals'];
+    private const ALLOWED_TARGETS = ['/orders', '/customer/devices', '/sales/orders', '/sales/returns', '/warehouse/returns', '/notifications', '/customer/rentals', '/sales/rentals', '/warehouse/rentals', '/account/warranty', '/sales/warranty', '/admin/warranty', '/technician', '/warehouse/warranty'];
 
     public function __construct(private PDO $pdo) {}
 
@@ -15,7 +15,7 @@ final class NotificationModel
     public static function isAllowedTarget(string $targetUrl): bool
     {
         return in_array($targetUrl, self::ALLOWED_TARGETS, true)
-            || preg_match('#^/(orders|customer/rentals)/[1-9][0-9]{0,18}$#D', $targetUrl) === 1;
+            || preg_match('#^/(orders|customer/rentals|account/warranty)/[1-9][0-9]{0,18}$#D', $targetUrl) === 1;
     }
 
     // Validate the persisted notification before it becomes a clickable inbox item.
@@ -48,7 +48,7 @@ final class NotificationModel
     // Return only active users in one of the application's fixed staff roles.
     public function activeRecipientIds(string $role): array
     {
-        if (!in_array($role, ['ADMIN', 'SALES', 'WAREHOUSE', 'CUSTOMER'], true)) throw new InvalidArgumentException('Notification recipient role is not supported.');
+        if (!in_array($role, ['ADMIN', 'SALES', 'WAREHOUSE', 'CUSTOMER', 'TECHNICIAN'], true)) throw new InvalidArgumentException('Notification recipient role is not supported.');
         $query = $this->pdo->prepare("SELECT id FROM users WHERE role = ? AND status = 'ACTIVE' AND is_deleted = 0 ORDER BY id");
         $query->execute([$role]);
         return array_map('intval', $query->fetchAll(PDO::FETCH_COLUMN));

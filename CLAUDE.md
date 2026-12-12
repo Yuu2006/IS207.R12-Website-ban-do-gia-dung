@@ -10,7 +10,7 @@ Tổng hợp nhanh về yêu cầu, tình trạng và cách tổ chức repo. **
 
 - Stack: **React 19 + Vite 7 + Tailwind 4** (JS, không TypeScript) · **PHP thuần + PDO** REST API · **MySQL 8.4** · Docker Compose · VNPay Sandbox.
 - Đặc tả chuẩn: `Dac_ta_chuc_nang_Website_Thuong_mai_dien_tu_Do_gia_dung_MVP_hoan_chinh(1).docx` (ở gốc repo). Mapping mã yêu cầu → module: `docs/requirements/FUNCTION-MAPPING.md` (còn lỗi thời, xem §4).
-- Bốn vai trò cố định: `CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`.
+- Năm vai trò cố định: `CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE` và `TECHNICIAN` (kỹ thuật viên bảo hành, thêm theo quyết định 09/12/2026).
 
 ## 2. Yêu cầu / phạm vi MVP
 
@@ -18,7 +18,9 @@ Tổng hợp nhanh về yêu cầu, tình trạng và cách tổ chức repo. **
 
 **P1 — khác biệt:** HOME-01 hồ sơ không gian · FIT-01/ADM-FIT-01 FitCheck Lite (3 mức: Phù hợp / Cần kiểm tra thêm / Không phù hợp, có giải thích) · TCO-01 chi phí sở hữu 1/3/5 năm · LIFE-01/CARE-01/ADM-CARE-01 Thiết bị của tôi + bảo trì · FIT-02 checklist giao lắp · BOT-01..06 chatbot theo quy tắc (không LLM) + so sánh 2–4 sản phẩm · REV-03 đánh giá theo bối cảnh · Cho thuê ngắn hạn (RENT-*, chi tiết tại `docs/api/RENTAL.md`).
 
-**Ngoài MVP (không tự thêm):** sửa chữa, kỹ thuật viên, nhà cung cấp/phiếu nhập, RBAC động, AR/3D, chẩn đoán ảnh, thu cũ đổi mới, OTP SMS, hoàn tiền ngân hàng tự động, LLM/vector DB/Elasticsearch. Code cũ của các module này vẫn còn trong repo (đồng đội viết) — **không xóa**, không phát triển thêm.
+**Bảo hành & sửa chữa (WAR-01..08, quyết định 09/12/2026):** bảo hành đầy đủ có sửa chữa nằm trong phạm vi — tra cứu công khai, phiếu `BH-…` tự tạo khi đơn hoàn tất, yêu cầu `SC-…` với máy trạng thái (SALES tiếp nhận/phân công/báo giá, TECHNICIAN chẩn đoán/sửa, WAREHOUSE xuất máy đổi, khách theo dõi timeline/đồng ý báo giá/hủy). Ngoài bảo hành chỉ **báo giá + xác nhận**, thu tiền mặt khi trả máy, không qua VNPay. Spec: `docs/plan/SPEC-WARRANTY-REPAIR.md`; API: `docs/api/WARRANTY-REPAIR.md`.
+
+**Ngoài MVP (không tự thêm):** nhà cung cấp/phiếu nhập, RBAC động, AR/3D, chẩn đoán ảnh, thu cũ đổi mới, OTP SMS, hoàn tiền ngân hàng tự động, LLM/vector DB/Elasticsearch. Code cũ của các module này vẫn còn trong repo (đồng đội viết) — **không xóa**, không phát triển thêm.
 
 **Bất biến cần nhớ** (chi tiết ở AGENTS.md §8): backend tính lại giá/voucher/phí/tồn tại checkout; SKU là đơn vị tồn kho; snapshot tên/giá/địa chỉ vào đơn; tách trạng thái đơn và thanh toán; chống bán vượt tồn bằng transaction + khóa; hủy/hoàn kho chỉ một lần (idempotent); tiền dùng DECIMAL, không float; callback VNPay phải kiểm chữ ký/số tiền và idempotent; điều chỉnh kho luôn có log (trước/sau, người, lý do); không dùng `eval` cho quy tắc FitCheck.
 
@@ -48,9 +50,10 @@ Tổng hợp nhanh về yêu cầu, tình trạng và cách tổ chức repo. **
 | `layouts/` | `AppShell.jsx` — shell sau đăng nhập cho bốn role |
 | `pages/public/` | `HomePage`, `ProductListPage`, `ProductDetailPage` |
 | `pages/login-form/`, `staff-login/` | Đăng nhập/đăng ký khách (`/login`, `/register`), nhân viên (`/internal/login`), quên mật khẩu |
-| `pages/customer/` | `ProfilePage`, `AddressesPage`, `Checkout`, `OrderHistory`, `OrderWorkspace` |
+| `pages/customer/` | `ProfilePage`, `AddressesPage`, `Checkout`, `OrderHistory`, `OrderWorkspace`, `MyWarrantyPage`, `WarrantyRequestPage`, `RepairRequestDialog` |
 | `pages/admin/` | `CatalogAdminPage` (sản phẩm, SKU, ảnh, thuộc tính, thương hiệu, danh mục, banner) |
 | `pages/warehouse/` | `InventoryPage`, `InventoryHistoryPage` |
+| `pages/warranty/`, `components/warranty/` | `WarrantyQueuePage` (một trang cho SALES/ADMIN/TECHNICIAN/WAREHOUSE theo vai trò), `warranty.css` (tiền tố `wr-`), nhãn/định dạng dùng chung và `WarrantyParts` (badge, thanh hạn, timeline, báo giá) |
 | `pages/sales/` | `SalesOrders` (route `/sales/orders` dùng `OrderWorkspace`) |
 | `pages/auth/WorkspacePage.jsx` | Trang **placeholder** cho các route chưa làm (`/admin/users`, `/vouchers`, `/reports`, `/sales/returns`, `/customer`, `/warehouse`…) |
 | `components/` | `Header`, `Footer`, `ProductCard`, `admin/`, `order/`, `common/FormField`; `cart/`, `chatbot/`, `product/` còn rỗng (`.gitkeep`) |
@@ -68,7 +71,7 @@ Luồng: `index.php` (router + CORS + session + CSRF) → `routes/` → `control
 - `index.php` điều phối ba nhóm: `/auth/*`, `/users/*` (auth/hồ sơ/địa chỉ) · `/api/*` (catalog, kho, upload) · còn lại → Order API (`utils/order-api.php`, namespace `HomeCare\OrderApi`, có contract/CSRF riêng).
 - `middleware/`: `auth-middleware`, `role-middleware`, `validation-middleware` (dùng namespace có ngoặc, chứa cả guard global và phần của Order API).
 - `utils/`: `response.php`, `api-response.php`, `order-api.php`, `order-domain.php`.
-- `db/migrations/` (008 ×2, 009, 010, 011), `db/seeds/` (001 user demo, 002 demo, 003 30 sản phẩm: 10 tủ lạnh / 10 máy giặt / 10 máy lạnh). Migration mới đánh số từ **012**.
+- `db/migrations/` (008 ×2, 009–028), `db/seeds/` (001 user demo, 003 30 sản phẩm …, 017 bảo hành/sửa chữa + kỹ thuật viên demo). Migration mới đánh số từ **029**.
 - `tests/`: PHP/MJS cho auth và order (runner MySQL cô lập `run-order-mysql-tests.mjs`).
 - `uploads/` (avatars, products, …) bị `.gitignore`, chỉ giữ `.gitkeep`.
 - **Cảnh báo:** nhiều file controller/service/model/route chỉ có 2 dòng (scaffold rỗng) — xem §4, đừng coi là đã làm.
@@ -87,6 +90,7 @@ Luồng: `index.php` (router + CORS + session + CSRF) → `routes/` → `control
 | Catalog admin | PRD-*, ADM-PRO-03 | Sản phẩm, SKU, giá khuyến mãi, thư viện ảnh, thuộc tính theo danh mục, thương hiệu, danh mục, banner, upload an toàn; soft delete. |
 | Kho | WH-03/04 | Nhập/xuất/điều chỉnh qua `inventory_movements` (transaction + `FOR UPDATE`, lưu người/lý do/tồn trước-sau), trang tồn kho + lịch sử cho WAREHOUSE/ADMIN. |
 | Storefront (đọc) | một phần CUS-06.. | Trang chủ, danh sách, chi tiết sản phẩm; seed 30 sản phẩm mô phỏng. |
+| Bảo hành & sửa chữa | WAR-01..08 | Migration 028 + seed 017; `warranty-*`/`repair-*` (rules, model, service, controller, route); phiếu tạo trong transaction hoàn tất đơn; máy trạng thái có `version`, idempotency, một yêu cầu mở mỗi phiếu, đổi máy qua `inventory_movements` (`WARRANTY_REPLACEMENT`) và phiếu mới kế thừa hạn; trang `/warranty`, `/account/warranty[/:id]`, hàng chờ `/sales|admin|warehouse/warranty` và `/technician`. Test: `server/tests/run-warranty-mysql-tests.mjs` (cần Docker). `expires_at` là ngày cuối còn hiệu lực. |
 | Order/checkout service | ORD, một phần CHK | State machine, idempotency key, optimistic version, snapshot, return request; test PHP + MySQL cô lập. **Mặc định tắt** (`ORDER_STORAGE_MODE=disabled`); client mặc định dùng **mock** (`VITE_ORDER_API_MODE=mock`). |
 
 ### Chưa làm / mới là scaffold
@@ -129,11 +133,12 @@ php server/tests/auth-profile-test.php     # cần MySQL có baseline + migratio
 node scripts/auth-profile-api.test.mjs
 node scripts/catalog-inventory-api.test.mjs
 node server/tests/run-order-mysql-tests.mjs   # cần PHP_BIN, PHP_EXTENSION_DIR, MYSQLD_BIN; tự dựng MySQL tạm
+node server/tests/run-warranty-mysql-tests.mjs # bảo hành/sửa chữa: cần Docker (PHP_IMAGE=<image php có pdo_mysql> nếu không muốn build)
 ```
 
 **Dựng DB mới (một lần, có backup):** baseline `database/schema_database.sql` → `008_product_attributes` → `009_product_attribute_values` → `008_order_runtime` → `010_auth_profile` → `011_auth_catalog_completion` → seeds `001`, `002`, `003`. Chi tiết: `server/db/README.md`. Compose **không tự chạy** các file này.
 
-**Tài khoản demo** (chỉ môi trường demo): `customer@`, `admin@`, `sales@`, `warehouse@example.test` — mật khẩu `Demo@1234567890!`.
+**Tài khoản demo** (chỉ môi trường demo): `customer@`, `admin@`, `sales@`, `warehouse@`, `technician@example.test` — mật khẩu `Demo@1234567890!`.
 
 ## 6. Nguyên tắc làm việc nhanh
 

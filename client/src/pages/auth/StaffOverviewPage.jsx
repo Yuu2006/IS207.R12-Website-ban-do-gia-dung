@@ -8,6 +8,7 @@ import { createReturnRefundService } from '../../services/return-refund-service.
 import { listMovements } from '../../services/catalog-service.js';
 import { getDashboard } from '../../services/reports-service.js';
 import { listVouchers } from '../../services/voucher-service.js';
+import { warrantyService } from '../../services/warranty-service.js';
 
 // created_at lưu UTC (không kèm múi giờ); hiển thị theo giờ máy.
 const formatTime = value => new Date(`${value.replace(' ', 'T')}Z`).toLocaleString('vi-VN', { hour12: false, hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
@@ -19,6 +20,30 @@ const movementColumns = [
   { key: 'change', label: 'Số lượng', width: '90px', render: item => { const change = Number(item.quantity_change); return <span className={change > 0 ? 'ad-plus' : 'ad-minus'}>{change > 0 ? `+${change}` : change}</span>; } },
   { key: 'actor', label: 'Người thực hiện', width: 'minmax(0, 1fr)', render: item => item.performed_by_name || 'Hệ thống' },
 ];
+
+// WAR-08: số yêu cầu bảo hành theo trạng thái và thời gian xử lý trung bình, lấy từ API thật.
+function WarrantyCard({ to }) {
+  const [state, setState] = useState({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setState({ status: 'loading' });
+    warrantyService.stats().then(data => { if (active) setState({ status: 'ready', data }); }).catch(error => { if (active) setState({ status: 'error', message: error.message }); });
+    return () => { active = false; };
+  }, [attempt]);
+  const data = state.data;
+  return <Card title="Bảo hành & sửa chữa" subtitle="Toàn bộ yêu cầu" action={<Link className="ad-link" to={to}>Mở hàng chờ</Link>}>
+    {state.status === 'error' && <p className="hc-error" role="alert">{state.message} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
+    {state.status === 'loading' && <p className="hc-muted" role="status">Đang tải số liệu bảo hành…</p>}
+    {data && <ul className="ad-status-bars">
+      <li><span>Chờ tiếp nhận</span><b>{data.byStatus.SUBMITTED}</b></li>
+      <li><span>Đang xử lý</span><b>{data.openCount}</b></li>
+      <li><span>Chờ khách xác nhận báo giá</span><b>{data.byStatus.QUOTED}</b></li>
+      <li><span>Đã trả thiết bị</span><b>{data.byStatus.RETURNED}</b></li>
+      <li><span>Thời gian xử lý trung bình</span><b>{data.averageHandlingHours === null ? '—' : `${data.averageHandlingHours} giờ`}</b></li>
+    </ul>}
+  </Card>;
+}
 
 // Năm dòng nhập/xuất mới nhất lấy từ nhật ký kho thật.
 function RecentMovements() {
@@ -175,6 +200,7 @@ function AdminOverview({ lowStock, stockKpi, period }) {
       <Card title="Công cụ hỗ trợ chọn mua" subtitle="Sự kiện trong 7 ngày qua">
         <ul className="ad-status-bars"><li><span>Lượt FitCheck</span><b>{count(tools?.fitChecks)}</b></li><li><span>Lượt tính TCO</span><b>{count(tools?.tcoCalculations)}</b></li><li><span>Bảo trì hoàn tất</span><b>{count(tools?.careCompleted)}</b></li><li><span>Checklist giao/lắp hoàn tất</span><b>{count(tools?.installationChecklistsCompleted)}</b></li></ul>
       </Card>
+      <WarrantyCard to="/admin/warranty" />
     </div>
   </>;
 }
@@ -206,6 +232,7 @@ export default function StaffOverviewPage() {
     </div>}
     {user.role === 'WAREHOUSE' && <LowStockCard state={lowStock} />}
     {sales && <SalesOrderChart />}
+    {sales && <WarrantyCard to="/sales/warranty" />}
     {!sales && <RecentMovements />}
   </section>;
 }

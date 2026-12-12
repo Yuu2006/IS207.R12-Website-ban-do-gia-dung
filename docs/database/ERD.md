@@ -346,7 +346,7 @@ Chi tiết nghiệp vụ và API: [docs/api/RENTAL.md](../api/RENTAL.md). Tiền
 
 ## 7. Bảng phạm vi cũ (giữ, không dùng trong MVP)
 
-`repair_requests`, `repair_appointments`, `repair_quotes`, `repair_quote_items`, `repair_media`, `repair_expenses`, `repair_status_history`, `repair_work_logs`, `repair_service_reviews`, `technician_unavailability`, `warranties`, `support_tickets`, `payment_reconciliations` và cột `payments.repair_request_id` đến từ baseline của phạm vi trước. Không triển khai, không xóa (theo AGENTS.md).
+`repair_appointments`, `repair_expenses`, `repair_service_reviews`, `technician_unavailability`, `support_tickets`, `payment_reconciliations` và cột `payments.repair_request_id` đến từ baseline của phạm vi trước: không triển khai, không xóa. Riêng `warranties`, `repair_requests`, `repair_media`, `repair_status_history`, `repair_quotes`, `repair_quote_items`, `repair_work_logs` **đã được đưa vào phạm vi** (bảo hành đầy đủ có sửa chữa, vai trò `TECHNICIAN`): xem [WARRANTY-REPAIR.md](WARRANTY-REPAIR.md) và migration 027.
 
 ## 8. Index phục vụ truy vấn thường dùng
 

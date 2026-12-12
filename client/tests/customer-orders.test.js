@@ -126,17 +126,18 @@ test('customer page uses storefront header/footer with status tabs and no worksp
   assert.match(html, /aria-label="Mở menu"/);
 });
 
-test('warranty route renders a real public page with working navigation, not a 404 or repair form', () => {
+test('warranty route renders the public lookup page with working navigation, not a 404 or dead anchors', () => {
   const html = renderToStaticMarkup(createElement(MemoryRouter, { initialEntries: ['/warranty'] },
     createElement(SharedAuthContext.Provider, { value: { user: null, loading: false, error: '' } },
       // App.jsx always mounts OrderServiceProvider above the routes; the public chatbot uses it for "Thêm giỏ".
       createElement(orderProvider, null, createElement(AppRoutes)))));
-  assert.match(html, /Thông tin bảo hành/);
-  assert.match(html, /href="\/orders"/);
+  assert.match(html, /Kiểm tra bảo hành chỉ trong vài giây/);
+  assert.match(html, /Mã phiếu bảo hành/);
+  assert.match(html, /Số serial/);
+  assert.match(html, /href="\/account\/warranty"/);
   assert.match(html, /href="\/products"/);
-  assert.match(html, /id="prepare"/);
   assert.match(html, /cskh@homecare.vn/);
-  assert.doesNotMatch(html, /Không tìm thấy trang|Bảo hành &amp; Sửa chữa|Yêu cầu sửa chữa|Đặt lịch kỹ thuật viên|<form/);
+  assert.doesNotMatch(html, /Không tìm thấy trang/);
   assert.doesNotMatch(html, /href="#(?:repair|technician|tracking|register-warranty|warranty|history)"/);
 });
 

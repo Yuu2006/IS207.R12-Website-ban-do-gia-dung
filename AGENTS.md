@@ -23,7 +23,7 @@ Phát triển website thương mại điện tử bằng **ReactJS + Vite, PHP R
 | Repo mẫu dùng `dev`, repo đích dùng `develop` | Dùng `develop` để tích hợp; `main` là bản ổn định. |
 | Repo mẫu có `feat/...`, repo đích có `feature/...` | Dùng `feature/<module>-<task>` và `fix/<name>` theo repo đích. |
 | Repo mẫu dùng PHP pages và JavaScript thuần | Giữ React trong `client/src`, PHP chỉ cung cấp API cho ứng dụng này. |
-| Repo đích còn mô tả repair, technician, supplier, RBAC động | Đây là phạm vi cũ, không triển khai trong MVP hiện tại. Không tự xóa code hoặc thư mục của đồng đội. |
+| Repo đích còn mô tả repair, technician, supplier, RBAC động | Repair + technician **đã vào phạm vi** (WAR-01..08, 09/12/2026); supplier và RBAC động vẫn là phạm vi cũ, không triển khai. Không tự xóa code hoặc thư mục của đồng đội. |
 | FUNCTION-MAPPING còn BOT-01..07 và module cũ | Đặc tả hiện tại có BOT-01..06; bổ sung HOME/FIT/TCO/LIFE/CARE khi làm module tương ứng. |
 | Repo mẫu có cấu hình format mâu thuẫn về quote | Dùng formatter của repo đích nếu có; nếu chưa có, giữ style file hiện tại. Không format hàng loạt. |
 
@@ -47,9 +47,9 @@ VNPay Sandbox thuộc phạm vi và tiêu chí nghiệm thu dù bảng ưu tiên
 
 ### Ngoài MVP
 
-Không tự thêm sửa chữa, kỹ thuật viên, linh kiện sửa chữa, quản lý nhà cung cấp/phiếu nhập đầy đủ, RBAC động, AR/3D, chẩn đoán bằng ảnh/video, thu cũ đổi mới, mua sắm chung, tối ưu bộ thiết bị, OTP SMS hoặc hoàn tiền ngân hàng tự động. Email/SMS, nhắc việc tự động, vận chuyển tích hợp và báo cáo nâng cao là mở rộng. Không thêm LLM, vector database, Elasticsearch hoặc dịch vụ trả phí để giải quyết yêu cầu có thể làm bằng quy tắc và MySQL.
+Không tự thêm linh kiện sửa chữa, quản lý nhà cung cấp/phiếu nhập đầy đủ, RBAC động, AR/3D, chẩn đoán bằng ảnh/video, thu cũ đổi mới, mua sắm chung, tối ưu bộ thiết bị, OTP SMS hoặc hoàn tiền ngân hàng tự động. Email/SMS, nhắc việc tự động, vận chuyển tích hợp và báo cáo nâng cao là mở rộng. Không thêm LLM, vector database, Elasticsearch hoặc dịch vụ trả phí để giải quyết yêu cầu có thể làm bằng quy tắc và MySQL.
 
-Bốn vai trò cố định: `CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`. Bảo hành và bảo trì trong hồ sơ thiết bị không đồng nghĩa với triển khai trung tâm sửa chữa. Không bắt buộc serial cho mọi SKU.
+Năm vai trò cố định: `CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`, `TECHNICIAN`. Bảo hành đầy đủ có sửa chữa (WAR-01..08, `docs/plan/SPEC-WARRANTY-REPAIR.md`) thuộc phạm vi theo quyết định 09/12/2026; bảo trì trong hồ sơ thiết bị vẫn là chức năng riêng. Không tự mở rộng sang kỹ thuật viên tự do, linh kiện, thu phí sửa qua cổng thanh toán. Không bắt buộc serial cho mọi SKU.
 
 ## 4. Quy trình làm việc của Agent
 
