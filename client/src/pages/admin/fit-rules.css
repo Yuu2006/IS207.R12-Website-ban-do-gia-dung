@@ -1,5 +1,5 @@
 .fr-page { max-width: 1120px; }
-.fr-note { margin: 18px 0; padding: 14px 16px; border-left: 3px solid #0f5f73; background: #edf5f7; color: #344054; font-size: 12px; line-height: 1.7; }
+.fr-note { margin: 18px 0; padding: 14px 16px; border-left: 3px solid #022448; background: #edf5f7; color: #344054; font-size: 12px; line-height: 1.7; }
 .fr-toolbar, .fr-actions, .fr-pagination, .fr-history-head, .fr-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fr-toolbar { justify-content: space-between; margin: 18px 0; }
 .fr-toolbar label, .fr-form label { display: grid; gap: 6px; color: #344054; font-size: 13px; font-weight: 600; }

@@ -1,14 +1,92 @@
 @import "tailwindcss";
 
+/* Bộ token NORDKASA cho storefront (Header, Footer, ProductCard, HomePage). Tên lớp trùng với bản thiết kế mẫu. */
+@theme {
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Alata", "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+
+  --color-accent-sale: #B83B28;
+  --color-light-primary: #022448;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #1E3A5F;
+  --color-light-tertiary: #341F00;
+  --color-light-surface: #FAF9FC;
+  --color-light-surface-lowest: #FFFFFF;
+  --color-light-surface-low: #F4F3F7;
+  --color-light-surface-container: #EEEDF1;
+  --color-light-on-surface: #1A1C1E;
+  --color-light-on-surface-variant: #43474E;
+  --color-light-outline-variant: #C4C6CF;
+  --color-light-inverse-surface: #2F3033;
+  --color-light-inverse-on-surface: #F1F0F4;
+
+  /* Nhãn trạng thái thống nhất cho khu tài khoản: chờ = vàng, đang xử lý = navy nhạt, hoàn tất = xanh lá, hủy/lỗi = accent-sale. */
+  --color-status-pending: #FDF1D8;
+  --color-status-on-pending: #7A4F05;
+  --color-status-progress: #E3EAF4;
+  --color-status-on-progress: #022448;
+  --color-status-done: #E1F4EA;
+  --color-status-on-done: #1C6B45;
+  --color-status-error: #FBE9E6;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 48px;
+  --spacing-section-lg: 64px;
+  --spacing-page-margin: 32px;
+
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 56px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg-mobile: 32px;
+  --text-display-lg-mobile--line-height: 38px;
+  --text-headline-md: 28px;
+  --text-headline-md--line-height: 34px;
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 26px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 16px;
+  --text-title-md--line-height: 22px;
+  --text-title-md--font-weight: 600;
+  --text-title-sm: 14px;
+  --text-title-sm--line-height: 20px;
+  --text-title-sm--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 18px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 18px;
+  --text-label-lg--letter-spacing: 0.2px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.4px;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--font-weight: 500;
+
+  --container-page: 1360px;
+}
+
+body { background: var(--color-light-surface); color: var(--color-light-on-surface); }
+
 :root {
-  --hc-primary: #0f5f73;
-  --hc-primary-hover: #0b4e60;
+  --hc-primary: #022448;
+  --hc-primary-hover: #1E3A5F;
   --hc-text: #1f2937;
   --hc-text-muted: #667085;
   --hc-border: #e5e7eb;
   --hc-page: #f7f8fa;
   --hc-card: #ffffff;
-  --hc-tint: #eaf4f6;
+  --hc-tint: #EEF2F8;
   --hc-motion-duration: 360ms;
   --hc-motion-ease: cubic-bezier(.22, 1, .36, 1);
 }
@@ -87,7 +165,7 @@
 .hc-store-nav-link.is-active { color: var(--hc-primary); font-weight: 600; }
 .hc-store-nav-link:not(.is-active):hover { color: var(--hc-primary); }
 .hc-store-mobile-link { transition: color var(--hc-motion-duration) var(--hc-motion-ease), background-color var(--hc-motion-duration) var(--hc-motion-ease); }
-.hc-store-mobile-link:not(.is-active):hover { background: #f1f6f7; color: var(--hc-primary); }
+.hc-store-mobile-link:not(.is-active):hover { background: #F1F3F8; color: var(--hc-primary); }
 .hc-store-nav-indicator {
   position: absolute;
   z-index: 0;
@@ -128,8 +206,8 @@
     to right,
     #e5e7eb 0,
     #e5e7eb var(--price-start),
-    #0f5f73 var(--price-start),
-    #0f5f73 var(--price-end),
+    #022448 var(--price-start),
+    #022448 var(--price-end),
     #e5e7eb var(--price-end),
     #e5e7eb 100%
   );
@@ -163,8 +241,8 @@
   appearance: none;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #0f5f73;
-  box-shadow: 0 0 0 1px #0f5f73, 0 1px 3px rgb(16 24 40 / 20%);
+  background: #022448;
+  box-shadow: 0 0 0 1px #022448, 0 1px 3px rgb(16 24 40 / 20%);
   cursor: grab;
   pointer-events: auto;
 }
@@ -174,19 +252,19 @@
   height: 12px;
   border: 2px solid #fff;
   border-radius: 50%;
-  background: #0f5f73;
-  box-shadow: 0 0 0 1px #0f5f73, 0 1px 3px rgb(16 24 40 / 20%);
+  background: #022448;
+  box-shadow: 0 0 0 1px #022448, 0 1px 3px rgb(16 24 40 / 20%);
   cursor: grab;
   pointer-events: auto;
 }
 
 .pl-price-slider input[type="range"]:focus-visible::-webkit-slider-thumb {
-  outline: 3px solid rgb(15 95 115 / 25%);
+  outline: 3px solid rgb(2 36 72 / 25%);
   outline-offset: 3px;
 }
 
 .pl-price-slider input[type="range"]:focus-visible::-moz-range-thumb {
-  outline: 3px solid rgb(15 95 115 / 25%);
+  outline: 3px solid rgb(2 36 72 / 25%);
   outline-offset: 3px;
 }
 
@@ -210,6 +288,6 @@
 }
 
 .pl-price-input input:focus-visible {
-  border-color: #0f5f73;
-  outline: 2px solid rgb(15 95 115 / 18%);
+  border-color: #022448;
+  outline: 2px solid rgb(2 36 72 / 18%);
 }

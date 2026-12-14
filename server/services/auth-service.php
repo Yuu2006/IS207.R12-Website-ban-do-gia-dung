@@ -9,7 +9,7 @@ require_once __DIR__ . '/../models/audit-model.php';
 class AuthService
 {
     private const SESSION_SECONDS = 3600;
-    private const STAFF_ROLES = ['ADMIN', 'SALES', 'WAREHOUSE'];
+    private const STAFF_ROLES = ['ADMIN', 'SALES', 'WAREHOUSE', 'TECHNICIAN'];
     private array $state;
 
     // clientIp lấy từ REMOTE_ADDR của máy chủ, không đọc X-Forwarded-For do client tự gửi.

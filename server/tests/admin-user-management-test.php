@@ -80,7 +80,7 @@ rejectsAdmin(fn () => $service->list(adminPrincipal('3', 'CUSTOMER'), []), 403);
 rejectsAdmin(fn () => $service->list(null, []), 401);
 $service->list(adminPrincipal('1'), ['q' => ' Minh ', 'role' => 'SALES', 'status' => 'ACTIVE', 'page' => '2', 'perPage' => '25']);
 checkAdmin($model->lastFilters === ['q' => 'Minh', 'role' => 'SALES', 'status' => 'ACTIVE', 'page' => 2, 'perPage' => 25], 'List filters should be normalized and bounded');
-rejectsAdmin(fn () => $service->list(adminPrincipal('1'), ['role' => 'TECHNICIAN']), 422);
+rejectsAdmin(fn () => $service->list(adminPrincipal('1'), ['role' => 'AUDITOR']), 422);
 rejectsAdmin(fn () => $service->list(adminPrincipal('1'), ['perPage' => '1000']), 422);
 
 [$model, $service] = fixture();
@@ -89,7 +89,7 @@ checkAdmin($created['email'] === 'new@example.test' && $created['phone'] === '09
 checkAdmin(password_verify('TempPass123', $model->createdHashes[(int) $created['id']]), 'Create must store a password hash');
 checkAdmin(!array_key_exists('password_hash', $created) && !array_key_exists('password', $created), 'Create response must not expose credentials');
 checkAdmin($model->audits[0]['action'] === 'USER_CREATE' && $model->audits[0]['details']['role'] === 'SALES', 'Create should write an audit record');
-rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@example.test', 'phone' => '', 'role' => 'TECHNICIAN', 'password' => 'TempPass123']), 422);
+rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@example.test', 'phone' => '', 'role' => 'AUDITOR', 'password' => 'TempPass123']), 422);
 rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@example.test', 'phone' => '', 'role' => 'SALES', 'password' => 'weak']), 422);
 rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'customer@example.test', 'phone' => '', 'role' => 'SALES', 'password' => 'TempPass123']), 409);
 

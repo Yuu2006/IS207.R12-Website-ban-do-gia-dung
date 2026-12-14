@@ -32,10 +32,12 @@ export default function OrderWorkspace({ orders, cart, transitionDirection } = {
   }, [location.pathname, isSales, isCart, isCheckout, isPaymentReturn, isPaymentResult]);
 
   if (isSales) return <div className="order-app"><SalesOrders initialOrders={orders} /></div>;
+  // Giỏ hàng (UI-ACC-03) dựng hoàn toàn bằng token NORDKASA; đặt ngoài .order-app để CSS cũ không đè utility.
+  if (isCart) return <><Header /><div className={`min-h-[calc(100vh-64px)] bg-light-surface oc-route-panel${transitionDirection ? ` oc-route-panel--${transitionDirection}` : ''}`} key={location.pathname}><CustomerRoute><Cart /></CustomerRoute></div><Footer /></>;
 
   return <><Header /><div className="order-app order-app--storefront">
     <div key={location.pathname} className={`oc-route-panel${transitionDirection ? ` oc-route-panel--${transitionDirection}` : ''}`}>
-      <CustomerRoute>{isCart ? <Cart /> : isPaymentResult ? <PaymentResult /> : isPaymentReturn ? <VnpayReturnPage key="vnpay-return" /> : isCheckout ? <Checkout key={user?.id} initialCart={cart} /> :
+      <CustomerRoute>{isPaymentResult ? <PaymentResult /> : isPaymentReturn ? <VnpayReturnPage key="vnpay-return" /> : isCheckout ? <Checkout key={user?.id} initialCart={cart} /> :
         <OrderHistory key={`${user?.id ?? 'guest'}-${orderId ?? 'list'}`} initialOrders={customerOrders} detail={Boolean(orderId)} />
       }</CustomerRoute>
     </div>

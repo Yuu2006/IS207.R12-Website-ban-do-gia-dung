@@ -12,11 +12,14 @@ import AnimatedTabs from '../../components/common/AnimatedTabs.jsx';
 import PaymentPanel from '../../components/order/PaymentPanel.jsx';
 import { API_URL } from '../../services/http-client.js';
 import { uploadReturnEvidencePhoto } from '../../services/order-service.js';
+import AccountSection from '../../components/account/AccountSection.jsx';
 
 const filters = [['all', 'Tất cả'], ['pending', 'Chờ xác nhận'], ['processing', 'Đang chuẩn bị'], ['shipping', 'Đang giao'], ['delivered', 'Đã giao'], ['cancelled', 'Đã hủy']];
 const returnCategories = [['SAFETY_HAZARD', 'Nguy cơ an toàn'], ['DEFECTIVE', 'Lỗi chức năng'], ['TRANSIT_DAMAGE', 'Hư hỏng khi vận chuyển'], ['WRONG_ITEM', 'Giao sai sản phẩm'], ['MISSING_COMPONENT', 'Thiếu phụ kiện'], ['SPEC_MISMATCH', 'Sai thông số cam kết'], ['COSMETIC_DAMAGE', 'Trầy xước nhẹ'], ['PACKAGING_ONLY', 'Chỉ hư bao bì'], ['BUYER_REMORSE', 'Đổi ý sau mua'], ['CUSTOMER_MISUSE', 'Hư hỏng do sử dụng'], ['OTHER', 'Vấn đề khác']];
 const returnStatusLabels = { requested: 'Đã gửi · chờ SALES phân loại', pending_manager: 'Đang chờ quản lý xem xét', approved: 'Đã duyệt · chờ kho nhận hàng', rejected: 'Yêu cầu bị từ chối', refunded: 'Đã ghi nhận hoàn tiền mô phỏng' };
 const canCancel = canCancelOrder;
+// Đơn hàng khách nằm trong khu tài khoản (UI-ACC-02); /orders cũ chuyển hướng về đây.
+const ordersBase = '/account/orders';
 
 // Hiển thị snapshot đơn hàng, trạng thái thanh toán và lịch sử xử lý.
 export function OrderDetailContent({ order, staff = false, onUpdated }) {
@@ -104,8 +107,8 @@ export default function OrderHistory({ initialOrders, detail = false }) {
     setNotice('Yêu cầu trả hàng đã được gửi để xét duyệt.');
   }
 
-  if (detail) return <main className="oc-main"><Link className="oc-back-link" to="/orders">← Tất cả đơn hàng</Link>
-    {resource.loading || (resource.error && resource.error.status !== 404) ? <OrderApiState {...resource} retry={resource.reload} /> : !selected ? <div className="oc-empty"><Icon name="box" size={40} /><h1>Không tìm thấy đơn hàng</h1><p>Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.</p><Link className="oc-button" to="/orders">Xem đơn hàng</Link></div> : <>
+  if (detail) return <main className="oc-main"><Link className="oc-back-link" to={ordersBase}>← Tất cả đơn hàng</Link>
+    {resource.loading || (resource.error && resource.error.status !== 404) ? <OrderApiState {...resource} retry={resource.reload} /> : !selected ? <div className="oc-empty"><Icon name="box" size={40} /><h1>Không tìm thấy đơn hàng</h1><p>Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.</p><Link className="oc-button" to={ordersBase}>Xem đơn hàng</Link></div> : <>
       <div className="oc-title-row"><div><span className="oc-eyebrow">CHI TIẾT ĐƠN HÀNG</span><h1>#{selected.code || selected.id}</h1><p>Đặt ngày {selected.date}</p></div><StatusBadge status={selected.status} /></div>
       {location.state?.created && <div className="oc-notice" role="status">Đặt hàng thành công.</div>}
       {notice && <div className="oc-notice" role="status">{notice}</div>}
@@ -122,13 +125,13 @@ export default function OrderHistory({ initialOrders, detail = false }) {
   </main>;
 
   const visible = customerOrders.filter(order => filter === 'all' || (filter === 'processing' ? ['confirmed', 'preparing'].includes(order.status) : filter === 'delivered' ? ['delivered', 'completed'].includes(order.status) : order.status === filter));
-  return <main className="oc-main"><nav className="oc-breadcrumb" aria-label="Đường dẫn"><Link to="/">Trang chủ</Link><span aria-hidden="true">/</span><span aria-current="page">Đơn hàng</span></nav><div className="oc-title-row"><div><h1>Đơn hàng của tôi</h1><p>Theo dõi trạng thái và thông tin các đơn hàng của bạn.</p></div></div>
+  return <main className="oc-main"><AccountSection eyebrow="Tài khoản" title="Đơn hàng của tôi" description="Theo dõi trạng thái và thông tin các đơn hàng của bạn." documentTitle={false}>
     <AnimatedTabs className="oc-filter-tabs" options={filters} value={filter} onChange={selectFilter} label="Lọc đơn theo trạng thái" idPrefix="orders-filter" panelId="orders-panel" />
     {action.error && <p className="oc-error" role="alert">{action.error.message}</p>}
     <div id="orders-panel" key={filter} className={`oc-order-list oc-order-list--${tabDirection}`} role="tabpanel" aria-labelledby={`orders-filter-${filter}`}>{resource.loading || resource.error ? <OrderApiState {...resource} retry={resource.reload} /> : visible.length ? visible.map(order => <article className="oc-card oc-order-card" key={order.id}>
-      <Link to={`/orders/${order.id}`} className="oc-order-header"><span className="oc-section-icon"><Icon name="box" size={18} /></span><span className="oc-order-meta"><strong>#{order.code || order.id}</strong><small>Đặt ngày {order.date}</small></span><StatusBadge status={order.status} /><Icon name="arrow" size={16} /></Link>
-      <ProductLines items={order.items} /><div className="oc-order-footer"><div><span className="oc-total-line"><span>Tổng cộng</span><strong>{money(orderTotal(order))}</strong></span><small>{order.method} · {paymentLabel(order.payment)}</small></div><div className="oc-order-buttons">{['completed', 'delivered', 'cancelled'].includes(order.status) && <button className="oc-button oc-button--outline" disabled={busy} onClick={() => buyAgain(order)}>Mua lại</button>}<Link className={order.status === 'shipping' ? 'oc-button' : 'oc-text-action'} to={`/orders/${order.id}`} aria-label={`${order.status === 'shipping' ? 'Theo dõi' : 'Xem chi tiết'} đơn hàng ${order.id}`}>{order.status === 'shipping' ? 'Theo dõi đơn hàng' : 'Xem chi tiết'}</Link></div></div>
+      <Link to={`${ordersBase}/${order.id}`} className="oc-order-header"><span className="oc-section-icon"><Icon name="box" size={18} /></span><span className="oc-order-meta"><strong>#{order.code || order.id}</strong><small>Đặt ngày {order.date}</small></span><StatusBadge status={order.status} /><Icon name="arrow" size={16} /></Link>
+      <ProductLines items={order.items} /><div className="oc-order-footer"><div><span className="oc-total-line"><span>Tổng cộng</span><strong>{money(orderTotal(order))}</strong></span><small>{order.method} · {paymentLabel(order.payment)}</small></div><div className="oc-order-buttons">{['completed', 'delivered', 'cancelled'].includes(order.status) && <button className="oc-button oc-button--outline" disabled={busy} onClick={() => buyAgain(order)}>Mua lại</button>}<Link className={order.status === 'shipping' ? 'oc-button' : 'oc-text-action'} to={`${ordersBase}/${order.id}`} aria-label={`${order.status === 'shipping' ? 'Theo dõi' : 'Xem chi tiết'} đơn hàng ${order.id}`}>{order.status === 'shipping' ? 'Theo dõi đơn hàng' : 'Xem chi tiết'}</Link></div></div>
     </article>) : <div className="oc-card oc-empty"><Icon name="box" size={42} /><h2>{filter !== 'all' ? 'Chưa có đơn hàng ở trạng thái này' : 'Bạn chưa có đơn hàng'}</h2><p>Đơn hàng của bạn sẽ xuất hiện tại đây sau khi đặt thành công.</p>{filter !== 'all' ? <button className="oc-button oc-button--outline" onClick={() => selectFilter('all')}>Xem tất cả đơn hàng</button> : <Link className="oc-button" to="/products">Khám phá sản phẩm</Link>}</div>}</div>
     {!resource.loading && !resource.error && resource.data?.pagination.totalPages > 1 && <nav className="oc-detail-actions" aria-label="Phân trang đơn hàng"><button className="oc-button oc-button--outline" disabled={page <= 1 || busy} onClick={() => setPage(value => value - 1)}>Trang trước</button><span>Trang {page} / {resource.data.pagination.totalPages}</span><button className="oc-button oc-button--outline" disabled={page >= resource.data.pagination.totalPages || busy} onClick={() => setPage(value => value + 1)}>Trang sau</button></nav>}
-  </main>;
+  </AccountSection></main>;
 }

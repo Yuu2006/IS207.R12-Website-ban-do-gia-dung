@@ -25,3 +25,11 @@ require_once __DIR__ . '/../utils/order-api.php';
 require_once __DIR__ . '/../config/database.php';
 $service = new HomeCare\OrderApi\PaymentService(new HomeCare\OrderApi\OrderModel(db()), $checkout = new HomeCare\OrderApi\MysqlCheckoutDependencies());
 echo 'Expired orders: ' . $service->expirePendingVnpay($checkout) . PHP_EOL;
+try {
+    require_once __DIR__ . '/../utils/response.php';
+    require_once __DIR__ . '/../services/rental-service.php';
+    $rentalSync = (new RentalService(new RentalModel(db())))->syncTimeBasedStates();
+    echo 'Expired rentals: ' . $rentalSync['expired'] . PHP_EOL;
+} catch (PDOException $e) {
+    if (!in_array((int) ($e->errorInfo[1] ?? 0), [1054, 1146], true)) throw $e;
+}

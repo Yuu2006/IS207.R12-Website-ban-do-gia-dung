@@ -27,7 +27,7 @@ foreach (AUTH_ROLES as $role) foreach (AUTH_ROLES as $allowed) {
 }
 rejects(fn () => requireRole(null, AUTH_ROLES), 401);
 rejects(fn () => requireRole(array_merge(fakePrincipal('1', 'CUSTOMER'), ['expiresAt' => time() - 1]), AUTH_ROLES), 401);
-rejects(fn () => requireRole(fakePrincipal('1', 'TECHNICIAN'), AUTH_ROLES), 403);
+rejects(fn () => requireRole(fakePrincipal('1', 'AUDITOR'), AUTH_ROLES), 403);
 rejects(fn () => requireRole(array_merge(fakePrincipal('1', 'CUSTOMER'), ['status' => 'DISABLED']), AUTH_ROLES), 401);
 $_SESSION = [];
 rejects(fn () => requireAdmin(), 401);

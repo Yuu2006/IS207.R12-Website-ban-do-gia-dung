@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace HomeCare\OrderApi;
 
-// Creates the warranty snapshot and first maintenance cycles in the locked order transaction.
+require_once __DIR__ . '/../models/warranty-model.php';
+
+// Creates the warranty snapshot, warranty certificates (WAR-02) and first maintenance cycles in the locked order transaction.
 final class MysqlDeviceCareCompletion implements OrderCompletionDependencies
 {
     public function createDevicesAndCare(\PDO $pdo, array $principal, array $order, array $items): void
@@ -24,6 +26,7 @@ final class MysqlDeviceCareCompletion implements OrderCompletionDependencies
         $ruleStatement = $pdo->prepare("SELECT id, rule_key, first_due_days FROM care_rules
             WHERE status = 'ACTIVE' AND (product_id = ? OR category_id = ?)
             ORDER BY CASE WHEN product_id = ? THEN 0 ELSE 1 END, id");
+        $warranties = new \WarrantyModel($pdo);
         $taskInsert = $pdo->prepare("INSERT INTO care_tasks
             (owned_device_id, care_rule_id, cycle_number, original_due_date, due_date, status)
             VALUES (?, ?, 1, ?, ?, 'DUE') ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)");
@@ -52,6 +55,7 @@ final class MysqlDeviceCareCompletion implements OrderCompletionDependencies
                     $item['product_name'], $item['sku'], $order['placed_at'], $completedAt, (int) $item['warranty_months'],
                 ]);
                 $deviceId = (string) $pdo->lastInsertId();
+                $warranties->ensureForDevice((int) $deviceId, (int) $order['customer_id'], $itemId, $unit, (int) $item['warranty_months'], (string) $order['placed_at'], $completedLocalDate);
                 foreach ($rulesByKey as $rule) {
                     $days = (int) $rule['first_due_days'];
                     $dueDate = (new \DateTimeImmutable($completedLocalDate, new \DateTimeZone('Asia/Ho_Chi_Minh')))->modify('+' . $days . ' days')->format('Y-m-d');

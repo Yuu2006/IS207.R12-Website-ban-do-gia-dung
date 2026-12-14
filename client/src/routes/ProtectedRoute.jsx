@@ -2,7 +2,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { roleHome, useAuth } from '../context/auth-context.js';
 
 export function loginPathFor(roles, pathname = '') {
-  const staffRoute = (roles && !roles.includes('CUSTOMER')) || /^\/(admin|sales|warehouse)(\/|$)/.test(pathname);
+  const staffRoute = (roles && !roles.includes('CUSTOMER')) || /^\/(admin|sales|warehouse|technician)(\/|$)/.test(pathname);
   return staffRoute ? '/internal/login' : '/login';
 }
 

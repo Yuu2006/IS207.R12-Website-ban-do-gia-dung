@@ -6,6 +6,7 @@ import { useAuth } from '../../context/auth-context.js';
 import { listAddresses, saveAddress, deleteAddress } from '../../services/user-service.js';
 import { findVietnamProvince, listProvinceWards, normalizeLocation, VIETNAM_PROVINCES } from '../../services/location-service.js';
 import { addressErrors } from '../../utils/account-validation.js';
+import AccountSection from '../../components/account/AccountSection.jsx';
 
 // CRUD chỉ qua service; danh sách trả về đã bảo đảm chủ sở hữu và mặc định.
 export default function AddressesPage() {
@@ -87,7 +88,7 @@ export default function AddressesPage() {
   const districtOptions = [...new Map(savedInProvince.map(address => address.district).filter(Boolean).map(value => [normalizeLocation(value), value])).values()];
   const wardOptions = [...new Map([...provinceWards, ...savedInProvince.map(address => address.ward)].filter(Boolean).map(value => [normalizeLocation(value), value])).values()];
 
-  return <section><div className="hc-page-heading hc-heading-actions"><div><span className="hc-eyebrow">Tài khoản</span><h1>Địa chỉ nhận hàng</h1><p>Giữ thông tin nhận hàng đầy đủ và chọn một địa chỉ mặc định.</p></div><button className="hc-button" type="button" disabled={busy || loading} onClick={() => start()}><Plus size={18} />Thêm địa chỉ</button></div>
+  return <AccountSection eyebrow="Tài khoản" title="Địa chỉ nhận hàng" description="Giữ thông tin nhận hàng đầy đủ và chọn một địa chỉ mặc định." className="acc-legacy" actions={<button className="hc-button" type="button" disabled={busy || loading} onClick={() => start()}><Plus size={18} />Thêm địa chỉ</button>}>
     {notice && <p className="hc-success" role="status">{notice}</p>}{error && <div className="hc-error" role="alert"><p>{error}</p><button type="button" className="hc-text-button" disabled={busy} onClick={() => setAttempt(current => current + 1)}>Tải lại danh sách</button></div>}
     {loading ? <p className="hc-status" role="status">Đang tải địa chỉ…</p> : <div className={`hc-address-layout${editor ? ' hc-address-layout--editing' : ''}`}><div className="hc-address-list">
       {!addresses.length && <div className="hc-card hc-empty"><MapPin size={38} /><h2>Chưa có địa chỉ</h2><p>Thêm địa chỉ đầu tiên để bắt đầu. Địa chỉ này sẽ được chọn làm mặc định.</p></div>}
@@ -100,5 +101,5 @@ export default function AddressesPage() {
       <FormField id="address-addressLine" label="Số nhà, tên đường" value={editor.addressLine} onChange={value => change('addressLine', value)} error={errors.addressLine} required maxLength={255} autoComplete="street-address" disabled={busy} />
       <label className="hc-checkbox"><input type="checkbox" checked={editor.isDefault} disabled={busy || !addresses.length || Boolean(addresses.find(item => item.id === editor.id)?.isDefault)} onChange={event => change('isDefault', event.target.checked)} />Đặt làm địa chỉ mặc định</label>{errors.isDefault && <p className="hc-field-error">{errors.isDefault}</p>}<button className="hc-button" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu địa chỉ'}</button>
     </form>}</div>}
-  </section>;
+  </AccountSection>;
 }

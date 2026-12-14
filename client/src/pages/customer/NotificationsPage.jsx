@@ -3,6 +3,7 @@ import { Bell, CheckCheck, ChevronLeft, ChevronRight, Circle, Inbox } from 'luci
 import { Link } from 'react-router-dom';
 import { announceNotificationsUpdated, getNotifications, markAllNotificationsRead, markNotificationRead } from '../../services/notification-service.js';
 import '../../styles/notification-audit.css';
+import AccountSection from '../../components/account/AccountSection.jsx';
 
 function formatUtcDateTime(value) {
   if (!value) return '—';
@@ -82,11 +83,8 @@ export default function NotificationsPage() {
   }
 
   const pagination = inbox?.pagination;
-  return <section className="hc-notifications-page">
-    <header className="hc-page-heading hc-notifications-heading">
-      <div><span className="hc-eyebrow">TÀI KHOẢN</span><h1>Thông báo</h1><p>Theo dõi cập nhật đơn hàng và các hoạt động liên quan đến tài khoản.</p></div>
-      <button className="hc-button hc-button--outline" type="button" disabled={busyAll || !inbox?.unreadCount} onClick={markAllRead}><CheckCheck size={17} aria-hidden="true" />Đánh dấu tất cả đã đọc</button>
-    </header>
+  return <AccountSection eyebrow="Tài khoản" title="Thông báo" description="Theo dõi cập nhật đơn hàng và các hoạt động liên quan đến tài khoản." className="hc-notifications-page acc-legacy"
+    actions={<button className="hc-button hc-button--outline" type="button" disabled={busyAll || !inbox?.unreadCount} onClick={markAllRead}><CheckCheck size={17} aria-hidden="true" />Đánh dấu tất cả đã đọc</button>}>
 
     <div className="hc-notifications-toolbar">
       <div className="hc-notification-summary"><Bell size={18} aria-hidden="true" /><span>{inbox?.unreadCount ?? '—'} chưa đọc</span></div>
@@ -109,5 +107,5 @@ export default function NotificationsPage() {
       <button className="hc-button hc-button--outline" type="button" disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}><ChevronLeft size={16} aria-hidden="true" />Trước</button>
       <button className="hc-button hc-button--outline" type="button" disabled={page >= pagination.totalPages || loading} onClick={() => setPage(value => value + 1)}>Sau<ChevronRight size={16} aria-hidden="true" /></button>
     </nav>}
-  </section>;
+  </AccountSection>;
 }

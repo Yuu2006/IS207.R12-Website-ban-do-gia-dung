@@ -17,8 +17,10 @@ export default function Checkout({ initialCart }) {
   const [addressId, setAddressId] = useState('');
   const [method, setMethod] = useState('COD');
   const [note, setNote] = useState('');
-  const [voucher, setVoucher] = useState('');
-  const [appliedVoucher, setAppliedVoucher] = useState(null);
+  // Mã nhập ở giỏ hàng được chuyển sang; backend vẫn kiểm tra lại khi báo giá/đặt hàng.
+  const carriedVoucher = typeof location.state?.voucherCode === 'string' ? location.state.voucherCode.trim().toUpperCase().slice(0, 50) : '';
+  const [voucher, setVoucher] = useState(carriedVoucher);
+  const [appliedVoucher, setAppliedVoucher] = useState(carriedVoucher || null);
   const [pendingCartMutation, setPendingCartMutation] = useState(null);
   const cartMutationLock = useRef(false);
   const action = useOrderAction({ onUnauthorized: () => refreshSession().catch(() => {}) });

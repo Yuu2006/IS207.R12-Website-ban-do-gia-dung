@@ -47,10 +47,10 @@ export default function VnpayReturnPage() {
   return <main className="oc-main"><div className="oc-card oc-empty oc-payment-result" aria-live="polite">
     {!paymentCode ? <><Icon name="box" size={40} /><h1>Thiếu mã giao dịch</h1><p>Không tìm thấy mã tham chiếu thanh toán trong đường dẫn trả về.</p></> : resource.loading || resource.error ? <OrderApiState {...resource} retry={resource.reload} /> : resource.data ? <>
       <span className={`oc-payment-result-icon ${resource.data.paymentStatus === 'paid' && !resource.data.refundRequired ? 'is-success' : resource.data.paymentStatus === 'failed' ? 'is-error' : ''}`}><Icon name={resource.data.paymentStatus === 'paid' && !resource.data.refundRequired ? 'check' : 'clock'} size={28} /></span>
-      <h1>{title}</h1><p>{message}</p><small className="oc-muted">Đơn hàng #{resource.data.orderCode} · Trạng thái thanh toán được lấy từ máy chủ.</small>
-      {resource.data.orderId && <Link className="oc-button" to={`/orders/${resource.data.orderId}`}>Xem đơn hàng</Link>}
+      <h1>{title}</h1><p>{message}</p><small className="oc-muted">{resource.data.targetType === 'rental' ? 'Đơn thuê' : 'Đơn hàng'} #{resource.data.orderCode} · Trạng thái thanh toán được lấy từ máy chủ.</small>
+      {resource.data.orderId && <Link className="oc-button" to={resource.data.targetType === 'rental' ? `/customer/rentals/${resource.data.rentalId || resource.data.orderId}` : `/orders/${resource.data.orderId}`}>{resource.data.targetType === 'rental' ? 'Xem đơn thuê' : 'Xem đơn hàng'}</Link>}
       {resource.data.paymentStatus === 'pending' && pollCount >= 6 && <button className="oc-button oc-button--outline" type="button" onClick={() => { setPollCount(0); resource.reload(); }}>Kiểm tra lại</button>}
     </> : <><Icon name="box" size={40} /><h1>Chưa có kết quả thanh toán</h1><p>Hãy mở lại liên kết trả về từ VNPay hoặc xem đơn hàng của bạn.</p></>}
-    <Link className="oc-text-action" to="/orders">Quay lại đơn hàng</Link>
+    <Link className="oc-text-action" to={resource.data?.targetType === 'rental' ? '/customer/rentals' : '/orders'}>{resource.data?.targetType === 'rental' ? 'Quay lại đơn thuê' : 'Quay lại đơn hàng'}</Link>
   </div></main>;
 }

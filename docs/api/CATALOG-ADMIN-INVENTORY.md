@@ -75,7 +75,7 @@ Wishlist (Order API, chỉ CUSTOMER, cần CSRF + `Idempotency-Key` cho thao tá
 
 | Method/path | Body | Ghi chú |
 | --- | --- | --- |
-| `GET /wishlist` | — | Mỗi sản phẩm một dòng: `wishlist_id`, `product_id`, `name`, `product_code`, `image_url`, `min_price`, `total_stock`, `variant_count`. |
+| `GET /wishlist` | — | Mỗi sản phẩm một dòng: `wishlist_id`, `product_id`, `name`, `product_code`, `brand_name`, `image_url`, `min_price`, `total_stock`, `variant_count`, `is_available`. Sản phẩm đã lưu rồi bị ẩn/xóa mềm vẫn trả về với `is_available = 0` để khách thấy "Ngừng kinh doanh" và bỏ khỏi danh sách (không thêm lại được). |
 | `POST /wishlist` | `{ productId }` | Sản phẩm không tồn tại/ngừng bán → 404 `PRODUCT_NOT_FOUND`; thêm lại không tạo dòng trùng. |
 | `DELETE /wishlist/{productId}` | `{}` | Xóa mềm; xóa lặp không lỗi. |
 | `POST /wishlist/{productId}/move-to-cart` | `{ skuId, quantity }` | SKU phải thuộc sản phẩm đã lưu (422 `SKU_PRODUCT_MISMATCH`); thêm vào giỏ qua `POST /cart/items` nên kiểm tồn/version như giỏ hàng (409 `OUT_OF_STOCK`). |

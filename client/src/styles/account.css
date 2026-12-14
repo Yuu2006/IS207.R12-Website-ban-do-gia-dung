@@ -1,0 +1,49 @@
+/* Khu tài khoản khách (UI-ACC-05): đưa các lớp cũ (hc-*, oc-*, care-*) về cùng hệ token NORDKASA.
+   Chỉ áp dụng trong .acc-content nên AppShell nhân viên không đổi. Màu lấy từ @theme trong styles.css, không thêm hex mới. */
+
+.acc-content { --hc-primary: var(--color-light-primary); --hc-primary-hover: var(--color-light-primary-container); --hc-border: var(--color-light-outline-variant); --hc-card: var(--color-light-surface-lowest); --hc-text: var(--color-light-on-surface); --hc-text-muted: var(--color-light-on-surface-variant); --hc-tint: var(--color-light-surface-low); color: var(--color-light-on-surface); }
+
+/* CSS ngoài layer luôn thắng utility Tailwind: trả tiêu đề AccountSection về giá trị utility khi nằm trong .order-app. */
+.acc-content .order-app .acc-section > header :is(h1, p) { margin: revert-layer; font-size: revert-layer; font-weight: revert-layer; letter-spacing: revert-layer; line-height: revert-layer; }
+.acc-content .acc-section > header h1 { font-family: var(--font-display); }
+
+/* Thẻ */
+.acc-content .hc-card,
+.acc-content .oc-card { border: 1px solid var(--color-light-outline-variant); border-radius: 1rem; background: var(--color-light-surface-lowest); }
+.acc-content .hc-card h2 { font-size: var(--text-title-md); font-weight: 600; }
+
+/* Nút chính navy rounded-md; nút phụ viền */
+.acc-content :is(.hc-button, .oc-button, .care-button) { border-radius: .375rem; border-color: var(--color-light-primary); background: var(--color-light-primary); color: var(--color-light-on-primary); font-weight: 600; }
+.acc-content :is(.hc-button, .oc-button, .care-button):hover:not(:disabled) { border-color: var(--color-light-primary-container); background: var(--color-light-primary-container); }
+.acc-content :is(.hc-button--outline, .oc-button--outline, .care-button--quiet) { border-color: var(--color-light-outline-variant); background: var(--color-light-surface-lowest); color: var(--color-light-on-surface) !important; }
+.acc-content :is(.hc-button--outline, .oc-button--outline, .care-button--quiet):hover:not(:disabled) { border-color: var(--color-light-primary); background: var(--color-light-surface-low); color: var(--color-light-primary) !important; }
+.acc-content :is(.hc-button--danger, .oc-button--danger) { border-color: var(--color-accent-sale); background: var(--color-light-surface-lowest); color: var(--color-accent-sale) !important; }
+.acc-content :is(.hc-button--danger, .oc-button--danger):hover:not(:disabled) { background: var(--color-status-error); }
+.acc-content :is(.hc-text-button, .oc-text-action) { color: var(--color-light-primary); }
+.acc-content :is(button, a, input, select, textarea):focus-visible { outline: 2px solid var(--color-light-primary); outline-offset: 2px; }
+
+/* Thông báo */
+.acc-content .hc-success { border-color: var(--color-status-done); background: var(--color-status-done); color: var(--color-status-on-done); }
+.acc-content :is(.hc-error, .oc-error, .care-error) { border-color: var(--color-status-error); background: var(--color-status-error); color: var(--color-accent-sale); }
+
+/* Nhãn trạng thái rounded-sm: chờ = vàng, đang xử lý = navy nhạt, hoàn tất = xanh lá, hủy/lỗi = accent-sale */
+.acc-content :is(.oc-badge, .hc-badge) { border-radius: .25rem; padding: 2px 8px; font-size: var(--text-label-md); font-weight: 600; }
+.acc-content .hc-badge { background: var(--color-status-progress); color: var(--color-status-on-progress); }
+.acc-content .oc-badge--pending { background: var(--color-status-pending); color: var(--color-status-on-pending); }
+.acc-content :is(.oc-badge--confirmed, .oc-badge--preparing, .oc-badge--shipping) { background: var(--color-status-progress); color: var(--color-status-on-progress); }
+.acc-content :is(.oc-badge--delivered, .oc-badge--completed) { background: var(--color-status-done); color: var(--color-status-on-done); }
+.acc-content .oc-badge--cancelled { background: var(--color-status-error); color: var(--color-accent-sale); }
+
+/* Đơn hàng trong khu tài khoản: bỏ khung 896px/min-height của trang đơn độc lập */
+.order-app--account { min-height: 0; background: transparent; }
+.order-app--account .oc-main { width: 100%; max-width: none; margin: 0; min-height: 0; }
+.order-app--account .oc-order-card { border-radius: 1rem; }
+
+/* Thiết bị: khung care-page vốn giới hạn 1120px; trong khu tài khoản dùng toàn bộ cột nội dung */
+.acc-content .care-page { max-width: none; }
+
+/* Tên/email dài không làm vỡ layout */
+.acc-content :is(h1, h2, h3, p, strong) { overflow-wrap: anywhere; }
+
+.acc-tabs { scrollbar-width: none; }
+.acc-tabs::-webkit-scrollbar { display: none; }

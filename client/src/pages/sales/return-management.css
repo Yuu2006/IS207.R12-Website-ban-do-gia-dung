@@ -21,7 +21,7 @@
   color:#667085
 }
 .rr-eyebrow{
-  color:#0f5f73;
+  color:#022448;
   font-size:11px;
   font-weight:700;
   letter-spacing:.12em
@@ -37,7 +37,7 @@
 }
 .rr-queue-count strong{
   font-size:24px;
-  color:#0f5f73
+  color:#022448
 }
 .rr-queue-count span{
   font-size:12px;
@@ -92,7 +92,7 @@
 .rr-search button,.rr-pagination button{
   border:0;
   border-radius:6px;
-  background:#0f5f73;
+  background:#022448;
   color:#fff;
   padding:8px 12px;
   font-weight:600;
@@ -128,7 +128,7 @@
   background:#f0f8fa
 }
 .rr-list-item.is-active{
-  box-shadow:inset 3px 0 #0f5f73
+  box-shadow:inset 3px 0 #022448
 }
 .rr-list-top,.rr-list-bottom{
   display:flex;
@@ -198,7 +198,7 @@
 }
 .rr-pagination button{
   background:#fff;
-  color:#0f5f73;
+  color:#022448;
   border:1px solid #d0d5dd
 }
 .rr-pagination button:disabled{
@@ -298,7 +298,7 @@
   font-weight:700
 }
 .rr-order-total strong{
-  color:#0f5f73
+  color:#022448
 }
 .rr-action-card{
   display:grid;
@@ -336,7 +336,7 @@
 .rr-primary,.rr-secondary{
   min-height:40px;
   padding:9px 14px;
-  border:1px solid #0f5f73;
+  border:1px solid #022448;
   border-radius:6px;
   font:inherit;
   font-size:13px;
@@ -344,15 +344,15 @@
   cursor:pointer
 }
 .rr-primary{
-  background:#0f5f73;
+  background:#022448;
   color:#fff
 }
 .rr-primary:hover:not(:disabled){
-  background:#0b4e60
+  background:#1E3A5F
 }
 .rr-secondary{
   background:#fff;
-  color:#0f5f73
+  color:#022448
 }
 .rr-danger{
   border-color:#fda29b;
@@ -390,8 +390,8 @@
   color:transparent
 }
 .rr-checklist input:checked+span svg{
-  border-color:#0f5f73;
-  background:#0f5f73;
+  border-color:#022448;
+  background:#022448;
   color:#fff
 }
 .rr-checklist input:focus-visible+span svg{
@@ -442,7 +442,7 @@
   width:11px;
   height:11px;
   margin-top:4px;
-  border:2px solid #0f5f73;
+  border:2px solid #022448;
   border-radius:50%;
   background:#fff
 }

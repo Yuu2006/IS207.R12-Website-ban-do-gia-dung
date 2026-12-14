@@ -45,6 +45,8 @@ function uploadImage(): void
         'reviews' => 'reviews',
         'checklists' => 'checklists',
         'returns' => 'returns',
+        'repairs' => 'repairs',
+        'rentals' => 'rentals',
     ];
 
     if (!isset($allowedTypes[$type])) {

@@ -7,7 +7,7 @@ require_once __DIR__ . '/../middleware/validation-middleware.php';
 // USR-01: staff account management; all authorization and invariants are enforced here, not in React.
 class AdminUserService
 {
-    private const ROLES = ['CUSTOMER', 'ADMIN', 'SALES', 'WAREHOUSE'];
+    private const ROLES = ['CUSTOMER', 'ADMIN', 'SALES', 'WAREHOUSE', 'TECHNICIAN'];
 
     public function __construct(private AdminUserModel $model) {}
 

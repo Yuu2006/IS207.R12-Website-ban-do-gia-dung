@@ -1,187 +1,58 @@
-import { Phone, Mail, MapPin, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+
+const linkClass = "text-body-sm text-light-on-surface-variant hover:underline";
+const headingClass = "mb-gutter-xs font-sans text-title-sm text-light-on-surface";
+
+const productLinks = [
+  ["tu-lanh", "Tủ lạnh"],
+  ["may-giat", "Máy giặt"],
+  ["dieu-hoa", "Điều hòa"],
+  ["may-loc-nuoc", "Máy lọc nước"],
+  ["lo-vi-song", "Lò vi sóng"],
+  ["may-hut-bui", "Máy hút bụi"],
+];
 
 export default function Footer() {
   return (
-    <footer className="bg-[#1F2937] text-[#94A3B8]">
-      {/* MAIN FOOTER */}
-      <div className="mx-auto max-w-7xl px-4 py-12">
-        <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-          {/* BRAND */}
-          <div>
-            <Link to="/" className="mb-4 inline-flex items-center gap-2">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F5F73] text-white">
-                <span className="text-lg font-bold">⌂</span>
-              </div>
+    <footer className="border-t border-light-outline-variant bg-light-surface-low">
+      <div className="mx-auto max-w-page px-gutter-md py-section lg:px-page-margin">
+        <div className="grid grid-cols-2 gap-gutter-xl border-b border-light-outline-variant pb-gutter-xl lg:grid-cols-4">
+          <div className="flex flex-col gap-gutter-xs">
+            <h3 className={headingClass}>Sản phẩm</h3>
+            {productLinks.map(([slug, label]) => <Link key={slug} to={`/products?category=${slug}`} className={linkClass}>{label}</Link>)}
+          </div>
 
-              <div>
-                <div className="text-xl font-bold leading-none text-white">
-                  HomeCare
-                </div>
+          <div className="flex flex-col gap-gutter-xs">
+            <h3 className={headingClass}>Dịch vụ khách hàng</h3>
+            <Link to="/warranty" className={linkClass}>Hướng dẫn bảo hành</Link>
+            <Link to="/orders" className={linkClass}>Đơn hàng của tôi</Link>
+            <Link to="/compare" className={linkClass}>So sánh sản phẩm</Link>
+            <Link to="/products" className={linkClass}>Thông tin sản phẩm</Link>
+          </div>
 
-                <div className="mt-1 text-xs text-[#94A3B8]">
-                  Thiết bị tốt – Chăm sóc tận tâm
-                </div>
-              </div>
-            </Link>
+          <div className="flex flex-col gap-gutter-xs">
+            <h3 className={headingClass}>Chính sách</h3>
+            <a href="#privacy" className={linkClass}>Chính sách bảo mật</a>
+            <a href="#terms" className={linkClass}>Điều khoản sử dụng</a>
+            <a href="#return" className={linkClass}>Chính sách đổi trả</a>
+          </div>
 
-            <p className="max-w-xs text-sm leading-6">
-              Chuyên cung cấp thiết bị gia dụng chính hãng với dịch vụ bảo hành,
-              sửa chữa tận tâm tại nhà.
+          <div className="flex flex-col gap-gutter-xs">
+            <h3 className={headingClass}>Liên hệ</h3>
+            <p className={linkClass.replace(" hover:underline", "")}>
+              HomeCare – Thiết bị tốt, chăm sóc tận tâm<br />
+              123 Nguyễn Huệ, Q.1, TP. HCM<br />
+              Hotline: 1800 6868 (miễn phí) · cskh@homecare.vn
             </p>
-
-            <div className="mt-5 flex gap-3">
-              <a
-                href="#facebook"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#374151] text-white transition-colors hover:bg-[#0F5F73]"
-              >
-                <span className="text-sm font-bold">f</span>
-              </a>
-
-              <a
-                href="#youtube"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#374151] text-white transition-colors hover:bg-[#0F5F73]"
-              >
-                <span className="text-sm font-bold">▶</span>
-              </a>
-            </div>
-          </div>
-
-          {/* PRODUCTS */}
-          <div>
-            <h3 className="mb-5 text-sm font-bold uppercase tracking-wide text-[#64CCC5]">
-              SẢN PHẨM
-            </h3>
-
-            <div className="flex flex-col gap-3 text-sm">
-              <Link
-                to="/products?category=tu-lanh"
-                className="transition-colors hover:text-white"
-              >
-                Tủ lạnh
-              </Link>
-
-              <Link
-                to="/products?category=may-giat"
-                className="transition-colors hover:text-white"
-              >
-                Máy giặt
-              </Link>
-
-              <Link
-                to="/products?category=dieu-hoa"
-                className="transition-colors hover:text-white"
-              >
-                Điều hòa
-              </Link>
-
-              <Link
-                to="/products?category=may-loc-nuoc"
-                className="transition-colors hover:text-white"
-              >
-                Máy lọc nước
-              </Link>
-
-              <Link
-                to="/products?category=lo-vi-song"
-                className="transition-colors hover:text-white"
-              >
-                Lò vi sóng
-              </Link>
-
-              <Link
-                to="/products?category=may-hut-bui"
-                className="transition-colors hover:text-white"
-              >
-                Máy hút bụi
-              </Link>
-            </div>
-          </div>
-
-          {/* SERVICES */}
-          <div>
-            <h3 className="mb-5 text-sm font-bold uppercase tracking-wide text-[#64CCC5]">
-              DỊCH VỤ
-            </h3>
-
-            <div className="flex flex-col gap-3 text-sm">
-              <Link
-                to="/warranty"
-                className="transition-colors hover:text-white"
-              >
-                Hướng dẫn bảo hành
-              </Link>
-
-              <Link
-                to="/orders"
-                className="transition-colors hover:text-white"
-              >
-                Đơn hàng của tôi
-              </Link>
-
-              <Link to="/products" className="transition-colors hover:text-white">
-                Thông tin sản phẩm
-              </Link>
-            </div>
-          </div>
-
-          {/* CONTACT */}
-          <div>
-            <h3 className="mb-5 text-sm font-bold uppercase tracking-wide text-[#64CCC5]">
-              LIÊN HỆ
-            </h3>
-
-            <div className="flex flex-col gap-4 text-sm">
-              <div className="flex items-center gap-3">
-                <Phone size={16} className="flex-shrink-0 text-[#64CCC5]" />
-
-                <span>1800 6868 (Miễn phí)</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <Mail size={16} className="flex-shrink-0 text-[#64CCC5]" />
-
-                <span>cskh@homecare.vn</span>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <MapPin
-                  size={16}
-                  className="mt-0.5 flex-shrink-0 text-[#64CCC5]"
-                />
-
-                <span>123 Nguyễn Huệ, Q.1, TP. HCM</span>
-              </div>
-            </div>
-
-            {/* TRUST BADGE */}
-            <div className="mt-5 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm">
-              <ShieldCheck size={17} className="text-green-400" />
-
-              <span className="text-white">Sản phẩm chính hãng 100%</span>
-            </div>
           </div>
         </div>
-      </div>
 
-      {/* BOTTOM */}
-      <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-4 text-xs md:flex-row md:items-center md:justify-between">
-          <p>© 2024 HomeCare. Tất cả quyền được bảo lưu.</p>
-
-          <div className="flex flex-wrap gap-5">
-            <a href="#privacy" className="transition-colors hover:text-white">
-              Chính sách bảo mật
-            </a>
-
-            <a href="#terms" className="transition-colors hover:text-white">
-              Điều khoản sử dụng
-            </a>
-
-            <a href="#return" className="transition-colors hover:text-white">
-              Chính sách đổi trả
-            </a>
-          </div>
+        <div className="flex flex-col items-center justify-between gap-gutter-md pt-gutter-lg sm:flex-row">
+          <Link to="/" className="flex items-center gap-gutter-sm">
+            <img src="/logo-mark.svg" alt="" className="h-8 w-8" />
+            <span className="text-body-sm text-light-on-surface-variant">© 2024 HomeCare. Tất cả quyền được bảo lưu.</span>
+          </Link>
+          <p className="font-mono text-label-md text-light-on-surface-variant">VND (₫) · VI</p>
         </div>
       </div>
     </footer>

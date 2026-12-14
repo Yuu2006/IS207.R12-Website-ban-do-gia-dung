@@ -51,13 +51,13 @@ if ($mode === 'init') {
 }
 if ($mode === 'apply-shared-migrations') {
     $pdo->exec("USE `{$name}`");
-    foreach (['020_query_indexes.sql', '022_notifications_audit.sql', '023_owned_device_returns.sql'] as $migration) {
+    foreach (['020_query_indexes.sql', '022_notifications_audit.sql', '023_owned_device_returns.sql', '028_warranty_repair.sql'] as $migration) {
         $path = __DIR__ . '/../db/migrations/' . $migration;
         $sql = file_get_contents($path);
         if ($sql === false) throw new RuntimeException("Missing isolated test migration: {$migration}");
         $pdo->exec($sql);
     }
-    echo "020/022/023 migrations applied to the isolated integration database.\n";
+    echo "020/022/023/028 migrations applied to the isolated integration database.\n";
     exit;
 }
 $pdo->exec("USE `{$name}`");
