@@ -38,15 +38,6 @@ const reviews = [
   },
 ];
 
-// Ảnh sản phẩm thật của danh mục (nếu có); lỗi tải hoặc danh mục chưa có sản phẩm thì dùng hình minh hoạ.
-function CategoryArt({ src, icon, pending = false, className = "" }) {
-  const [failed, setFailed] = useState(false);
-  if (pending) return null; // chờ dữ liệu sản phẩm, tránh nháy icon rồi mới ra ảnh
-  return src && !failed
-    ? <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} className={`h-full w-full object-contain p-gutter-md transition-transform duration-250 group-hover:scale-105 ${className}`} />
-    : <img src={icon} alt="" loading="lazy" className={`h-1/2 w-auto transition-transform duration-250 group-hover:scale-110 ${className}`} />;
-}
-
 export default function HomePage() {
   const navigate = useNavigate();
   const orderService = useOrderService();
@@ -88,11 +79,8 @@ export default function HomePage() {
 
   const featured = products.slice(0, 4);
   const bestsellers = products.slice(4, 8);
-  // slug danh mục -> ảnh của sản phẩm đầu tiên có ảnh
-  const photoBySlug = {};
-  products.forEach((product) => { if (product.image && product.category_slug && !photoBySlug[product.category_slug]) photoBySlug[product.category_slug] = product.image; });
   const featuredCategories = FEATURED
-    .map((slug) => ({ category: allCategories.find((item) => item.slug === slug), icon: `/categories/${slug}.svg`, photo: photoBySlug[slug] }))
+    .map((slug) => ({ category: allCategories.find((item) => item.slug === slug), icon: `/categories/${slug}.svg` }))
     .filter((item) => item.category);
   const groups = groupCategories(allCategories);
 
@@ -181,8 +169,8 @@ export default function HomePage() {
             ["Máy lạnh", "may-lanh"],
           ].map(([label, slug]) => (
             <Link key={slug} to={categoryLink(slug)} className="group flex flex-col gap-gutter-sm">
-              <div className="flex aspect-[16/10] items-center justify-center overflow-hidden border border-light-outline-variant bg-light-surface-lowest">
-                <CategoryArt src={photoBySlug[slug]} icon={`/categories/${slug}.svg`} pending={catalogLoading} />
+              <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-light-surface-low">
+                <img src={`/categories/${slug}.svg`} alt="" loading="lazy" className="h-1/2 w-auto transition-transform duration-250 group-hover:scale-110" />
               </div>
               <span className="text-title-sm text-light-on-surface group-hover:text-light-primary">{label}</span>
             </Link>
@@ -229,10 +217,10 @@ export default function HomePage() {
         <h2 className={`${sectionTitle} mb-gutter-lg`}>Danh mục</h2>
 
         <div className="grid grid-cols-2 gap-gutter-lg sm:grid-cols-3">
-          {featuredCategories.map(({ category, icon, photo }) => (
+          {featuredCategories.map(({ category, icon }) => (
             <Link key={category.id} to={`/products?category=${category.id}`} className="group flex flex-col gap-gutter-xs">
-              <div className={`flex aspect-[16/10] items-center justify-center overflow-hidden ${photo || catalogLoading ? "border border-light-outline-variant bg-light-surface-lowest" : "bg-light-surface-low"}`}>
-                <CategoryArt src={photo} icon={icon} pending={catalogLoading} />
+              <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-light-surface-low">
+                <img src={icon} alt="" loading="lazy" className="h-1/2 w-auto transition-transform duration-250 group-hover:scale-110" />
               </div>
               <span className="text-title-sm text-light-on-surface group-hover:text-light-primary">{category.name}</span>
             </Link>
