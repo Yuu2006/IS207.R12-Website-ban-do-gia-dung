@@ -1,3 +1,5 @@
+import { getTabSessionId } from './tab-session.js';
+
 const env = import.meta.env || {};
 export const API_URL = (env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 let csrfToken = '';
@@ -12,11 +14,12 @@ export async function requestApi(path, { method = 'GET', body, headers = {}, ret
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) controller.abort();
   const timeout = setTimeout(() => controller.abort(), 15000);
+  const tabId = getTabSessionId();
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
       method, credentials: 'include', cache: 'no-store', signal: controller.signal,
-      headers: { ...headers, ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
+      headers: { ...headers, ...(tabId ? { 'X-Tab-Id': tabId } : {}), ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}), ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}) },
       ...(body !== undefined ? { body: isForm ? body : JSON.stringify(body) } : {}),
     });
   } catch { if (signal?.aborted) throw new DOMException('Request cancelled', 'AbortError'); throw new Error('Không thể kết nối máy chủ. Hãy kiểm tra kết nối và thử lại.'); }

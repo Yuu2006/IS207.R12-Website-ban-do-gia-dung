@@ -371,10 +371,84 @@ function passwordValue(mixed $value, string $field, array &$errors): string
     return $value;
 }
 
+// Kiểm tra email chi tiết; chỉ chấp nhận @gmail.com và @gm.uit.edu.vn.
+function emailValue(mixed $value, string $field, array &$errors): string
+{
+    if (!is_string($value)) {
+        $errors[$field] = 'Email phải là chuỗi.';
+        return '';
+    }
+    $raw = trim($value);
+    if ($raw === '') {
+        $errors[$field] = 'Vui lòng nhập email.';
+        return '';
+    }
+    if (strlen($raw) > 255) {
+        $errors[$field] = 'Email vượt quá 255 ký tự.';
+        return '';
+    }
+    if (preg_match('/\s/', $raw) === 1) {
+        $errors[$field] = 'Email không được chứa khoảng trắng.';
+        return '';
+    }
+    $parts = explode('@', $raw);
+    if (count($parts) !== 2) {
+        $errors[$field] = 'Email phải chứa đúng một ký tự @.';
+        return '';
+    }
+    [$local, $domain] = $parts;
+    if ($local === '') {
+        $errors[$field] = 'Thiếu tên tài khoản trước ký tự @.';
+        return '';
+    }
+    if ($domain === '') {
+        $errors[$field] = 'Thiếu tên miền sau ký tự @.';
+        return '';
+    }
+    if (strlen($local) > 64) {
+        $errors[$field] = 'Tên email trước @ tối đa 64 ký tự.';
+        return '';
+    }
+    if (str_starts_with($local, '.') || str_ends_with($local, '.') || str_contains($local, '..')) {
+        $errors[$field] = 'Tên email trước @ không được bắt đầu/kết thúc bằng dấu chấm hoặc có hai dấu chấm liên tiếp.';
+        return '';
+    }
+    if (preg_match('/^[a-zA-Z0-9._+-]+$/', $local) !== 1) {
+        $errors[$field] = 'Tên email trước @ chỉ được dùng chữ không dấu, số và các ký tự . _ + -.';
+        return '';
+    }
+    $normalizedDomain = strtolower($domain);
+    if (!in_array($normalizedDomain, ['gmail.com', 'gm.uit.edu.vn'], true)) {
+        $errors[$field] = 'Email chỉ chấp nhận định dạng @gmail.com hoặc @gm.uit.edu.vn.';
+        return '';
+    }
+    return strtolower($local) . '@' . $normalizedDomain;
+}
+
+// Kiểm tra số điện thoại di động Việt Nam chi tiết theo từng lỗi.
 function phoneValue(mixed $value, string $field, bool $required, array &$errors): string
 {
-    $phone = normalizeContact(textValue($value, $field, 20, $required, $errors));
-    if (($phone !== '' || $required) && !preg_match('/^0\d{9}$/', $phone)) $errors[$field] = 'Số điện thoại chưa hợp lệ.';
+    if (!is_string($value)) {
+        $errors[$field] = 'Số điện thoại phải là chuỗi.';
+        return '';
+    }
+    $raw = trim($value);
+    if ($raw === '') {
+        if ($required) $errors[$field] = 'Vui lòng nhập số điện thoại.';
+        return '';
+    }
+    $phone = normalizeContact($raw);
+    if (preg_match('/^\d+$/', $phone) !== 1) {
+        $errors[$field] = 'Số điện thoại chỉ được chứa chữ số.';
+    } elseif (!str_starts_with($phone, '0')) {
+        $errors[$field] = 'Số điện thoại phải bắt đầu bằng số 0.';
+    } elseif (strlen($phone) < 10) {
+        $errors[$field] = 'Số điện thoại chưa đủ 10 chữ số (cần đúng 10 chữ số).';
+    } elseif (strlen($phone) > 10) {
+        $errors[$field] = 'Số điện thoại vượt quá 10 chữ số (cần đúng 10 chữ số).';
+    } elseif (preg_match('/^(03[2-9]|05[25689]|07[06-9]|08[1-9]|09[0-9])\d{7}$/', $phone) !== 1) {
+        $errors[$field] = 'Đầu số không đúng định dạng di động Việt Nam (chỉ hỗ trợ 03, 05, 07, 08, 09 hợp lệ).';
+    }
     return $phone;
 }
 
@@ -384,11 +458,10 @@ function validateRegistration(array $input): array
     $errors = [];
     $result = [
         'fullName' => textValue($input['fullName'] ?? '', 'fullName', 150, true, $errors),
-        'email' => normalizeContact(textValue($input['email'] ?? '', 'email', 255, true, $errors)),
+        'email' => emailValue($input['email'] ?? '', 'email', $errors),
         'phone' => phoneValue($input['phone'] ?? '', 'phone', false, $errors),
         'password' => passwordValue($input['password'] ?? null, 'password', $errors),
     ];
-    if (!isset($errors['email']) && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $result['email'])) $errors['email'] = 'Email chưa hợp lệ.';
     if ($errors) throw new ApiException('Hãy kiểm tra thông tin đăng ký.', 422, $errors);
     return $result;
 }

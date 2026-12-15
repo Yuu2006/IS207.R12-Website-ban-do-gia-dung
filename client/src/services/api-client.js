@@ -1,3 +1,5 @@
+import { csrfCookieName, getTabSessionId } from './tab-session.js';
+
 export const API_BASE_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '');
 
 export class ApiError extends Error {
@@ -13,18 +15,22 @@ export class ApiError extends Error {
 // Timeout/5xx/response sai không chứng minh mutation chưa commit ở server.
 export const isUncertainApiError = error => error.status === 0 || error.status >= 500 || ['INVALID_API_RESPONSE', 'REQUEST_IN_PROGRESS'].includes(error.code);
 
-// Token đọc được không phải cookie phiên HttpOnly; auth module phải cấp XSRF-TOKEN.
+// Token đọc được không phải cookie phiên HttpOnly; auth module phải cấp XSRF-TOKEN theo tab.
 function readCsrfToken() {
   const cookie = typeof document === 'undefined' ? '' : document.cookie;
-  const value = cookie.split('; ').find(part => part.startsWith('XSRF-TOKEN='));
-  try { return value ? decodeURIComponent(value.slice('XSRF-TOKEN='.length)) : ''; }
+  const parts = cookie.split('; ');
+  const primary = `${csrfCookieName()}=`;
+  const value = parts.find(part => part.startsWith(primary)) || parts.find(part => part.startsWith('XSRF-TOKEN='));
+  const prefix = value?.startsWith(primary) ? primary : 'XSRF-TOKEN=';
+  try { return value ? decodeURIComponent(value.slice(prefix.length)) : ''; }
   catch { return ''; }
 }
 
 // Tập trung URL, cookie, CSRF, timeout và lỗi; tuyệt đối không fallback sang fixture.
 export function createApiClient({ baseUrl = API_BASE_URL, fetchImpl = (...args) => fetch(...args), getCsrfToken = readCsrfToken, timeoutMs = 15000 } = {}) {
   return async function request(path, { method = 'GET', body, signal, idempotencyKey } = {}) {
-    const headers = { Accept: 'application/json' };
+    const tabId = getTabSessionId();
+    const headers = { Accept: 'application/json', ...(tabId ? { 'X-Tab-Id': tabId } : {}) };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (method !== 'GET') {
       const token = getCsrfToken();

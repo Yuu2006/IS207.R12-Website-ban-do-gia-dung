@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { roleHome, useAuth } from '../../context/auth-context.js';
 import { confirmPasswordReset, demoAccounts, demoPassword, loginStaff, requestPasswordReset, verifyPasswordReset } from '../../services/auth-service.js';
-import { passwordError } from '../../utils/account-validation.js';
+import { passwordError, roleReturnPath } from '../../utils/account-validation.js';
 import './staff-login.css';
 
 const FADE_OUT_MS = 180;
@@ -17,16 +18,17 @@ function Icon({ kind }) {
   return <svg className="staff-field-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[kind]}</svg>;
 }
 
-function InputField({ id, label, icon, value, onChange, error, type = 'text', autoComplete, inputMode, maxLength, placeholder }) {
+function InputField({ id, label, icon, value, onChange, error, hint, required = true, type = 'text', autoComplete, inputMode, maxLength, placeholder }) {
   const [visible, setVisible] = useState(false);
   const password = type === 'password';
   return <div className="staff-field">
-    <label htmlFor={id}>{label}</label>
+    <label htmlFor={id}>{label}{required && <span className="staff-req" aria-hidden="true"> *</span>}</label>
     <div className={`staff-input-wrap${error ? ' has-error' : ''}`}>
       <Icon kind={icon} />
-      <input id={id} name={id} type={password && visible ? 'text' : type} value={value} onChange={event => onChange(event.target.value)} autoComplete={autoComplete} inputMode={inputMode} maxLength={maxLength} placeholder={placeholder} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} required />
-      {password && <button className="staff-reveal" type="button" aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setVisible(!visible)}>{visible ? 'Ẩn' : 'Hiện'}</button>}
+      <input id={id} name={id} type={password && visible ? 'text' : type} value={value} onChange={event => onChange(event.target.value)} autoComplete={autoComplete} inputMode={inputMode} maxLength={maxLength} placeholder={placeholder} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} required={required} />
+      {password && <button className="staff-reveal" type="button" aria-label={visible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}</button>}
     </div>
+    {hint && !error && <p className="staff-field-hint">{hint}</p>}
     {error && <p className="staff-field-error" id={`${id}-error`}>{error}</p>}
   </div>;
 }
@@ -109,7 +111,7 @@ export default function StaffLogin({ audience = 'staff' }) {
       await loginStaff({ identifier: values.identifier.trim(), password: values.password });
       const session = await refreshSession();
       const from = location.state?.from;
-      navigate(from?.startsWith('/') && !from.startsWith('//') ? from : roleHome[session.user.role], { replace: true });
+      navigate(roleReturnPath(session.user.role, from, roleHome[session.user.role] || '/'), { replace: true });
     } catch (error) {
       setServerError(error.message || 'Không thể đăng nhập. Hãy thử lại.');
     } finally {
@@ -192,12 +194,28 @@ export default function StaffLogin({ audience = 'staff' }) {
     }
   }
 
-  return <main className="staff-page"><div className="staff-card">
-    <div className="staff-card-top"><span className="staff-emblem" aria-hidden="true">✦</span><span>{customer ? 'TÀI KHOẢN' : 'NỘI BỘ'}</span></div>
+  const stepIndex = { recover: 1, otp: 2, reset: 3, done: 4 }[view] || 0;
+
+  return <main className="staff-page"><div className="staff-shell">
+    <aside className="staff-story" aria-label="Giới thiệu">
+      <div className="staff-brand"><span className="staff-brand-mark" aria-hidden="true"><i /><i /><i /><i /></span><span>HomeCare</span></div>
+      <div className="staff-story-bottom">
+        <h2>Nhà gọn gàng,<br />sống nhẹ nhàng.</h2>
+        <p>Gia dụng chính hãng · Bảo hành minh bạch</p>
+      </div>
+    </aside>
+    <div className="staff-card">
+    <div className="staff-card-top">
+      <span className="staff-kicker">KHÔI PHỤC TÀI KHOẢN</span>
+      {stepIndex > 0 && stepIndex <= 3 && <ol className="staff-steps" aria-label="Tiến trình khôi phục">
+        <li className={stepIndex >= 1 ? 'is-active' : ''}><span>1</span>Email</li>
+        <li className={stepIndex >= 2 ? 'is-active' : ''}><span>2</span>Mã OTP</li>
+        <li className={stepIndex >= 3 ? 'is-active' : ''}><span>3</span>Mật khẩu mới</li>
+      </ol>}
+    </div>
     <div key={view} className={`staff-panel${leaving ? ' is-leaving' : ''}`}>
       {view === 'login' && <>
         <h1 className="staff-centered">Đăng nhập</h1><p className="staff-intro staff-centered">Dành cho nhân viên và quản trị viên.</p>
-        {demoAccounts.length > 0 && <div className="staff-demo-note"><p>Bản demo · Chọn tài khoản để điền sẵn:</p><div className="hc-demo-choices">{demoAccounts.filter(user => user.role !== 'CUSTOMER').map(user => <button type="button" key={user.role} disabled={busy} onClick={() => { setValues(current => ({ ...current, identifier: user.email, password: demoPassword })); setErrors({}); setServerError(''); }}>{user.role}</button>)}</div><p>Mật khẩu: <strong>{demoPassword}</strong></p></div>}
         <form className="staff-form" noValidate onSubmit={login}>
           <InputField id="identifier" label="Tên đăng nhập hoặc email" icon="user" value={values.identifier} onChange={value => change('identifier', value)} error={errors.identifier} autoComplete="username" />
           <InputField id="password" label="Mật khẩu" icon="lock" type="password" value={values.password} onChange={value => change('password', value)} error={errors.password} autoComplete="current-password" />
@@ -208,39 +226,40 @@ export default function StaffLogin({ audience = 'staff' }) {
       </>}
 
       {view === 'recover' && <>
-        <button className="staff-back" type="button" onClick={() => customer ? navigate('/login') : switchView('login')}>← Quay lại đăng nhập</button>
-        <h1>Quên mật khẩu?</h1><p className="staff-intro">Nhập email hoặc số điện thoại để nhận mã OTP.</p>
+        <h1>Quên mật khẩu</h1><p className="staff-intro">Nhập email hoặc số điện thoại đã đăng ký để nhận mã OTP 6 chữ số.</p>
         <form className="staff-form" noValidate onSubmit={requestCode}>
-          <InputField id="contact" label="Email hoặc số điện thoại" icon="contact" value={values.contact} onChange={value => change('contact', value)} error={errors.contact} autoComplete="username" />
+          <InputField id="contact" label="Email hoặc số điện thoại" icon="contact" value={values.contact} onChange={value => change('contact', value)} error={errors.contact} placeholder="ten@gmail.com hoặc 09xxxxxxxx" autoComplete="username" />
           {serverError && <p className="staff-server-error" role="alert">{serverError}</p>}
-          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang yêu cầu mã…' : 'Gửi mã OTP'}</button>
+          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang gửi mã…' : 'Gửi mã OTP →'}</button>
         </form>
       </>}
 
       {view === 'otp' && <>
-        <button className="staff-back" type="button" onClick={() => switchView('recover')}>← Thay đổi thông tin</button>
-        <h1>Xác nhận OTP</h1><p className="staff-intro">Nhập mã 6 chữ số gửi tới <strong>{challenge?.contact}</strong>. Mã có hiệu lực trong 5 phút.</p>
-        {challenge?.previewCode && <p className="staff-demo-note" role="status">Chế độ thử nghiệm: email chưa được gửi. Mã dùng một lần là <strong>{challenge.previewCode}</strong>.</p>}
+        <button className="staff-back" type="button" onClick={() => switchView('recover')}>← Đổi email / số điện thoại</button>
+        <h1>Nhập mã xác nhận</h1><p className="staff-intro">Mã OTP 6 chữ số đã gửi tới <strong>{challenge?.email || challenge?.contact}</strong>, có hiệu lực trong 5 phút.</p>
+        {challenge?.emailSent
+          ? <p className="staff-demo-note" role="status">Vui lòng kiểm tra Hộp thư đến (hoặc mục <strong>Thư rác / Spam</strong> nếu chưa thấy).</p>
+          : challenge?.previewCode && <p className="staff-demo-note" role="status">Chưa cấu hình SMTP: mã dùng một lần tạm là <strong>{challenge.previewCode}</strong>.</p>}
         <form className="staff-form" noValidate onSubmit={verifyCode}>
-          <InputField id="otp" label="Mã xác nhận" icon="code" value={values.otp} onChange={value => change('otp', value.replace(/\D/g, '').slice(0, 6))} error={errors.otp} placeholder="Nhập 6 chữ số" autoComplete="one-time-code" inputMode="numeric" maxLength={6} />
+          <InputField id="otp" label="Mã OTP" icon="code" value={values.otp} onChange={value => change('otp', value.replace(/\D/g, '').slice(0, 6))} error={errors.otp} placeholder="Nhập 6 chữ số" autoComplete="one-time-code" inputMode="numeric" maxLength={6} />
           {serverError && <p className="staff-server-error" role="alert">{serverError}</p>}
-          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang xác nhận…' : 'Xác nhận mã'}</button>
+          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang xác nhận…' : 'Xác nhận mã →'}</button>
         </form>
         <div className="staff-resend"><span>Chưa nhận được mã?</span><button className="staff-link" type="button" disabled={busy || remaining > 0} onClick={resendCode}>{remaining > 0 ? `Gửi lại sau ${remaining}s` : 'Gửi lại mã'}</button></div>
       </>}
 
       {view === 'reset' && <>
-        <h1>Mật khẩu mới</h1><p className="staff-intro">Tạo mật khẩu mới cho tài khoản của bạn.</p>
+        <h1>Đặt mật khẩu mới</h1><p className="staff-intro">Tạo mật khẩu mới để bảo vệ tài khoản HomeCare của bạn.</p>
         <form className="staff-form" noValidate onSubmit={resetPassword}>
-          <InputField id="newPassword" label="Mật khẩu mới" icon="lock" type="password" value={values.newPassword} onChange={value => change('newPassword', value)} error={errors.newPassword} placeholder="Ít nhất 8 ký tự, gồm chữ và số" autoComplete="new-password" />
-          <InputField id="confirmPassword" label="Xác nhận mật khẩu mới" icon="lock" type="password" value={values.confirmPassword} onChange={value => change('confirmPassword', value)} error={errors.confirmPassword} autoComplete="new-password" />
+          <InputField id="newPassword" label="Mật khẩu mới" icon="lock" type="password" value={values.newPassword} onChange={value => change('newPassword', value)} error={errors.newPassword} placeholder="Tối thiểu 8 ký tự" hint="Ít nhất 8 ký tự, gồm cả chữ và số." autoComplete="new-password" />
+          <InputField id="confirmPassword" label="Xác nhận mật khẩu mới" icon="lock" type="password" value={values.confirmPassword} onChange={value => change('confirmPassword', value)} error={errors.confirmPassword} placeholder="Nhập lại mật khẩu mới" autoComplete="new-password" />
           {serverError && <p className="staff-server-error" role="alert">{serverError}</p>}
-          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang cập nhật…' : 'Đặt lại mật khẩu'}</button>
+          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang cập nhật…' : 'Cập nhật mật khẩu →'}</button>
         </form>
       </>}
 
-      {view === 'done' && <div className="staff-complete"><span className="staff-check" aria-hidden="true">✓</span><h1>Đã đặt lại mật khẩu</h1><p className="staff-intro">Các phiên đăng nhập cũ đã bị đăng xuất. Hãy đăng nhập bằng mật khẩu mới.</p><button className="staff-primary" type="button" onClick={() => customer ? navigate('/login') : switchView('login')}>Quay lại đăng nhập</button></div>}
-      <p className="switch-line"><Link to="/">Trang chủ</Link><span>·</span><Link to="/login" state={location.state}>Đăng nhập khách hàng</Link></p>
+      {view === 'done' && <div className="staff-complete"><span className="staff-check" aria-hidden="true">✓</span><h1>Đã đặt lại mật khẩu</h1><p className="staff-intro">Mật khẩu của bạn đã được cập nhật. Các phiên đăng nhập cũ đã tự động đăng xuất.</p><button className="staff-primary" type="button" onClick={() => navigate('/login')}>Đăng nhập ngay →</button></div>}
+      <p className="staff-foot-links"><Link to="/">Về trang chủ</Link><span>·</span><Link to="/login" state={location.state}>Quay lại đăng nhập</Link></p>
     </div>
-  </div></main>;
+  </div></div></main>;
 }

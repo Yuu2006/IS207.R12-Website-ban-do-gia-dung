@@ -32,7 +32,7 @@ const columns = [
   { key: 'time', label: 'Thời gian', width: '130px', render: item => <span className="ad-muted">{formatTime(item.created_at)}</span> },
   { key: 'ref', label: 'Mã phiếu', width: '150px', render: item => <span className="ad-strong">{item.reference_code}</span> },
   { key: 'sku', label: 'Sản phẩm', width: 'minmax(0, 1.4fr)', render: item => <div><b className="ad-strong">{item.sku}</b><span className="ad-sub">{item.variant_name}</span></div> },
-  { key: 'type', label: 'Loại', width: '90px', render: item => { const [label, tone] = actions[item.movement_type] || [item.movement_type, 'mute']; return <span className={`hc-badge hc-badge--${tone}`}>{label}</span>; } },
+  { key: 'type', label: 'Loại', width: '175px', render: item => { const [label, tone] = actions[item.movement_type] || [item.movement_type, 'mute']; return <span className={`hc-badge hc-badge--${tone}`}>{label}</span>; } },
   { key: 'change', label: 'Số lượng', width: '70px', render: item => { const change = Number(item.quantity_change); return <span className={change > 0 ? 'ad-plus' : 'ad-minus'}>{change > 0 ? `+${change}` : change}</span>; } },
   { key: 'stock', label: 'Tồn kho', width: '80px', render: item => <>{item.quantity_before} → <b>{item.quantity_after}</b></> },
   { key: 'actor', label: 'Người thực hiện', width: '140px', render: item => item.performed_by_name || 'Hệ thống' },

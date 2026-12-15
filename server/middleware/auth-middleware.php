@@ -46,14 +46,22 @@ function requirePrincipal(?array $principal): array
     return $principal;
 }
 
-// Một cookie phiên HttpOnly cho mọi module; Secure khi chạy HTTPS.
+// Mã khe phiên theo tab trình duyệt (chỉ nhận 8-16 ký tự hex để không thể bơm tên cookie lạ).
+function currentTabSessionId(): string
+{
+    $raw = $_SERVER['HTTP_X_TAB_ID'] ?? '';
+    return is_string($raw) && preg_match('/^[a-f0-9]{8,16}$/D', $raw) === 1 ? $raw : '';
+}
+
+// Một cookie phiên HttpOnly cho mọi module (tách theo khe X-Tab-Id khi mở nhiều tab); Secure khi chạy HTTPS.
 function startAppSession(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) return;
     ini_set('session.use_strict_mode', '1');
     ini_set('session.use_only_cookies', '1');
     session_cache_limiter(''); // index.php đã gửi Cache-Control: no-store
-    session_name('HOMECARE_SESSION');
+    $tabId = currentTabSessionId();
+    session_name($tabId !== '' ? 'HOMECARE_SESSION_' . $tabId : 'HOMECARE_SESSION');
     session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax']);
     session_start();
     issueCsrfToken();
@@ -62,9 +70,11 @@ function startAppSession(): void
 // Token CSRF theo phiên; cookie XSRF-TOKEN đọc được để client đọc lại (double-submit), không phải cookie xác thực.
 function issueCsrfToken(bool $rotate = false): void
 {
+    $tabId = currentTabSessionId();
+    $cookieName = $tabId !== '' ? 'XSRF-TOKEN_' . $tabId : 'XSRF-TOKEN';
     if ($rotate || empty($_SESSION['csrfToken'])) $_SESSION['csrfToken'] = bin2hex(random_bytes(32));
-    if (($_COOKIE['XSRF-TOKEN'] ?? '') !== $_SESSION['csrfToken'] && !headers_sent()) {
-        setcookie('XSRF-TOKEN', $_SESSION['csrfToken'], ['path' => '/', 'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax']);
+    if (($_COOKIE[$cookieName] ?? '') !== $_SESSION['csrfToken'] && !headers_sent()) {
+        setcookie($cookieName, $_SESSION['csrfToken'], ['path' => '/', 'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'samesite' => 'Lax']);
     }
 }
 
