@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addressErrors, emailError, normalizeContact, passwordError, phoneError, profileErrors, registerErrors, roleReturnPath, safeReturnPath } from '../src/utils/account-validation.js';
+import { addressErrors, emailChangeErrors, emailError, normalizeContact, passwordError, phoneError, profileErrors, registerErrors, roleReturnPath, safeReturnPath } from '../src/utils/account-validation.js';
 
 const address = { recipientName: 'Khách demo', phone: '+84 901 234 567', addressLine: '12 Đường thử nghiệm', province: 'TP. Hồ Chí Minh', district: '', ward: '', isDefault: false };
 
@@ -52,6 +52,12 @@ test('profile rejects future or malformed birth dates and bad phone', () => {
   assert.deepEqual(profileErrors({ fullName: 'A', phone: '', birthDate: '' }, '2026-10-16'), {});
   assert.deepEqual(Object.keys(profileErrors({ fullName: 'A', phone: '12', birthDate: '2026-10-17' }, '2026-10-16')).sort(), ['birthDate', 'phone']);
   assert.ok(profileErrors({ fullName: 'A', birthDate: '16/10/2000' }).birthDate);
+});
+
+test('email change requires a new valid email and the current password', () => {
+  assert.deepEqual(emailChangeErrors({ newEmail: 'moi@gmail.com', currentPassword: 'x' }, 'cu@gmail.com'), {});
+  assert.deepEqual(Object.keys(emailChangeErrors({ newEmail: 'moi@yahoo.com', currentPassword: '' }, 'cu@gmail.com')).sort(), ['currentPassword', 'newEmail']);
+  assert.match(emailChangeErrors({ newEmail: ' CU@gmail.com ', currentPassword: 'x' }, 'cu@gmail.com').newEmail, /trùng email hiện tại/);
 });
 
 test('address requires recipient, phone, line, province and boolean default', () => {

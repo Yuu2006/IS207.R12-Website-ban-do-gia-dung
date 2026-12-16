@@ -65,7 +65,17 @@ export function registerErrors(values) {
   return errors;
 }
 
-// Email đăng nhập không sửa ở hồ sơ; ngày sinh dạng YYYY-MM-DD, không ở tương lai.
+// Đổi email đăng nhập (CUS-04): email mới hợp lệ, khác email hiện tại và có mật khẩu hiện tại.
+export function emailChangeErrors(values, currentEmail) {
+  const errors = {};
+  const email = emailError(values.newEmail);
+  if (email) errors.newEmail = email;
+  else if (normalizeContact(values.newEmail) === normalizeContact(currentEmail)) errors.newEmail = 'Email mới trùng email hiện tại.';
+  if (!values.currentPassword) errors.currentPassword = 'Hãy nhập mật khẩu hiện tại.';
+  return errors;
+}
+
+// Email đăng nhập không sửa ở form hồ sơ; ngày sinh dạng YYYY-MM-DD, không ở tương lai.
 export function profileErrors(values, today = new Date().toISOString().slice(0, 10)) {
   const errors = {};
   if (!values.fullName?.trim() || values.fullName.trim().length > 150) errors.fullName = 'Họ và tên bắt buộc, tối đa 150 ký tự.';

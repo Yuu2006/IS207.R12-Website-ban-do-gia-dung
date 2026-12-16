@@ -1750,20 +1750,38 @@
   color: var(--text-muted);
   font-size: 11px;
 }
+/* Chỉ in trang báo cáo đang xem trước: bỏ hẳn phần còn lại khỏi luồng để không sinh trang trống. */
 @media print {
-  body * {
-    visibility: hidden;
+  body:has(dialog.ad-pv[open]) *:not(:has(dialog.ad-pv[open]), dialog.ad-pv, dialog.ad-pv *),
+  dialog.ad-pv .ad-pv-bar {
+    display: none;
   }
-  .ad-pv-page,
-  .ad-pv-page * {
-    visibility: visible;
-  }
-  dialog.ad-pv,
-  dialog.ad-pv::backdrop {
-    position: static;
-    overflow: visible;
-    max-height: none;
+  html:has(dialog.ad-pv[open]),
+  body:has(dialog.ad-pv[open]),
+  body *:has(dialog.ad-pv[open]) {
+    display: block;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
     background: none;
+  }
+  /* Cần đủ độ ưu tiên để thắng overflow: hidden của .hc-app--staff .hc-modal--bare. */
+  .hc-app--staff .hc-modal.ad-pv[open] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    display: block;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  dialog.ad-pv::backdrop {
+    display: none;
   }
   .ad-pv-wrap {
     overflow: visible;
@@ -1772,9 +1790,7 @@
     background: none;
   }
   .ad-pv-page {
-    position: absolute;
-    top: 0;
-    left: 0;
+    gap: 16px;
     width: 100%;
     min-height: 0;
     padding: 0;
@@ -1782,6 +1798,10 @@
   }
   .ad-pv-page section {
     break-inside: avoid;
+  }
+  /* Không để dòng chân trang đứng một mình trên trang mới. */
+  .ad-pv-page footer {
+    break-before: avoid;
   }
 }
 /* ===== ADMIN APP SHELL - TOPBAR & BRAND ===== */

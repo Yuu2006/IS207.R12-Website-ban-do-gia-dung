@@ -7,6 +7,7 @@ import { uploadImage } from '../../services/http-client.js';
 import { getLoginHistory, getProfile, updateProfile } from '../../services/user-service.js';
 import { passwordError, profileErrors } from '../../utils/account-validation.js';
 import AccountSection from '../../components/account/AccountSection.jsx';
+import EmailDialog from '../../components/account/EmailDialog.jsx';
 
 const editable = profile => ({ fullName: profile.fullName, phone: profile.phone, birthDate: profile.birthDate, avatarUrl: profile.avatarUrl });
 
@@ -49,7 +50,7 @@ function PasswordDialog({ onClose, onDone }) {
   </dialog>;
 }
 
-// Thông tin cá nhân chỉ đọc; bấm "Sửa thông tin" mới đổi được tên, điện thoại, ngày sinh, ảnh đại diện. Email đăng nhập không đổi ở đây.
+// Thông tin cá nhân chỉ đọc; bấm "Sửa thông tin" mới đổi được tên, điện thoại, ngày sinh, ảnh đại diện. Khách đổi email đăng nhập qua EmailDialog (có mã xác nhận); email nhân viên do ADMIN quản lý.
 const loginActions = { LOGIN_SUCCESS: 'Đăng nhập', LOGOUT: 'Đăng xuất' };
 // Lịch sử đăng nhập/đăng xuất của chính tài khoản (từ nhật ký audit); không có IP/thiết bị vì hệ thống không lưu.
 function LoginHistory() {
@@ -80,6 +81,7 @@ export default function ProfilePage() {
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [passwordOpen, setPasswordOpen] = useState(false);
+  const [emailOpen, setEmailOpen] = useState(false);
 
   useEffect(() => {
     document.title = 'Hồ sơ của tôi · HomeCare';
@@ -92,6 +94,14 @@ export default function ProfilePage() {
   function change(field, value) { setValues(current => ({ ...current, [field]: value })); setErrors(current => ({ ...current, [field]: '' })); setError(''); setNotice(''); }
   function startEdit() { setValues(editable(profile)); setErrors({}); setError(''); setNotice(''); setEditing(true); }
   function cancelEdit() { setValues(editable(profile)); setErrors({}); setError(''); setEditing(false); }
+
+  // Làm mới phiên sau khi hộp thoại đóng để header và khung tài khoản hiện email mới.
+  function closeEmail(newEmail) {
+    setEmailOpen(false);
+    if (!newEmail) return;
+    setProfile(current => ({ ...current, email: newEmail }));
+    refreshSession().catch(() => {});
+  }
 
   // Ảnh tải lên ngay để lấy URL, nhưng chỉ được lưu vào hồ sơ khi bấm "Lưu thay đổi".
   async function pickAvatar(file) {
@@ -127,6 +137,7 @@ export default function ProfilePage() {
       <div className="hc-heading-actions"><h2>Thông tin cá nhân</h2>
         <span className="hc-dialog-actions">
           {!editing && <button className="hc-button hc-button--outline" type="button" onClick={startEdit}>Sửa thông tin</button>}
+          {!editing && !staff && <button className="hc-button hc-button--outline" type="button" onClick={() => { setNotice(''); setEmailOpen(true); }}>Đổi email</button>}
           <button className="hc-button hc-button--outline" type="button" disabled={busy} onClick={() => setPasswordOpen(true)}>Đổi mật khẩu</button>
         </span>
       </div>
@@ -141,12 +152,13 @@ export default function ProfilePage() {
         <FormField id="profile-birthDate" label="Ngày sinh" value={values.birthDate} onChange={value => change('birthDate', value)} error={errors.birthDate} readOnly={readOnly} type="date" autoComplete="bday" disabled={busy} />
       </div>
       {error && <p className="hc-error" role="alert">{error}</p>}
-      {editing && <div className="hc-form-footer"><span className="hc-muted">Email đăng nhập và vai trò do hệ thống quản lý.</span><span className="hc-dialog-actions"><button className="hc-button hc-button--outline" type="button" disabled={busy} onClick={cancelEdit}>Hủy</button><button className="hc-button" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button></span></div>}
+      {editing && <div className="hc-form-footer"><span className="hc-muted">{staff ? 'Email đăng nhập và vai trò do hệ thống quản lý.' : 'Email đăng nhập được đổi riêng bằng nút “Đổi email”.'}</span><span className="hc-dialog-actions"><button className="hc-button hc-button--outline" type="button" disabled={busy} onClick={cancelEdit}>Hủy</button><button className="hc-button" type="submit" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button></span></div>}
     </form>
   );
   const body = <>
     {notice && <p className="hc-success" role="status">{notice}</p>}
     {staff ? <div className="ad-pcols">{card}<div className="ad-stack"><section className="hc-card ad-identity">{values.avatarUrl ? <img className="hc-avatar hc-avatar--image" src={values.avatarUrl} alt={`Ảnh đại diện của ${profile.fullName}`} /> : <div className="hc-avatar" aria-hidden="true">{profile.fullName.charAt(0)}</div>}<div><strong>{profile.fullName}</strong><small>{profile.email}</small></div><span className="hc-badge hc-badge--dark">{roleLabels[user.role]}</span></section><LoginHistory /></div></div> : card}
+    {emailOpen && <EmailDialog currentEmail={profile.email} onClose={closeEmail} />}
     {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={() => { setPasswordOpen(false); setNotice('Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.'); }} />}
   </>;
   // Khách dùng khung tài khoản chung (UI-ACC-05); nhân viên giữ tiêu đề AppShell.
