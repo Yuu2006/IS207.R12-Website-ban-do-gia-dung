@@ -39,14 +39,17 @@ function ContextFields({ value, onChange, required = false }) {
 }
 
 function ReviewComposer({ item, maxImages, onSubmitted }) {
-  const [rating, setRating] = useState(5);
+  const [rating, setRating] = useState(0); // no default star: a pre-selected 5 is too easy to submit by accident
   const [content, setContent] = useState('');
   const [context, setContext] = useState(blankContext());
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function send(event) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault(); setError('');
+    if (!rating) { setError('Hãy chọn điểm đánh giá từ 1 đến 5 sao.'); return; }
+    if (!content.trim()) { setError('Hãy viết nội dung đánh giá.'); return; }
+    setBusy(true);
     try {
       const photos = await Promise.all(files.map(uploadReviewPhoto));
       await submitReview({ orderItemId: item.orderItemId, rating, content, photos, context: normalizedContext(context) });
@@ -55,13 +58,14 @@ function ReviewComposer({ item, maxImages, onSubmitted }) {
     finally { setBusy(false); }
   }
   return <details className="pr-composer"><summary>Đánh giá sản phẩm này</summary>
-    <form onSubmit={send}>
+    <form onSubmit={send} noValidate>
       <p className="pr-order">Đơn {item.orderCode} · {item.sku} · đã hoàn tất {new Date(`${item.completedAt.replace(' ', 'T')}Z`).toLocaleDateString('vi-VN')}</p>
-      <label>Điểm đánh giá<select required value={rating} onChange={event => setRating(Number(event.target.value))}>{[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} sao</option>)}</select></label>
-      <label>Nội dung<textarea required minLength={1} maxLength={3000} value={content} onChange={event => setContent(event.target.value)} placeholder="Chia sẻ trải nghiệm sử dụng" /></label>
+      <label>Điểm đánh giá<select value={rating} onChange={event => setRating(Number(event.target.value))}><option value={0}>Chọn điểm</option>{[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} sao</option>)}</select></label>
+      <label>Nội dung<textarea maxLength={3000} value={content} onChange={event => setContent(event.target.value)} placeholder="Chia sẻ trải nghiệm sử dụng" /></label>
       <details><summary>Chia sẻ thêm về bối cảnh sử dụng (không bắt buộc)</summary><ContextFields value={context} onChange={(key, value) => setContext(current => ({ ...current, [key]: value }))} /></details>
-      {maxImages > 0 && <label>Ảnh trải nghiệm (tối đa {maxImages})<input type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { const next = Array.from(event.target.files || []).slice(0, maxImages); setFiles(next); event.target.value = ''; }} />
-        {files.length > 0 && <small>{files.map(file => file.name).join(', ')}</small>}</label>}
+      {maxImages > 0 && <div className="pr-file"><span>Ảnh trải nghiệm (tối đa {maxImages})</span>
+        <label className="pr-file__btn">Chọn ảnh<input hidden type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { const next = Array.from(event.target.files || []).slice(0, maxImages); setFiles(next); event.target.value = ''; }} /></label>
+        <small>{files.length > 0 ? files.map(file => file.name).join(', ') : 'Chưa chọn ảnh'}</small></div>}
       {error && <p className="pr-error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
     </form>
@@ -73,13 +77,15 @@ function FollowupComposer({ item, milestoneDays, onSubmitted }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function send(event) {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault(); setError('');
+    if (Object.values(context).some(value => value === '' || value == null)) { setError('Hãy điền đủ cả sáu mục bối cảnh sử dụng.'); return; }
+    setBusy(true);
     try { await submitReviewFollowup(item.reviewId, { milestoneDays, context: normalizedContext(context) }); onSubmitted(); }
     catch (failure) { setError(failure.message || 'Chưa thể gửi cập nhật.'); }
     finally { setBusy(false); }
   }
   return <details className="pr-composer pr-followup"><summary>Cập nhật trải nghiệm sau {milestoneDays} ngày</summary>
-    <form onSubmit={send}><p>Thông tin này bổ sung bối cảnh sử dụng cho đánh giá trước đó; không thay đổi điểm hoặc nội dung ban đầu.</p>
+    <form onSubmit={send} noValidate><p>Thông tin này bổ sung bối cảnh sử dụng cho đánh giá trước đó; không thay đổi điểm hoặc nội dung ban đầu.</p>
       <ContextFields required value={context} onChange={(key, value) => setContext(current => ({ ...current, [key]: value }))} />
       {error && <p className="pr-error" role="alert">{error}</p>}<button type="submit" disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi cập nhật'}</button>
     </form>

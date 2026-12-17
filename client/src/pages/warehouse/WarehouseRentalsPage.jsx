@@ -3,6 +3,7 @@ import { Chips, DataTable, EmptyCard, KpiCard, PageHead, SearchBox } from '../..
 import Modal from '../../components/admin/Modal.jsx';
 import {
   calculatePreviewSettlement,
+  formatDate,
   formatVnd,
   getRental,
   INSPECTION_CONDITION_LABELS,
@@ -36,7 +37,7 @@ export default function WarehouseRentalsPage() {
 
   const [selected, setSelected] = useState(null);
   const [handoverNote, setHandoverNote] = useState('');
-  const [codCollected, setCodCollected] = useState(true);
+  const [codCollected, setCodCollected] = useState(false); // never pre-ticked: the warehouse must confirm the cash
   const [returnNote, setReturnNote] = useState('');
 
   const [condition, setCondition] = useState('OK');
@@ -84,7 +85,7 @@ export default function WarehouseRentalsPage() {
       const detail = await getRental(row.id);
       setSelected(detail);
       setHandoverNote('Thiết bị hoạt động tốt, đầy đủ phụ kiện, vỏ ngoài nguyên vẹn.');
-      setCodCollected(true);
+      setCodCollected(false);
       setReturnNote('Đã thu hồi thiết bị về kho thuê.');
       setCondition('OK');
       setDamageFeeInput('0');
@@ -133,7 +134,7 @@ export default function WarehouseRentalsPage() {
       });
       setSelected(updated);
       setPhotos([]);
-      setModalSuccess('Đã xuất kho bàn giao thiết bị thuê (RENTAL_OUT).');
+      setModalSuccess('Đã xuất kho bàn giao thiết bị thuê.');
       await loadList();
     } catch (err) {
       setModalError(err.message || 'Không thể bàn giao thiết bị.');
@@ -154,7 +155,7 @@ export default function WarehouseRentalsPage() {
         returnNote: returnNote.trim(),
       });
       setSelected(updated);
-      setModalSuccess('Đã thu hồi thiết bị nhập lại kho thuê (RENTAL_RETURN). Hãy tiến hành kiểm tra tình trạng bên dưới.');
+      setModalSuccess('Đã thu hồi thiết bị nhập lại kho thuê. Hãy tiến hành kiểm tra tình trạng bên dưới.');
       await loadList();
     } catch (err) {
       setModalError(err.message || 'Không thể ghi nhận thu hồi.');
@@ -166,6 +167,10 @@ export default function WarehouseRentalsPage() {
   async function submitInspect() {
     if (!selected || busy) return;
     const damageFee = condition === 'OK' ? 0 : Number(damageFeeInput || 0);
+    if (condition === 'MINOR_DAMAGE' && !(damageFee > 0)) {
+      setModalError('Hư hỏng nhẹ cần nhập khoản khấu trừ lớn hơn 0, hoặc chọn OK nếu máy không hư hỏng.');
+      return;
+    }
     setBusy(true);
     setModalError('');
     setModalSuccess('');
@@ -222,7 +227,7 @@ export default function WarehouseRentalsPage() {
       width: '155px',
       render: row => (
         <div>
-          <b className="ad-strong">#{row.code}</b>
+          <b className="ad-strong break-all">#{row.code}</b>
           <span className="ad-sub">{row.paymentMethod}</span>
         </div>
       ),
@@ -255,7 +260,7 @@ export default function WarehouseRentalsPage() {
       width: '165px',
       render: row => (
         <div>
-          <span>{row.startDate} → <b>{row.endDate}</b></span>
+          <span>{formatDate(row.startDate)} → <b>{formatDate(row.endDate)}</b></span>
           <span className="ad-sub">{row.rentalDays} ngày</span>
         </div>
       ),
@@ -291,7 +296,7 @@ export default function WarehouseRentalsPage() {
     <section>
       <PageHead
         title="Giao & thu hồi thiết bị thuê"
-        subtitle="Xuất kho bàn giao (RENTAL_OUT), thu hồi về kho thuê (RENTAL_RETURN) và kiểm tra tình trạng để khấu trừ/hoàn cọc."
+        subtitle="Xuất kho bàn giao, thu hồi về kho thuê và kiểm tra tình trạng để khấu trừ/hoàn cọc."
       />
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 12, marginBottom: 16 }}>
@@ -327,13 +332,13 @@ export default function WarehouseRentalsPage() {
             <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-3 text-xs">
               <div className="font-bold text-[#022448]">{selected.productName} · SKU {selected.sku} × {selected.quantity} máy</div>
               <div>Khách nhận: {selected.recipientName} ({selected.recipientPhone}) — {selected.shippingAddress}</div>
-              <div>Thời hạn thuê: <b>{selected.startDate}</b> → <b>{selected.endDate}</b> · Trạng thái: <b>{RENTAL_STATUS_META[selected.rentalStatus]?.label}</b></div>
+              <div>Thời hạn thuê: <b>{formatDate(selected.startDate)}</b> → <b>{formatDate(selected.endDate)}</b> · Trạng thái: <b>{RENTAL_STATUS_META[selected.rentalStatus]?.label}</b></div>
               <div>Tổng đơn: <b>{formatVnd(selected.totals.totalAmount)}</b> (Tiền cọc: <b>{formatVnd(selected.totals.depositTotal)}</b>)</div>
             </div>
 
             {selected.rentalStatus === 'CONFIRMED' && (
               <div className="space-y-3 rounded-xl border border-[#D0D5DD] p-3.5">
-                <h3 className="font-bold text-[#022448]">1. Xuất kho bàn giao (RENTAL_OUT)</h3>
+                <h3 className="font-bold text-[#022448]">1. Xuất kho bàn giao</h3>
                 <label className="block text-xs font-semibold">
                   Biên bản tình trạng trước khi bàn giao *
                   <textarea
@@ -363,7 +368,7 @@ export default function WarehouseRentalsPage() {
                   </label>
                 )}
 
-                <button type="button" disabled={busy || uploading} onClick={() => void submitDeliver()} className="hc-button">
+                <button type="button" disabled={busy || uploading || (selected.paymentMethod === 'COD' && !codCollected)} onClick={() => void submitDeliver()} className="hc-button">
                   {busy ? 'Đang xuất kho…' : 'Xác nhận bàn giao & Xuất kho thuê'}
                 </button>
               </div>
@@ -371,10 +376,10 @@ export default function WarehouseRentalsPage() {
 
             {['DELIVERED', 'OVERDUE'].includes(selected.rentalStatus) && (
               <div className="space-y-3 rounded-xl border border-[#D0D5DD] p-3.5">
-                <h3 className="font-bold text-[#022448]">2. Thu hồi thiết bị về kho thuê (RENTAL_RETURN)</h3>
+                <h3 className="font-bold text-[#022448]">2. Thu hồi thiết bị về kho thuê</h3>
                 {selected.rentalStatus === 'OVERDUE' && (
                   <p className="rounded-lg bg-red-50 p-2 text-xs font-semibold text-red-700">
-                    Đơn đã quá ngày kết thúc ({selected.endDate}). Hệ thống sẽ tự động tính số ngày trễ và phí trễ hạn khi xác nhận thu hồi.
+                    Đơn đã quá ngày kết thúc ({formatDate(selected.endDate)}). Hệ thống sẽ tự động tính số ngày trễ và phí trễ hạn khi xác nhận thu hồi.
                   </p>
                 )}
                 <label className="block text-xs font-semibold">

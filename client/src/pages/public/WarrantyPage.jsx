@@ -87,11 +87,11 @@ export default function WarrantyPage() {
           <div aria-live="polite">
             {state.status === 'found' && <div className="wr-result">
               <div><span className="wr-eyebrow">Kết quả</span><h2>{state.warranty.productName}</h2></div>
-              <TermMeter term={state.warranty} />
-              {state.warranty.replaced && <p className="wr-alert wr-alert--info"><AlertCircle size={16} aria-hidden="true" />Phiếu này đã được thay bằng phiếu mới sau khi đổi máy.</p>}
-              {state.warranty.status === 'EXPIRED'
+              {!state.warranty.replaced && <TermMeter term={state.warranty} />}
+              {state.warranty.replaced && <p className="wr-alert wr-alert--info"><AlertCircle size={16} aria-hidden="true" />Phiếu này đã được thay bằng phiếu mới sau khi đổi máy nên không còn dùng để yêu cầu bảo hành. Hạn bảo hành được giữ nguyên ở phiếu mới.</p>}
+              {state.warranty.replaced ? null : state.warranty.status === 'EXPIRED'
                 ? <p className="wr-field__hint">Sản phẩm đã hết hạn bảo hành. Bạn vẫn có thể gửi yêu cầu sửa chữa tính phí sau khi đăng nhập.</p>
-                : <p className="wr-field__hint">Muốn gửi yêu cầu bảo hành? Đăng nhập rồi chọn thiết bị trong mục Bảo hành.</p>}
+                : <p className="wr-field__hint">{customer ? <>Muốn gửi yêu cầu bảo hành? Chọn thiết bị trong <Link to="/account/warranty">mục Bảo hành</Link> của tài khoản.</> : 'Muốn gửi yêu cầu bảo hành? Đăng nhập rồi chọn thiết bị trong mục Bảo hành.'}</p>}
             </div>}
             {['missing', 'limited', 'error'].includes(state.status) && <div className="wr-result wr-result--error" role="alert">
               <h2>{state.status === 'missing' ? 'Không tìm thấy phiếu bảo hành' : state.status === 'limited' ? 'Bạn tra cứu quá nhiều lần' : 'Chưa tra cứu được'}</h2>
