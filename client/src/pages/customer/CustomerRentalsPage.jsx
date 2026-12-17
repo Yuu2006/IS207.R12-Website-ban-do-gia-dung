@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { roleLabels } from '../../context/auth-context.js';
 import { AlertTriangle, ArrowLeft, CalendarPlus, CheckCircle2, Clock, Package, ShieldCheck, XCircle } from 'lucide-react';
 import {
   addDaysString,
   extendRental,
+  formatDate,
   formatVnd,
   getRental,
   INSPECTION_CONDITION_LABELS,
@@ -26,6 +28,11 @@ const STATUS_TABS = [
   ['CLOSED', 'Đã đóng'],
   ['CANCELLED', 'Đã hủy'],
 ];
+
+// Older history rows stored raw condition codes in the note; show Vietnamese wording for them too.
+function humanizeNote(note) {
+  return String(note).replace(/Kiểm tra OK\b/, 'Kiểm tra bình thường').replace(/MINOR_DAMAGE/g, 'hư hỏng nhẹ').replace(/MAJOR_DAMAGE/g, 'hư hỏng nặng');
+}
 
 function formatDateTime(iso) {
   if (!iso) return '—';
@@ -146,7 +153,7 @@ function CustomerRentalDetailView({ rentalId }) {
     return (
       <div className="hc-card p-8" role="alert">
         <p className="text-sm font-medium text-red-700">{error || 'Không tìm thấy đơn thuê.'}</p>
-        <Link to="/customer/rentals" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#022448] hover:underline">
+        <Link to="/account/rentals" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-[#022448] hover:underline">
           <ArrowLeft size={15} /> Quay lại danh sách đơn thuê
         </Link>
       </div>
@@ -163,7 +170,7 @@ function CustomerRentalDetailView({ rentalId }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/customer/rentals" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#022448] hover:underline">
+        <Link to="/account/rentals" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#022448] hover:underline">
           <ArrowLeft size={16} /> Danh sách đơn thuê
         </Link>
         <div className="flex flex-wrap items-center gap-2">
@@ -178,7 +185,7 @@ function CustomerRentalDetailView({ rentalId }) {
           <div>
             <strong className="block font-bold">Cảnh báo đơn thuê trễ hạn trả thiết bị!</strong>
             <span>
-              Đơn thuê #{rental.code} đã quá ngày kết thúc ({rental.endDate}). Phí trễ hạn được tính {formatVnd(rental.snapshots?.lateFeePerDay)}/ngày/máy khi thu hồi. Vui lòng liên hệ bàn giao thiết bị sớm nhất.
+              Đơn thuê #{rental.code} đã quá ngày kết thúc ({formatDate(rental.endDate)}). Phí trễ hạn được tính {formatVnd(rental.snapshots?.lateFeePerDay)}/ngày/máy khi thu hồi. Vui lòng liên hệ bàn giao thiết bị sớm nhất.
             </span>
           </div>
         </div>
@@ -204,7 +211,7 @@ function CustomerRentalDetailView({ rentalId }) {
               SKU: <strong>{rental.sku}</strong>{rental.variantName ? ` · ${rental.variantName}` : ''} · Số lượng: <strong>{rental.quantity} máy</strong>
             </p>
             <p className="mt-1 text-sm text-[#1A1C1E]">
-              Thời gian thuê: <strong>{rental.startDate}</strong> → <strong>{rental.endDate}</strong> ({rental.rentalDays} ngày)
+              Thời gian thuê: <strong>{formatDate(rental.startDate)}</strong> → <strong>{formatDate(rental.endDate)}</strong> ({rental.rentalDays} ngày)
             </p>
           </div>
 
@@ -264,7 +271,7 @@ function CustomerRentalDetailView({ rentalId }) {
           <form onSubmit={handleExtendSubmit} className="mt-4 rounded-xl border border-[#C4C6CF] bg-[#FAF9FC] p-4">
             <h3 className="text-sm font-bold text-[#022448]">Yêu cầu gia hạn thời gian thuê</h3>
             <p className="mt-1 text-xs text-[#43474E]">
-              Ngày kết thúc hiện tại: <strong>{rental.endDate}</strong>. Tổng số ngày thuê tối đa cho SKU này là <strong>{rental.snapshots?.maxDays} ngày</strong> (tối đa tới {maxExtendDate}).
+              Ngày kết thúc hiện tại: <strong>{formatDate(rental.endDate)}</strong>. Tổng số ngày thuê tối đa cho SKU này là <strong>{rental.snapshots?.maxDays} ngày</strong> (tối đa tới {formatDate(maxExtendDate)}).
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block text-xs font-semibold text-[#1A1C1E]">
@@ -383,11 +390,11 @@ function CustomerRentalDetailView({ rentalId }) {
             </div>
             <div className="rounded-xl bg-white p-3">
               <dt className="text-xs text-[#667085]">Phí trễ hạn ({rental.settlement.lateDays} ngày)</dt>
-              <dd className="mt-1 text-base font-bold tabular-nums text-amber-700">−{formatVnd(rental.settlement.lateFee)}</dd>
+              <dd className="mt-1 text-base font-bold tabular-nums text-amber-700">{rental.settlement.lateFee > 0 ? `−${formatVnd(rental.settlement.lateFee)}` : formatVnd(0)}</dd>
             </div>
             <div className="rounded-xl bg-white p-3">
               <dt className="text-xs text-[#667085]">Khấu trừ hư hỏng</dt>
-              <dd className="mt-1 text-base font-bold tabular-nums text-amber-700">−{formatVnd(rental.settlement.damageFee)}</dd>
+              <dd className="mt-1 text-base font-bold tabular-nums text-amber-700">{rental.settlement.damageFee > 0 ? `−${formatVnd(rental.settlement.damageFee)}` : formatVnd(0)}</dd>
             </div>
             <div className="rounded-xl bg-white p-3">
               <dt className="text-xs text-[#667085]">
@@ -442,10 +449,10 @@ function CustomerRentalDetailView({ rentalId }) {
                 <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#022448]" />
                 <div className="flex flex-wrap items-center gap-2">
                   <strong className="text-[#022448]">{meta.label}</strong>
-                  <span className="text-xs text-[#667085]">· {entry.actorName} ({entry.actorRole})</span>
+                  <span className="text-xs text-[#667085]">· {entry.actorName} ({roleLabels[entry.actorRole] || entry.actorRole})</span>
                   <time className="text-xs text-[#667085]">{formatDateTime(entry.createdAt)}</time>
                 </div>
-                {entry.note && <p className="mt-0.5 text-[#43474E]">{entry.note}</p>}
+                {entry.note && <p className="mt-0.5 text-[#43474E]">{humanizeNote(entry.note)}</p>}
               </li>
             );
           })}
@@ -569,7 +576,7 @@ export default function CustomerRentalsPage() {
                   <div>
                     <h3 className="font-semibold text-[#1A1C1E]">{item.productName}</h3>
                     <p className="text-xs text-[#667085]">
-                      SKU: {item.sku} · {item.quantity} máy · Lịch thuê: <strong>{item.startDate}</strong> → <strong>{item.endDate}</strong> ({item.rentalDays} ngày)
+                      SKU: {item.sku} · {item.quantity} máy · Lịch thuê: <strong>{formatDate(item.startDate)}</strong> → <strong>{formatDate(item.endDate)}</strong> ({item.rentalDays} ngày)
                     </p>
                     {item.isOverdue && (
                       <p className="mt-1 text-xs font-bold text-red-700">
@@ -585,7 +592,7 @@ export default function CustomerRentalsPage() {
                     <div className="text-xs text-[#667085]">Trong đó cọc: {formatVnd(item.totals.depositTotal)}</div>
                   </div>
                   <Link
-                    to={`/customer/rentals/${item.id}`}
+                    to={`/account/rentals/${item.id}`}
                     className="rounded-xl border border-[#022448] px-3.5 py-1.5 text-xs font-semibold text-[#022448] hover:bg-[#022448] hover:text-white"
                   >
                     Xem timeline & chi tiết
