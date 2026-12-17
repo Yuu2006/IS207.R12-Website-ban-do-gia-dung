@@ -49,7 +49,7 @@ Tổng hợp nhanh về yêu cầu, tình trạng và cách tổ chức repo. **
 | `routes/` | `AppRoutes.jsx` (toàn bộ route), `ProtectedRoute.jsx` (guard theo role), `CustomerRoute.jsx` |
 | `layouts/` | `AppShell.jsx` — shell sau đăng nhập cho bốn role |
 | `pages/public/` | `HomePage`, `ProductListPage`, `ProductDetailPage` |
-| `pages/login-form/`, `staff-login/` | Đăng nhập/đăng ký khách (`/login`, `/register`), nhân viên (`/internal/login`), quên mật khẩu |
+| `pages/login-form/`, `staff-login/` | Đăng nhập/đăng ký khách (`/login`, `/register`), mọi vai trò dùng chung `/login` (`/internal/login` chỉ chuyển hướng về đó), quên mật khẩu |
 | `pages/customer/` | `ProfilePage`, `AddressesPage`, `Checkout`, `OrderHistory`, `OrderWorkspace`, `MyWarrantyPage`, `WarrantyRequestPage`, `RepairRequestDialog` |
 | `pages/admin/` | `CatalogAdminPage` (sản phẩm, SKU, ảnh, thuộc tính, thương hiệu, danh mục, banner) |
 | `pages/warehouse/` | `InventoryPage`, `InventoryHistoryPage` |

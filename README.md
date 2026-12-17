@@ -91,7 +91,7 @@ Review lịch sử đơn hàng/checkout: [Task 3](docs/plan/TASK-3-ORDER-UI.md).
 
 Thanh toán/chứng từ: [hướng dẫn giỏ thật, COD, QR đối soát thủ công và VNPay Sandbox](docs/api/PAYMENT-LEDGER.md). Cần migration 014 và cấu hình server; không mặc định xem QR là đã thanh toán. Frontend mặc định HTTP, mock chỉ bật rõ trong Vite dev.
 
-Auth chạy thật trên MySQL qua PHP session (cookie HttpOnly `HOMECARE_SESSION` + CSRF). CUSTOMER đăng ký/đăng nhập tại `/login`, `/register` bằng email + mật khẩu; quên mật khẩu tại `/forgot-password` (mã dùng một lần hiển thị trên trang vì chưa có email). ADMIN, SALES, WAREHOUSE đăng nhập tại `/internal/login`. Tài khoản demo từ `server/db/seeds/001_auth_demo_users.sql`: `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu chung `Demo@1234567890!`.
+Auth chạy thật trên MySQL qua PHP session (cookie HttpOnly `HOMECARE_SESSION` + CSRF). CUSTOMER đăng ký/đăng nhập tại `/login`, `/register` bằng email + mật khẩu; quên mật khẩu tại `/forgot-password` (mã dùng một lần hiển thị trên trang vì chưa có email). ADMIN, SALES, WAREHOUSE, TECHNICIAN cũng đăng nhập tại `/login` (`/internal/login` chỉ chuyển hướng về đó). Tài khoản demo từ `server/db/seeds/001_auth_demo_users.sql`: `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu chung `Demo@1234567890!`.
 
 Sau đăng nhập có shell/menu và route guard theo bốn role, trang `/profile` (sửa tên/điện thoại/ngày sinh, đổi mật khẩu); CUSTOMER có `/addresses` với thêm/sửa/xóa và địa chỉ mặc định. Trang đơn hàng mặc định gọi HTTP; chỉ bật order mock trong Vite dev khi đặt rõ `VITE_ORDER_API_MODE=mock`.
 
