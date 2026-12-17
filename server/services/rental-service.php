@@ -215,7 +215,7 @@ final class RentalService
                     'RENTAL',
                     'Đơn thuê đã hết hạn thanh toán',
                     "Phiên thanh toán VNPay cho đơn thuê #{$rental['rental_code']} đã quá 15 phút. Chỗ đặt đã được giải phóng.",
-                    "/customer/rentals/{$rentalId}"
+                    "/account/rentals/{$rentalId}"
                 );
                 $pdo->commit();
                 $expiredCount++;
@@ -242,7 +242,7 @@ final class RentalService
                     'RENTAL',
                     'Đơn thuê đã quá hạn trả thiết bị',
                     "Đơn thuê #{$rental['rental_code']} ({$rental['product_name_snapshot']}) đã quá ngày trả {$rental['end_date']}. Vui lòng liên hệ bàn giao lại để hạn chế phí trễ hạn.",
-                    "/customer/rentals/{$rentalId}"
+                    "/account/rentals/{$rentalId}"
                 );
                 $pdo->commit();
                 $overdueCount++;
@@ -264,7 +264,7 @@ final class RentalService
                     'RENTAL',
                     'Thiết bị thuê sắp được giao',
                     "Đơn thuê #{$cand['rental_code']} ({$cand['product_name_snapshot']}) dự kiến bàn giao ngày {$cand['start_date']}.",
-                    "/customer/rentals/{$rId}"
+                    "/account/rentals/{$rId}"
                 );
                 $reminderCount += (int) $inserted;
             } elseif ($cand['rental_status'] === 'DELIVERED') {
@@ -274,7 +274,7 @@ final class RentalService
                     'RENTAL',
                     'Nhắc lịch trả thiết bị thuê',
                     "Đơn thuê #{$cand['rental_code']} ({$cand['product_name_snapshot']}) đến hạn thu hồi vào ngày {$cand['end_date']}.",
-                    "/customer/rentals/{$rId}"
+                    "/account/rentals/{$rId}"
                 );
                 $reminderCount += (int) $inserted;
             }
@@ -599,7 +599,7 @@ final class RentalService
                 $paymentMethod === 'VNPAY'
                     ? "Đơn thuê #{$rentalCode} đang giữ chỗ 15 phút để hoàn tất thanh toán VNPay."
                     : "Đơn thuê #{$rentalCode} đang chờ nhân viên bán hàng xác nhận.",
-                "/customer/rentals/{$rentalId}"
+                "/account/rentals/{$rentalId}"
             );
             if ($paymentMethod === 'COD') {
                 foreach ($notifier->activeRecipientIds('SALES') as $salesId) {
@@ -783,6 +783,13 @@ final class RentalService
                 'fields' => ['damageFee' => 'Khấu trừ phải bằng 0 khi thiết bị ở tình trạng OK.'],
             ]);
         }
+        // MAJOR_DAMAGE may legitimately carry no fee (unit is written off); MINOR_DAMAGE must state the deduction.
+        if ($condition === 'MINOR_DAMAGE' && $damageFee <= 0) {
+            throw new ApiException('Hư hỏng nhẹ phải có khoản khấu trừ lớn hơn 0.', 422, [
+                'code' => 'INVALID_DAMAGE_FEE',
+                'fields' => ['damageFee' => 'Nhập khoản khấu trừ lớn hơn 0, hoặc chọn tình trạng OK nếu máy không hư hỏng.'],
+            ]);
+        }
         $note = $this->optionalText($input['note'] ?? null, 1000, 'note');
         if ($condition !== 'OK' && ($note === null || $note === '')) {
             throw new ApiException('Cần nhập ghi chú mô tả tình trạng hư hỏng.', 422, [
@@ -872,7 +879,8 @@ final class RentalService
                 WHERE id = ?
             ")->execute([$damageFee, $settlement['depositRefundAmount'], $settlement['amountOwed'], $rentalId]);
 
-            $summaryNote = "Kiểm tra {$condition}" . ($damageFee > 0 ? " · Khấu trừ " . number_format($damageFee, 0, ',', '.') . ' ₫' : '') . ($note ? ": {$note}" : '');
+            $conditionLabel = ['OK' => 'bình thường', 'MINOR_DAMAGE' => 'hư hỏng nhẹ', 'MAJOR_DAMAGE' => 'hư hỏng nặng'][$condition] ?? $condition;
+            $summaryNote = "Kiểm tra {$conditionLabel}" . ($damageFee > 0 ? " · Khấu trừ " . number_format($damageFee, 0, ',', '.') . ' ₫' : '') . ($note ? ": {$note}" : '');
             $this->model->appendHistory($rentalId, 'RETURNED', 'INSPECTED', (int) $actor['id'], 'WAREHOUSE', mb_substr($summaryNote, 0, 500));
 
             (new AuditModel($pdo))->record((int) $actor['id'], 'WAREHOUSE', 'RENTAL_INSPECTED', 'rental_order', $rentalId, [
@@ -893,7 +901,7 @@ final class RentalService
                 $settlement['amountOwed'] > 0
                     ? "Đơn thuê #{$rental['rental_code']} đã kiểm tra ({$condition}). Khoản khấu trừ vượt tiền cọc, còn nợ " . number_format($settlement['amountOwed'], 0, ',', '.') . ' ₫.'
                     : "Đơn thuê #{$rental['rental_code']} đã kiểm tra ({$condition}). Dự kiến hoàn cọc " . number_format($settlement['depositRefundAmount'], 0, ',', '.') . ' ₫.',
-                "/customer/rentals/{$rentalId}"
+                "/account/rentals/{$rentalId}"
             );
             if ($settlement['amountOwed'] > 0) {
                 foreach ($notifier->activeRecipientIds('SALES') as $salesId) {
@@ -1381,7 +1389,7 @@ final class RentalService
                     $pdo->prepare('UPDATE rental_orders SET extension_unpaid_amount = ?, version = version + 1 WHERE id = ?')
                         ->execute([$remainingExtUnpaid, $rentalId]);
                     $this->model->insertPaymentEvent((int) $payment['id'], 'PAID', $extAmount, null, 'SYSTEM', 'VNPAY:' . $reference, 'VNPay Sandbox xác nhận phí gia hạn thuê.');
-                    $notifier->create((int) $rental['customer_id'], "rental:{$rentalId}:ext-paid:{$payment['id']}", 'RENTAL', 'Đã thanh toán phí gia hạn thuê', "Khoản phí gia hạn cho đơn thuê #{$rental['rental_code']} đã được xác nhận.", "/customer/rentals/{$rentalId}");
+                    $notifier->create((int) $rental['customer_id'], "rental:{$rentalId}:ext-paid:{$payment['id']}", 'RENTAL', 'Đã thanh toán phí gia hạn thuê', "Khoản phí gia hạn cho đơn thuê #{$rental['rental_code']} đã được xác nhận.", "/account/rentals/{$rentalId}");
                 } elseif ($late || $rental['rental_status'] !== 'PENDING_PAYMENT') {
                     // Late payment after expiry/cancellation: release slot if still pending and record simulated refund per SPEC state machine.
                     $pdo->prepare("UPDATE payments SET status = 'REFUNDED', paid_at = ?, provider_transaction_code = ? WHERE id = ?")
@@ -1395,7 +1403,7 @@ final class RentalService
                             ->execute([$rentalId]);
                     }
                     $this->model->insertPaymentEvent((int) $payment['id'], 'REFUND_SIMULATED', RentalModel::money($payment['amount']), null, 'SYSTEM', 'VNPAY-LATE-REFUND:' . $reference, 'Thanh toán đến sau khi đơn hết hạn/hủy; ghi nhận hoàn tiền mô phỏng.');
-                    $notifier->create((int) $rental['customer_id'], "rental:{$rentalId}:late-refund", 'RENTAL', 'Đơn thuê hết hạn — đã ghi nhận hoàn tiền mô phỏng', "Thanh toán VNPay cho đơn #{$rental['rental_code']} đến sau thời hạn 15 phút. Đã ghi nhận hoàn tiền mô phỏng.", "/customer/rentals/{$rentalId}");
+                    $notifier->create((int) $rental['customer_id'], "rental:{$rentalId}:late-refund", 'RENTAL', 'Đơn thuê hết hạn — đã ghi nhận hoàn tiền mô phỏng', "Thanh toán VNPay cho đơn #{$rental['rental_code']} đến sau thời hạn 15 phút. Đã ghi nhận hoàn tiền mô phỏng.", "/account/rentals/{$rentalId}");
                 } else {
                     $pdo->prepare("UPDATE payments SET status = 'PAID', paid_at = ?, provider_transaction_code = ? WHERE id = ?")
                         ->execute([$utcPaidAt, 'VNPAY:' . $reference, $payment['id']]);
@@ -1407,7 +1415,7 @@ final class RentalService
                         'paymentId' => (int) $payment['id'],
                         'amount' => RentalModel::money($payment['amount']),
                     ]);
-                    $notifier->create((int) $rental['customer_id'], "rental:{$rentalId}:paid", 'RENTAL', 'Đã thanh toán đơn thuê & đặt cọc', "Đơn thuê #{$rental['rental_code']} đã nhận thanh toán VNPay và đang chờ nhân viên xác nhận lịch giao.", "/customer/rentals/{$rentalId}");
+                    $notifier->create((int) $rental['customer_id'], "rental:{$rentalId}:paid", 'RENTAL', 'Đã thanh toán đơn thuê & đặt cọc', "Đơn thuê #{$rental['rental_code']} đã nhận thanh toán VNPay và đang chờ nhân viên xác nhận lịch giao.", "/account/rentals/{$rentalId}");
                     foreach ($notifier->activeRecipientIds('SALES') as $salesId) {
                         $notifier->create($salesId, "rental:{$rentalId}:sales-vnpay-paid", 'RENTAL', 'Đơn thuê VNPay chờ xác nhận', "Đơn thuê #{$rental['rental_code']} đã thanh toán VNPay, chờ xác nhận.", '/sales/rentals');
                     }
@@ -1458,7 +1466,7 @@ final class RentalService
             'RENTAL',
             'Đơn thuê đã được xác nhận',
             "Đơn thuê #{$rental['rental_code']} ({$rental['product_name_snapshot']}) đã được xác nhận, lịch giao ngày {$rental['start_date']}.",
-            "/customer/rentals/{$rentalId}"
+            "/account/rentals/{$rentalId}"
         );
         if ((string) $rental['start_date'] <= self::addDays($this->todayHoChiMinh(), 1)) {
             $notifier->create(
@@ -1467,7 +1475,7 @@ final class RentalService
                 'RENTAL',
                 'Thiết bị thuê sắp được giao',
                 "Đơn thuê #{$rental['rental_code']} sẽ được bàn giao vào ngày {$rental['start_date']}.",
-                "/customer/rentals/{$rentalId}"
+                "/account/rentals/{$rentalId}"
             );
         }
         foreach ($notifier->activeRecipientIds('WAREHOUSE') as $whId) {
@@ -1561,7 +1569,7 @@ final class RentalService
                 'RENTAL',
                 $isReject ? 'Đơn thuê bị từ chối' : 'Đơn thuê đã bị hủy',
                 "Đơn thuê #{$rental['rental_code']}: {$reason}" . ($wasPaid ? ' Khoản đã thanh toán được hoàn mô phỏng.' : ''),
-                "/customer/rentals/{$rentalId}"
+                "/account/rentals/{$rentalId}"
             );
         } else {
             foreach ($notifier->activeRecipientIds('SALES') as $salesId) {
@@ -1578,6 +1586,14 @@ final class RentalService
             throw new ApiException('Chỉ có thể xuất kho bàn giao cho đơn thuê đã được SALES xác nhận (CONFIRMED).', 409, ['code' => 'INVALID_RENTAL_TRANSITION']);
         }
 
+        // Handover is allowed from one day before the rental starts (the same "due tomorrow" window used for notifications).
+        if ((string) $rental['start_date'] > self::addDays($this->todayHoChiMinh(), 1)) {
+            throw new ApiException('Chưa đến ngày bàn giao: chỉ được giao từ 1 ngày trước ngày bắt đầu thuê (' . $rental['start_date'] . ').', 409, [
+                'code' => 'DELIVERY_TOO_EARLY',
+                'startDate' => (string) $rental['start_date'],
+            ]);
+        }
+
         $handoverNote = trim((string) ($input['handoverNote'] ?? ($input['note'] ?? '')));
         if ($handoverNote === '' || mb_strlen($handoverNote) < 3 || mb_strlen($handoverNote) > 1000) {
             throw new ApiException('Cần ghi biên bản tình trạng thiết bị khi bàn giao (3–1000 ký tự).', 422, [
@@ -1588,7 +1604,8 @@ final class RentalService
         $photos = $this->validatePhotos($input['photos'] ?? ($input['handoverPhotos'] ?? []));
 
         if ($rental['payment_method'] === 'COD') {
-            $codCollected = filter_var($input['codCollected'] ?? ($input['cod_collected'] ?? true), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            // Missing flag must NOT count as collected: money is only recorded when the warehouse confirms it.
+            $codCollected = filter_var($input['codCollected'] ?? ($input['cod_collected'] ?? false), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
             if ($codCollected !== true) {
                 throw new ApiException('Đơn COD cần xác nhận đã thu đủ phí thuê và tiền cọc khi bàn giao.', 422, [
                     'code' => 'COD_COLLECTION_REQUIRED',
@@ -1678,7 +1695,7 @@ final class RentalService
             'RENTAL',
             'Đã bàn giao thiết bị thuê',
             "Đơn thuê #{$rental['rental_code']} đã được bàn giao. Hạn trả thiết bị: {$rental['end_date']}.",
-            "/customer/rentals/{$rentalId}"
+            "/account/rentals/{$rentalId}"
         );
 
         return $this->formatRentalDetail($this->model->findRental($rentalId, null, true), $actor);
@@ -1766,7 +1783,7 @@ final class RentalService
             'RENTAL',
             'Đã thu hồi thiết bị thuê',
             "Thiết bị đơn thuê #{$rental['rental_code']} đã được thu hồi về kho và đang chờ kiểm tra để hoàn cọc.",
-            "/customer/rentals/{$rentalId}"
+            "/account/rentals/{$rentalId}"
         );
 
         return $this->formatRentalDetail($this->model->findRental($rentalId, null, true), $actor);
@@ -1849,7 +1866,7 @@ final class RentalService
             $amountOwed > 0
                 ? "Đơn thuê #{$rental['rental_code']} đã khấu trừ toàn bộ tiền cọc và còn khoản cần thanh toán thêm " . number_format($amountOwed, 0, ',', '.') . ' ₫.'
                 : "Đơn thuê #{$rental['rental_code']} đã được ghi nhận hoàn cọc mô phỏng " . number_format($refundAmount, 0, ',', '.') . ' ₫.',
-            "/customer/rentals/{$rentalId}"
+            "/account/rentals/{$rentalId}"
         );
 
         return $this->formatRentalDetail($this->model->findRental($rentalId, null, true), $actor);

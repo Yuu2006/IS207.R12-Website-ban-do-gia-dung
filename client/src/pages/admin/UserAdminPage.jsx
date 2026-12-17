@@ -9,8 +9,9 @@ import { createManagedUser, listManagedUsers, setManagedUserStatus, updateManage
 import { roleLabels } from '../../context/auth-context.js';
 import { registerErrors } from '../../utils/account-validation.js';
 
-const blank = { fullName: '', email: '', phone: '', role: '', password: '', confirmPassword: '' };
+const blank = { fullName: '', email: '', phone: '', role: 'CUSTOMER', password: '', confirmPassword: '' };
 const roleOptions = Object.entries(roleLabels);
+const assignableRoleOptions = roleOptions.filter(([value]) => value !== 'ADMIN');
 
 // Parse UTC MySQL timestamps explicitly so local display and temporary lock comparisons stay accurate in UTC+7.
 function parseUtcTimestamp(value) {
@@ -62,6 +63,8 @@ export default function UserAdminPage() {
   }, [query, role, status, page, reload]);
 
   const edit = dialog === 'edit';
+  const isEditingAdmin = edit && target?.role === 'ADMIN';
+  const modalRoleOptions = isEditingAdmin ? [['ADMIN', roleLabels.ADMIN]] : assignableRoleOptions;
   const nextStatus = target?.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE';
   const openAdd = () => {
     setTarget(null); setValues(blank); setErrors({}); setError(''); setDialog('add');
@@ -86,8 +89,13 @@ export default function UserAdminPage() {
     const checked = registerErrors(edit
       ? { ...values, password: 'Validation1', confirmPassword: 'Validation1' }
       : values);
-    if (edit) { delete checked.password; delete checked.confirmPassword; }
-    if (!roleLabels[values.role]) checked.role = 'Hãy chọn một vai trò hợp lệ.';
+    if (edit) {
+      delete checked.password;
+      delete checked.confirmPassword;
+      if (values.email.trim().toLowerCase() === (target?.email || '').toLowerCase()) delete checked.email;
+    }
+    const allowedRoles = isEditingAdmin ? ['ADMIN'] : assignableRoleOptions.map(([value]) => value);
+    if (!allowedRoles.includes(values.role)) checked.role = 'Chỉ được cấp vai trò dưới Quản trị viên.';
     setErrors(checked);
     if (Object.keys(checked).length) return;
 
@@ -151,7 +159,7 @@ export default function UserAdminPage() {
           <AdminField {...field('fullName', { label: 'Họ và tên', required: true, maxLength: 150 })} />
           <AdminField {...field('email', { label: 'Email', type: 'email', required: true, maxLength: 255 })} />
           <AdminField {...field('phone', { label: 'Số điện thoại', type: 'tel', maxLength: 20 })} />
-          <AdminField {...field('role', { label: 'Vai trò', type: 'select', options: roleOptions, placeholder: 'Chọn vai trò', required: true })} />
+          <AdminField {...field('role', { label: 'Vai trò', type: 'select', options: modalRoleOptions, hidePlaceholder: true, required: true })} disabled={busy || isEditingAdmin} />
           {!edit && <><AdminField {...field('password', { label: 'Mật khẩu tạm', type: 'password', required: true, maxLength: 200 })} /><AdminField {...field('confirmPassword', { label: 'Nhập lại mật khẩu', type: 'password', required: true, maxLength: 200 })} /></>}
         </div>
         {values.role && <fieldset className="hc-fieldset"><legend>Menu của vai trò {roleLabels[values.role]} (chỉ đọc)</legend><ul className="hc-box">{(workspaceMenus[values.role] || []).map(([path, title]) => <li key={path}>{title}</li>)}</ul></fieldset>}

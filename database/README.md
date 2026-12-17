@@ -142,7 +142,7 @@ docker compose up -d --build
 
 - Web: http://localhost:5173
 - API: http://localhost:8080
-- Tài khoản demo (mật khẩu `Demo@1234567890!`): `customer@example.test`, `admin@example.test`, `sales@example.test`, `warehouse@example.test`. Chỉ dùng cho môi trường demo.
+- Tài khoản demo (mật khẩu `Demo@1234567890!`): `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`. Chỉ dùng cho môi trường demo.
 
 ## 6. Kết nối bằng công cụ khác (DBeaver, MySQL Workbench, CLI)
 

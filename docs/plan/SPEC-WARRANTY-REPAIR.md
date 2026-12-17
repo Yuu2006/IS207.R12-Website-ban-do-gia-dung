@@ -119,7 +119,7 @@ Nhánh ngoài bảo hành: kết luận `OUT_OF_WARRANTY` → SALES gửi báo g
 
 ## 8. Kết quả đầu ra mong muốn
 
-- Migration `0xx_warranty_repair.sql` (thêm cột/bảng thiếu, chỉ mục, không DROP), seed demo: 1 tài khoản `technician@example.test` (cùng mật khẩu demo), vài phiếu bảo hành và 3 yêu cầu ở các trạng thái khác nhau. Cập nhật `server/db/README.md`.
+- Migration `0xx_warranty_repair.sql` (thêm cột/bảng thiếu, chỉ mục, không DROP), seed demo: 1 tài khoản `technician.homecare@gmail.com` (cùng mật khẩu demo), vài phiếu bảo hành và 3 yêu cầu ở các trạng thái khác nhau. Cập nhật `server/db/README.md`.
 - Backend: route/controller/service/model cho warranty + repair theo lớp hiện có; vai trò `TECHNICIAN` ở mọi danh sách vai trò.
 - Frontend: trang `/warranty` mới, mục Bảo hành trong khu tài khoản khách, hàng chờ SALES/ADMIN, trang "Việc của tôi" cho TECHNICIAN, menu AppShell.
 - Tài liệu: `docs/api/WARRANTY-REPAIR.md`, `docs/database/` cập nhật, `CLAUDE.md` cập nhật phạm vi.

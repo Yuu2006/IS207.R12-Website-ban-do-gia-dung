@@ -70,24 +70,24 @@ export const BANNERS = [
 
 export const CUSTOMERS = [
   // email, họ tên, sđt, địa chỉ [người nhận, sđt, dòng địa chỉ, phường/xã, quận/huyện, tỉnh/thành]
-  ['customer@example.test', 'Nguyễn Minh', '0901234567', [
+  ['customer.homecare@gmail.com', 'Nguyễn Minh', '0901234567', [
     ['Nguyễn Minh', '0901234567', '12 Nguyễn Văn Linh', 'Phường Tân Thuận Tây', 'Quận 7', 'TP. Hồ Chí Minh'],
     ['Nguyễn Minh (văn phòng)', '0901234567', '45 Lê Lợi', 'Phường Bến Thành', 'Quận 1', 'TP. Hồ Chí Minh']]],
-  ['lan.tran@example.test', 'Trần Thị Lan', '0902345678', [
+  ['lan.tran.homecare@gmail.com', 'Trần Thị Lan', '0902345678', [
     ['Trần Thị Lan', '0902345678', '88 Trần Hưng Đạo', 'Phường Cầu Ông Lãnh', 'Quận 1', 'TP. Hồ Chí Minh']]],
-  ['hung.le@example.test', 'Lê Quốc Hùng', '0903456789', [
+  ['hung.le.homecare@gmail.com', 'Lê Quốc Hùng', '0903456789', [
     ['Lê Quốc Hùng', '0903456789', '25 Kim Mã', 'Phường Kim Mã', 'Quận Ba Đình', 'Hà Nội'],
     ['Lê Quốc Hùng', '0903456789', '102 Cầu Giấy', 'Phường Quan Hoa', 'Quận Cầu Giấy', 'Hà Nội']]],
-  ['ha.pham@example.test', 'Phạm Thu Hà', '0904567890', [
+  ['ha.pham.homecare@gmail.com', 'Phạm Thu Hà', '0904567890', [
     ['Phạm Thu Hà', '0904567890', '7 Hoàng Diệu', 'Phường Hải Châu 1', 'Quận Hải Châu', 'Đà Nẵng']]],
-  ['tuan.vo@example.test', 'Võ Anh Tuấn', '0905678901', [
+  ['tuan.vo.homecare@gmail.com', 'Võ Anh Tuấn', '0905678901', [
     ['Võ Anh Tuấn', '0905678901', '310 Nguyễn Văn Cừ', 'Phường An Hòa', 'Quận Ninh Kiều', 'Cần Thơ']]],
-  ['mai.dang@example.test', 'Đặng Ngọc Mai', '0906789012', [
+  ['mai.dang.homecare@gmail.com', 'Đặng Ngọc Mai', '0906789012', [
     ['Đặng Ngọc Mai', '0906789012', '56 Đại lộ Bình Dương', 'Phường Phú Hòa', 'TP. Thủ Dầu Một', 'Bình Dương'],
     ['Đặng Ngọc Mai', '0906789012', '19 Yersin', 'Phường Hiệp Thành', 'TP. Thủ Dầu Một', 'Bình Dương']]],
-  ['khoa.bui@example.test', 'Bùi Đăng Khoa', '0907890123', [
+  ['khoa.bui.homecare@gmail.com', 'Bùi Đăng Khoa', '0907890123', [
     ['Bùi Đăng Khoa', '0907890123', '64 Lê Duẩn', 'Phường Điện Biên', 'Quận Ba Đình', 'Hà Nội']]],
-  ['yen.hoang@example.test', 'Hoàng Hải Yến', '0908901234', [
+  ['yen.hoang.homecare@gmail.com', 'Hoàng Hải Yến', '0908901234', [
     ['Hoàng Hải Yến', '0908901234', '150 Nguyễn Thị Minh Khai', 'Phường 6', 'Quận 3', 'TP. Hồ Chí Minh']]],
 ];
 

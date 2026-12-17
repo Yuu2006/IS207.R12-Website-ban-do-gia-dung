@@ -157,11 +157,11 @@ test('notification, audit, user pages and storefront header render valid button 
       createElement(Header))));
   assert.doesNotMatch(guestHeader, /href="\/notifications"/);
 
-  assert.equal(loginPathFor(undefined, '/admin/audit-logs'), '/internal/login');
-  assert.equal(loginPathFor(undefined, '/admin/users'), '/internal/login');
-  assert.equal(loginPathFor(undefined, '/sales/returns'), '/internal/login');
-  assert.equal(loginPathFor(undefined, '/warehouse/returns'), '/internal/login');
-  assert.equal(loginPathFor(['ADMIN'], '/notifications'), '/internal/login');
+  assert.equal(loginPathFor(undefined, '/admin/audit-logs'), '/login');
+  assert.equal(loginPathFor(undefined, '/admin/users'), '/login');
+  assert.equal(loginPathFor(undefined, '/sales/returns'), '/login');
+  assert.equal(loginPathFor(undefined, '/warehouse/returns'), '/login');
+  assert.equal(loginPathFor(['ADMIN'], '/notifications'), '/login');
   assert.equal(loginPathFor(undefined, '/notifications'), '/login');
   assert.equal(loginPathFor(['CUSTOMER'], '/orders'), '/login');
 });

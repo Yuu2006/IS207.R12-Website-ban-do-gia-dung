@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   getWishlist,
   addWishlist,
@@ -12,6 +12,7 @@ import { getProduct, listProducts } from "../../services/catalog-service.js";
 import { loadRentableProductIds } from "../../services/rental-service.js";
 import { buildCategoryFacets } from "../../utils/category-facets.js";
 import { countActiveFilters } from "../../utils/filter-popover-state.js";
+import { redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
 import { formatPrice } from "../../data";
 import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import BrandTile from "../../components/common/BrandTile.jsx";
@@ -38,6 +39,7 @@ const filterChip = (active) =>
 
 export default function ProductListPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   // Danh mục nằm trên URL (?category=<id>) để trang chủ trỏ thẳng tới và nút Back hoạt động.
   const [params, setParams] = useSearchParams();
   const selectedCat = params.get("category") ?? "";
@@ -234,6 +236,7 @@ export default function ProductListPage() {
       setActionError(false);
       setActionMessage(`Đã thêm ${product.name} vào giỏ hàng.`);
     } catch (failure) {
+      if (redirectToLoginOnUnauthorized(failure, navigate, location)) return;
       setActionError(true);
       setActionMessage(failure.message || "Không thể thêm sản phẩm vào giỏ hàng.");
     } finally {

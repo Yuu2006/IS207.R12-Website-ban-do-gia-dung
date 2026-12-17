@@ -7,15 +7,15 @@ import { getNotifications } from '../services/notification-service.js';
 
 // Nguồn duy nhất cho menu và quyền xem tab; ProtectedRoute trong AppRoutes dùng cùng danh sách vai trò.
 export const workspaceMenus = {
-  CUSTOMER: [['/customer', 'Tổng quan'], ['/customer/decision-tools', 'Không gian & thiết bị'], ['/customer/devices', 'Thiết bị của tôi'], ['/account/warranty', 'Bảo hành'], ['/profile', 'Hồ sơ của tôi'], ['/addresses', 'Địa chỉ nhận hàng'], ['/wishlist', 'Sản phẩm yêu thích'], ['/orders', 'Đơn hàng của tôi'], ['/customer/rentals', 'Đơn thuê'], ['/checkout', 'Thanh toán'], ['/notifications', 'Thông báo']],
+  CUSTOMER: [['/customer', 'Tổng quan'], ['/customer/decision-tools', 'Không gian & thiết bị'], ['/customer/devices', 'Thiết bị của tôi'], ['/account/warranty', 'Bảo hành'], ['/profile', 'Hồ sơ của tôi'], ['/addresses', 'Địa chỉ nhận hàng'], ['/wishlist', 'Sản phẩm yêu thích'], ['/orders', 'Đơn hàng của tôi'], ['/account/rentals', 'Đơn thuê'], ['/checkout', 'Thanh toán'], ['/notifications', 'Thông báo']],
   ADMIN: [['/admin', 'Tổng quan'], ['/admin/fit-rules', 'Quy tắc FitCheck'], ['/admin/care-rules', 'Chu kỳ bảo trì'], ['/admin/chatbot-faqs', 'FAQ chatbot'], ['/admin/products', 'Catalog sản phẩm'], ['/admin/rental-configs', 'Cấu hình cho thuê'], ['/warehouse/inventory', 'Tồn kho'], ['/warehouse/history', 'Nhật ký kho'], ['/admin/users', 'Người dùng'], ['/admin/vouchers', 'Voucher'], ['/admin/reviews', 'Đánh giá'], ['/admin/reports', 'Báo cáo'], ['/admin/audit-logs', 'Nhật ký hoạt động'], ['/sales/orders', 'Xử lý đơn hàng'], ['/sales/rentals', 'Đơn thuê'], ['/sales/returns', 'Trả hàng / hoàn tiền'], ['/admin/warranty', 'Bảo hành'], ['/profile', 'Hồ sơ của tôi'], ['/notifications', 'Thông báo']],
   SALES: [['/sales', 'Tổng quan'], ['/sales/orders', 'Xử lý đơn hàng'], ['/sales/rentals', 'Đơn thuê'], ['/sales/returns', 'Trả hàng / hoàn tiền'], ['/sales/warranty', 'Bảo hành'], ['/profile', 'Hồ sơ của tôi'], ['/notifications', 'Thông báo']],
   WAREHOUSE: [['/warehouse', 'Tổng quan'], ['/warehouse/inventory', 'Tồn kho'], ['/warehouse/history', 'Nhật ký kho'], ['/warehouse/rentals', 'Giao & thu hồi thuê'], ['/warehouse/returns', 'Nhận hàng trả'], ['/warehouse/warranty', 'Đổi máy bảo hành'], ['/profile', 'Hồ sơ của tôi'], ['/notifications', 'Thông báo']],
   TECHNICIAN: [['/technician', 'Việc của tôi'], ['/profile', 'Hồ sơ của tôi'], ['/notifications', 'Thông báo']],
 };
 
-const roleIcons = { CUSTOMER: UserRound, ADMIN: LayoutDashboard, SALES: Store, WAREHOUSE: Warehouse, TECHNICIAN: Wrench };
-export const pathIcons = { '/customer/decision-tools': House, '/customer/devices': PackageCheck, '/customer/rentals': CalendarClock, '/admin/care-rules': CalendarClock, '/admin/rental-configs': CalendarClock, '/admin/chatbot-faqs': MessageCircleQuestion, '/admin/fit-rules': Ruler, '/customer': LayoutDashboard, '/admin': LayoutDashboard, '/sales': LayoutDashboard, '/warehouse': LayoutDashboard, '/admin/products': Package, '/warehouse/inventory': Boxes, '/warehouse/history': History, '/warehouse/rentals': PackageCheck, '/warehouse/returns': Undo2, '/admin/users': Users, '/admin/vouchers': Ticket, '/admin/reviews': MessageCircleQuestion, '/admin/reports': ChartColumn, '/admin/audit-logs': FileClock, '/notifications': Bell, '/profile': UserRound, '/addresses': MapPin, '/wishlist': Heart, '/orders': ReceiptText, '/checkout': CreditCard, '/sales/orders': ClipboardList, '/sales/rentals': CalendarClock, '/sales/returns': Undo2, '/account/warranty': ShieldCheck, '/admin/warranty': ShieldCheck, '/sales/warranty': ShieldCheck, '/warehouse/warranty': ShieldCheck, '/technician': Wrench };
+const roleIcons = { CUSTOMER: UserRound, ADMIN: ShieldCheck, SALES: Store, WAREHOUSE: Warehouse, TECHNICIAN: Wrench };
+export const pathIcons = { '/customer/decision-tools': House, '/customer/devices': PackageCheck, '/account/rentals': CalendarClock, '/admin/care-rules': CalendarClock, '/admin/rental-configs': CalendarClock, '/admin/chatbot-faqs': MessageCircleQuestion, '/admin/fit-rules': Ruler, '/customer': LayoutDashboard, '/admin': LayoutDashboard, '/sales': LayoutDashboard, '/warehouse': LayoutDashboard, '/admin/products': Package, '/warehouse/inventory': Boxes, '/warehouse/history': History, '/warehouse/rentals': PackageCheck, '/warehouse/returns': Undo2, '/admin/users': Users, '/admin/vouchers': Ticket, '/admin/reviews': MessageCircleQuestion, '/admin/reports': ChartColumn, '/admin/audit-logs': FileClock, '/notifications': Bell, '/profile': UserRound, '/addresses': MapPin, '/wishlist': Heart, '/orders': ReceiptText, '/checkout': CreditCard, '/sales/orders': ClipboardList, '/sales/rentals': CalendarClock, '/sales/returns': Undo2, '/account/warranty': ShieldCheck, '/admin/warranty': ShieldCheck, '/sales/warranty': ShieldCheck, '/warehouse/warranty': ShieldCheck, '/technician': Wrench };
 const overviewPaths = ['/customer', '/admin', '/sales', '/warehouse', '/technician'];
 
 function getWorkspaceTitle(pathname, role) {
@@ -23,10 +23,6 @@ function getWorkspaceTitle(pathname, role) {
   const match = menu.find(([path]) => path === pathname)
     || [...menu].sort((a, b) => b[0].length - a[0].length).find(([path]) => pathname.startsWith(path + '/'));
   return match?.[1] || 'Không gian làm việc';
-}
-
-function getInitials(name = '') {
-  return name.trim().split(/\\s+/).filter(Boolean).slice(-2).map(part => part[0]).join('').toUpperCase() || 'HC';
 }
 
 // Shell dùng chung cho bốn vai trò; nhân viên không dùng thanh điều hướng cửa hàng, chỉ menu được phép.
@@ -81,11 +77,11 @@ export default function AppShell() {
       {error && <p className="hc-error" role="alert">{error}</p>}</aside>
     <main className="hc-main">{staff && <header className="ad-topbar">
       <div className="ad-topbar-heading">
-  <span className="ad-topbar-kicker">HOMECARE ADMIN</span>
-</div>
+        <span className="ad-topbar-kicker">HomeCare · {roleLabels[user.role]} / {getWorkspaceTitle(pathname, user.role)}</span>
+      </div>
       <div className="ad-topbar-actions">
         <NavLink to="/notifications" className="ad-topbar-icon" aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}><Bell size={19} />{unreadCount > 0 && <span className="ad-topbar-dot" />}</NavLink>
-        <div className="ad-user-chip"><span className="ad-user-avatar">{getInitials(user.fullName || user.name || '')}</span><span className="ad-user-meta"><strong>{user.fullName || user.name || roleLabels[user.role]}</strong><small>{roleLabels[user.role]}</small></span></div>
+        <div className="ad-user-chip"><span className="ad-user-avatar" aria-hidden="true">{RoleIcon && <RoleIcon size={17} strokeWidth={2.1} />}</span><span className="ad-user-meta"><strong>{user.fullName || user.name || roleLabels[user.role]}</strong></span></div>
       </div>
     </header>}<Outlet /></main>
   </div></div>;

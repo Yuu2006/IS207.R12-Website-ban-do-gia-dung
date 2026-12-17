@@ -23,10 +23,16 @@ export const RENTAL_PAYMENT_STATUS_META = {
 };
 
 export const INSPECTION_CONDITION_LABELS = {
-  OK: 'Bình thường (OK)',
-  MINOR_DAMAGE: 'Hư hỏng nhẹ (MINOR_DAMAGE)',
-  MAJOR_DAMAGE: 'Hư hỏng nặng / loại bỏ (MAJOR_DAMAGE)',
+  OK: 'Bình thường',
+  MINOR_DAMAGE: 'Hư hỏng nhẹ',
+  MAJOR_DAMAGE: 'Hư hỏng nặng / loại bỏ',
 };
+
+// YYYY-MM-DD (API) -> dd/mm/yyyy, the format used everywhere else on the site. Non-ISO input is returned untouched.
+export function formatDate(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value ?? ''));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : (value ?? '—');
+}
 
 export function formatVnd(amount) {
   return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(amount || 0));

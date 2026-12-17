@@ -70,7 +70,7 @@ FROM (
             AND m.reference_code = CONCAT('SEED-016-RENTAL-POOL-', v.sku)
       )
 ) picked
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE picked.already_seeded + picked.rn <= 3;
 
 -- Bước 2: Trừ đúng 2 đơn vị khỏi tồn kho bán cho các SKU vừa được ghi phiếu ở Bước 1 (chưa có rental_configs).
@@ -109,6 +109,6 @@ FROM (
     JOIN inventory_movements m
       ON m.variant_id = v.id
      AND m.reference_code = CONCAT('SEED-016-RENTAL-POOL-', v.sku)
-    JOIN users u ON u.email = 'admin@example.test'
+    JOIN users u ON u.email = 'admin.homecare@gmail.com'
     WHERE NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id)
 ) calc;

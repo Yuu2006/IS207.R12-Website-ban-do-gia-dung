@@ -21,7 +21,7 @@ test('Tồn kho chỉ ADMIN/WAREHOUSE; điều chỉnh bắt buộc lý do, ghi 
   assert.equal((await anonymous.request('/api/inventory/movements')).status, 401);
   const customer = new Client();
   await customer.init();
-  await customer.request('/auth/login', 'POST', { identifier: 'customer@example.test', password });
+  await customer.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password });
   assert.equal((await customer.request('/api/inventory')).status, 403);
   const sales = new Client();
   await sales.staff('SALES');
@@ -90,6 +90,14 @@ test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn ch�
   const attribute = await admin.request(`/api/categories/${category.id}/attributes`, 'POST', { name: 'Mức ồn', attribute_key: `noise_db_${unique}`, data_type: 'number', unit: 'dB', is_required: false });
   assert.equal(attribute.status, 201);
   assert.equal((await admin.request(`/api/products/${productId}/attributes`, 'PUT', { attributes: [{ attribute_id: Number(attribute.json.data.id), value: 38 }] })).status, 200);
+
+  // is_active nhận boolean JSON và 0/1; giá trị khác là 422 (trước đây boolean false gây 500 SQLSTATE 1366).
+  for (const [value, expected] of [[false, 0], [true, 1], [0, 0], [1, 1]]) {
+    const toggled = await admin.request(`/api/products/${productId}`, 'PUT', { is_active: value });
+    assert.equal(toggled.status, 200, `is_active=${value}`);
+    assert.equal(Number(toggled.json.data.is_active), expected);
+  }
+  for (const value of ['', 'abc', 2, null, [], '1']) assert.equal((await admin.request(`/api/products/${productId}`, 'PUT', { is_active: value })).status, 422, `is_active=${JSON.stringify(value)}`);
 
   const upload = async (type, blob, name) => { const form = new FormData(); form.append('type', type); form.append('image', blob, name); return admin.request('/api/uploads/images', 'POST', form); };
   const first = await upload('products', new Blob([png], { type: 'image/png' }), 'x.php.png');
@@ -206,7 +214,7 @@ test('Catalog công khai ẩn sản phẩm ngừng bán; ADMIN vẫn thấy và 
   const admin = new Client(); await admin.staff('ADMIN');
   const anonymous = new Client(); await anonymous.init();
   const customer = new Client(); await customer.init();
-  await customer.request('/auth/login', 'POST', { identifier: 'customer@example.test', password });
+  await customer.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password });
   const { productId, sku } = await createProduct(admin, 'V');
   for (const viewer of [anonymous, customer]) {
     assert.equal((await viewer.request(`/api/products?keyword=${sku}`)).json.data.length, 1);

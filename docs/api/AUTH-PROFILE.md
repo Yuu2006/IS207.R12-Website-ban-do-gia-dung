@@ -1,6 +1,6 @@
 # Auth, hồ sơ và địa chỉ — CUS-01..05
 
-Phiên bản contract: 3, ngày 16/10/2026 (thay bản mock 06/10; v3 thêm đổi email, ảnh đại diện, giới hạn theo IP). Lưu trữ MySQL qua PDO, phiên PHP phía máy chủ. Đăng ký chỉ tạo CUSTOMER; không tự đăng ký role nội bộ. OTP SMS không thuộc MVP.
+Phiên bản contract: 3, ngày 16/10/2026 (thay bản mock 06/10; v3 thêm đổi email, ảnh đại diện, giới hạn theo IP). Lưu trữ MySQL qua PDO, phiên PHP phía máy chủ. Đăng ký chỉ tạo CUSTOMER; không tự đăng ký role nội bộ. Email (đăng ký, đổi email, ADMIN tạo/sửa người dùng) chỉ nhận `@gmail.com` hoặc `@gm.uit.edu.vn`; email khác → 422. OTP SMS không thuộc MVP.
 
 Source: `server/index.php` → `routes/{auth,user}-routes.php` → `controllers/{auth,user}-controller.php` → `services/{auth,user}-service.php` → `models/user-model.php`. Guard: `middleware/role-middleware.php` (`requireRole`, `requireSessionRole`, `requireAdmin`), validation: `middleware/validation-middleware.php` (khối global).
 
@@ -10,7 +10,7 @@ Cập nhật 26/10/2026: GET `/auth/me` khi phiên máy chủ không có princip
 
 Thành công: `{ "success": true, "message": "Thành công.", "data": ... }`. Lỗi: `{ "success": false, "message": "...", "errors": { "field": "..." } }` với HTTP status đúng. Không trả SQL, exception, password hoặc hash.
 
-User công khai: `{ "id": "12", "fullName": "Nguyễn Minh", "email": "customer@example.test", "phone": "0901234567", "birthDate": "2000-02-29", "avatarUrl": "http://localhost:8080/uploads/avatars/<32 hex>.png", "role": "CUSTOMER" }`. ID là chuỗi; `phone`/`birthDate`/`avatarUrl` rỗng là `""`.
+User công khai: `{ "id": "12", "fullName": "Nguyễn Minh", "email": "customer.homecare@gmail.com", "phone": "0901234567", "birthDate": "2000-02-29", "avatarUrl": "http://localhost:8080/uploads/avatars/<32 hex>.png", "role": "CUSTOMER" }`. ID là chuỗi; `phone`/`birthDate`/`avatarUrl` rỗng là `""`.
 
 Session response: `{ "user": User | null, "expiresAt": 1791300000000 | null, "csrfToken": "..." }` (`expiresAt` epoch ms).
 
@@ -40,10 +40,10 @@ Không có principal/hết hạn: 401; sai role hoặc role lạ: 403. ADMIN kh�
 | --- | --- | --- |
 | GET `/auth/me` | — | Session (user=null nếu chưa đăng nhập) |
 | POST `/auth/register` | `{ fullName, email, phone?, password }` | HTTP 201, Session CUSTOMER |
-| POST `/auth/login` | `{ identifier, password }` (email hoặc số điện thoại) | Session CUSTOMER |
-| POST `/auth/staff/login` | `{ identifier, password }` | Session ADMIN/SALES/WAREHOUSE |
+| POST `/auth/login` | `{ identifier, password }` (email hoặc số điện thoại) | Session cho mọi vai trò (cổng đăng nhập chung từ 16/12/2026); giao diện đưa về trang theo vai trò. Tài khoản bị khóa đúng mật khẩu → 403 |
+| POST `/auth/staff/login` | `{ identifier, password }` | Session ADMIN/SALES/WAREHOUSE/TECHNICIAN; CUSTOMER nhận 401 (giữ cho tương thích) |
 | POST `/auth/password/change` | `{ currentPassword, newPassword }` | Session mới; phiên khác bị hủy |
-| POST `/auth/password-reset/request` | `{ contact }` | `{ challengeId, previewCode, retryAfterSeconds: 30, expiresInSeconds: 300, demo: true }` |
+| POST `/auth/password-reset/request` | `{ contact }` | `{ challengeId, email, previewCode, retryAfterSeconds: 30, expiresInSeconds: 300, demo: true }`; `email` luôn **đã che** (ví dụ `c***@gmail.com`) để không lộ địa chỉ cho người chưa đăng nhập |
 | POST `/auth/password-reset/verify` | `{ challengeId, code }` | `{ resetToken }` |
 | POST `/auth/password-reset/confirm` | `{ resetToken, newPassword }` | `{ passwordChanged: true }`; không tự đăng nhập |
 | POST `/auth/email-change/request` | `{ newEmail, currentPassword }` (đã đăng nhập) | `{ challengeId, email, previewCode, expiresInSeconds: 300, demo: true }` |
@@ -64,7 +64,7 @@ Quy tắc:
 GET `/users/me` → User. PATCH `/users/me` nhận `fullName`, `phone`, `birthDate` (`YYYY-MM-DD`, không ở tương lai, từ 1900), `avatarUrl` → User. Trường lạ (`id`, `role`, `userId`, `status`, `email`…) → 422.
 
 - **Ảnh đại diện**: tải lên bằng `POST /api/uploads/images` với `type=avatars` (mọi tài khoản đăng nhập được dùng loại này; các loại khác chỉ ADMIN), rồi PATCH `avatarUrl`. Chỉ nhận URL http(s) có đường dẫn `/uploads/avatars/<32 hex>.(jpg|png|webp)`; `""` để xóa ảnh.
-- **Đổi email đăng nhập** (CUS-04): không qua PATCH. Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409.
+- **Đổi email đăng nhập** (CUS-04): không qua PATCH. Giao diện: nút "Đổi email" ở `/account/profile` (chỉ khách). Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409. Khi đổi xong, hệ thống gửi **cảnh báo tới email cũ** (khi đã cấu hình `MAIL_*`; chưa cấu hình hoặc gửi lỗi thì việc đổi vẫn thành công) và ghi audit `EMAIL_CHANGE_REQUESTED`, `EMAIL_CHANGED`, `EMAIL_CHANGE_FAILED` (quá 5 lần nhập sai) với email đã che, không lưu mã.
 
 ## Lịch sử đăng nhập
 
@@ -94,7 +94,7 @@ Chỉ `ADMIN` được gọi. Bốn role cố định là `CUSTOMER`, `ADMIN`, `
 | PATCH `/admin/users/{id}` | ADMIN | Một hoặc nhiều trường `{ fullName?, email?, phone?, role? }` | UserAdmin sau cập nhật |
 | PATCH `/admin/users/{id}/status` | ADMIN | `{ status: "ACTIVE" | "DISABLED", reason }` (lý do 3–255 ký tự) | UserAdmin sau thay đổi |
 
-UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân viên mới", "email": "staff@example.test", "phone": "0901234567", "role": "SALES", "password": "TempPass123" }`. Ví dụ danh sách trả một user với `id` dạng chuỗi, `fullName`, `email`, `phone`, `role`, `status`, `createdAt`, `lastLoginAt`, `lockedUntil`, `adminLockedAt`, `lockReason`.
+UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân viên mới", "email": "staff@gmail.com", "phone": "0901234567", "role": "SALES", "password": "TempPass123" }`. Ví dụ danh sách trả một user với `id` dạng chuỗi, `fullName`, `email`, `phone`, `role`, `status`, `createdAt`, `lastLoginAt`, `lockedUntil`, `adminLockedAt`, `lockReason`.
 
 - Email chuẩn hóa chữ thường, số điện thoại chuẩn hóa theo quy tắc CUS-01; email/điện thoại trùng → 409. Mật khẩu giữ nguyên whitespace và theo quy tắc 8–200 ký tự có chữ và số; server chỉ lưu `password_hash`.
 - `status=DISABLED` là khóa do quản trị viên; khác với `locked_until` (khóa tạm do đăng nhập sai). Khóa/mở khóa đều cần lý do, đổi status và ghi audit trong cùng transaction. Đăng xuất có hiệu lực ở request kế tiếp vì session kiểm tra lại role/status.
@@ -108,7 +108,7 @@ UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân 
 
 ## Chạy và kiểm thử
 
-- Dựng DB theo `server/db/README.md` (baseline → 008/009 → 010 → seed). Tài khoản demo: `customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`.
+- Dựng DB theo `server/db/README.md` (baseline → 008/009 → 010 → seed). Tài khoản demo: `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`.
 - PHP không tự đọc `.env` khi chạy CLI. PowerShell: `$env:CLIENT_URL='http://localhost:5173'; $env:DB_HOST='127.0.0.1'; php -S localhost:8080 -t server server/index.php`.
 - `php server/tests/auth-profile-test.php`: guard 4 role + validation (không cần DB).
 - `php server/tests/admin-user-management-test.php`: phân quyền ADMIN, filter/pagination validation, chuẩn hóa, băm mật khẩu, trùng thông tin, chặn tự khóa/hạ quyền ADMIN cuối, audit/status (không cần DB).

@@ -22,7 +22,7 @@ React: `client/src/components/reviews/ProductReviews.jsx`, `client/src/pages/adm
 | `GET /api/admin/reviews` | ADMIN | Optional `visibility=visible\|hidden`, `rating`, `page`, `pageSize` | Moderation list; no personal account data. |
 | `PATCH /api/admin/reviews/{id}/visibility` | ADMIN | `{ isVisible: boolean, reason: string }` | Hides/restores only; writes an audit record. |
 
-`401` means no session, `403` means wrong role/ownership, `409` means duplicate review or a follow-up window/milestone conflict, `422` means invalid fields, and `404` means review not found. Write requests use the standard session cookie and CSRF token.
+`401` means no session, `403` means wrong role/ownership, `409` means duplicate review or a follow-up window/milestone conflict, `422` means invalid fields (the body carries `errors.<field>` with a Vietnamese message that names the field by its user-facing label, never the API field name), and `404` means review not found. Write requests use the standard session cookie and CSRF token.
 
 ## Validation notes
 
