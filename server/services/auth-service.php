@@ -143,9 +143,9 @@ class AuthService
         }
         $this->state['reset'] = ['id' => bin2hex(random_bytes(16)), 'userId' => (int) $user['id'], 'code' => $code, 'expiresAt' => time() + 300, 'attempts' => 0, 'token' => null, 'sentAt' => time()];
         if ($mailerReady) {
-            return ['challengeId' => $this->state['reset']['id'], 'email' => (string) $user['email'], 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => true];
+            return ['challengeId' => $this->state['reset']['id'], 'email' => maskEmail((string) $user['email']), 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => true];
         }
-        return ['challengeId' => $this->state['reset']['id'], 'email' => (string) $user['email'], 'previewCode' => $code, 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => false, 'demo' => true];
+        return ['challengeId' => $this->state['reset']['id'], 'email' => maskEmail((string) $user['email']), 'previewCode' => $code, 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => false, 'demo' => true];
     }
 
     public function verifyPasswordReset(array $input): array

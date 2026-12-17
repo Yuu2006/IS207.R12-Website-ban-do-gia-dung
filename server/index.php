@@ -44,7 +44,7 @@ try {
         header('Access-Control-Expose-Headers: Allow');
         header('Vary: Origin');
     }
-    header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, Idempotency-Key, X-Tab-Id');
+    header('Access-Control-Allow-Headers: Content-Type, X-CSRF-Token, Idempotency-Key');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
     $method = $_SERVER['REQUEST_METHOD'];
     if ($method === 'OPTIONS') { http_response_code(204); exit; }

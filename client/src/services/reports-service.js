@@ -1,13 +1,11 @@
 import { API_BASE_URL, ApiError, createApiClient } from './api-client.js';
-import { getTabSessionId } from './tab-session.js';
 
 // Download an authenticated CSV response without weakening the normal JSON API contract.
 export async function downloadRevenueCsv(from, to, { fetchImpl = (...args) => fetch(...args) } = {}) {
   const query = new URLSearchParams({ from, to });
-  const tabId = getTabSessionId();
   let response;
   try {
-    response = await fetchImpl(`${API_BASE_URL}/admin/reports/revenue.csv?${query}`, { credentials: 'include', cache: 'no-store', headers: { Accept: 'text/csv', ...(tabId ? { 'X-Tab-Id': tabId } : {}) } });
+    response = await fetchImpl(`${API_BASE_URL}/admin/reports/revenue.csv?${query}`, { credentials: 'include', cache: 'no-store', headers: { Accept: 'text/csv' } });
   } catch {
     throw new ApiError('Không thể kết nối máy chủ để tải báo cáo.', 0, 'NETWORK_ERROR');
   }

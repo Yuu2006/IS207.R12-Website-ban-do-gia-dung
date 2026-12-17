@@ -119,4 +119,8 @@ $otpHtml = buildOtpEmailHtml('Lê <script>Vĩ', '654321', 'password_reset', 5);
 check(str_contains($otpHtml, '654321') && str_contains($otpHtml, 'HomeCare') && str_contains($otpHtml, '#022448'), 'OTP email HTML missing code or HomeCare branding');
 check(!str_contains($otpHtml, '<script>') && str_contains($otpHtml, '&lt;script&gt;'), 'OTP email HTML must escape recipient name');
 
+// Email trả cho người chưa đăng nhập (quên mật khẩu) phải được che.
+check(maskEmail('customer@example.test') === 'c***@example.test', 'maskEmail must keep only first char of local part');
+check(!str_contains(maskEmail('customer@example.test'), 'ustomer') && maskEmail('x') === '***', 'maskEmail must not leak the local part');
+
 echo "PASS: $checks auth guard/validation checks\n";

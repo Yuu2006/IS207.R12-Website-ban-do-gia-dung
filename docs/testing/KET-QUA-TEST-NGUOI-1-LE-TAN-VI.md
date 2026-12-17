@@ -9,7 +9,7 @@
   - Frontend: Vite Dev Server (`http://localhost:5173`)
   - Backend API: PHP 8.3 + Apache Docker (`http://localhost:8080`)
   - Database: MySQL Docker (`homecare_local`, đã migrate đủ 28 migration và seed dữ liệu)
-  - Tài khoản `ACTIVE` dùng khi test: 5 vai trò (`CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`, `TECHNICIAN`), tách phiên song song theo tab qua header `X-Tab-Id`.
+  - Tài khoản `ACTIVE` dùng khi test: 5 vai trò (`CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`, `TECHNICIAN`).
   - Lượt 16/12 (các ca ghi "16/12"): Docker không chạy, nên dùng API PHP 8.3 native và MySQL 26.7 tạm riêng, dựng mới bằng `server/db/setup.php` (đủ migration + seed), không cấu hình SMTP, tài khoản demo `@example.test` ở trạng thái `ACTIVE`. Không đụng DB `homecare_local`. Chưa chạy lại trên MySQL 8.4.
 
 ---
@@ -37,9 +37,7 @@
   - Áp dụng đồng nhất cho cả `ProtectedRoute` và `CustomerRoute` (khi nhân viên mở `/cart` hoặc `/checkout` sẽ hiện màn chặn rõ ràng thay vì đẩy ra `/login`).
   - Đưa nhóm route `/sales/orders`, `/sales/rentals`, `/sales/returns` vào trong `AppShell` để không bị mất sidebar/header khi vai trò khác truy cập nhầm.
 
-### 1.3 Phiên đa tab, Validation chi tiết & Email SMTP
-- **Tách phiên đa tab ([client/src/services/tab-session.js](../../client/src/services/tab-session.js), [server/middleware/auth-middleware.php](../../server/middleware/auth-middleware.php), [client/src/services/http-client.js](../../client/src/services/http-client.js), [client/src/services/api-client.js](../../client/src/services/api-client.js)):**
-  - Mỗi tab trình duyệt tự sinh `X-Tab-Id` riêng, gắn cookie `HOMECARE_SESSION_<tabId>` (`HttpOnly`, `SameSite=Lax`) và `XSRF-TOKEN_<tabId>` giúp mở song song 5 vai trò trên 5 tab mà không xung đột phiên.
+### 1.3 Validation chi tiết & Email SMTP
 - **Validation chi tiết ([client/src/utils/account-validation.js](../../client/src/utils/account-validation.js), [server/middleware/validation-middleware.php](../../server/middleware/validation-middleware.php)):**
   - Đồng bộ kiểm tra email (chỉ nhận `@gmail.com` và `@gm.uit.edu.vn`) và SĐT di động Việt Nam (đầu số `03/05/07/08/09`, đúng 10 chữ số) ở cả FE và BE.
 - **Gửi mail OTP ([server/utils/mailer.php](../../server/utils/mailer.php), [docker-compose.yml](../../docker-compose.yml)):**
@@ -53,14 +51,14 @@
 
 | ID | Nội dung kiểm thử | Hình thức test | Kết quả | Ghi chú |
 | --- | --- | --- | --- | --- |
-| A01 | Đăng ký tài khoản mới + kiểm tra cookie `HttpOnly` | UI + Live HTTP | **Đạt** | Tạo mới thành công với email `@gmail.com` / SĐT chưa tồn tại; cookie `HOMECARE_SESSION_<tabId>` có cờ `HttpOnly`. |
+| A01 | Đăng ký tài khoản mới + kiểm tra cookie `HttpOnly` | UI + Live HTTP | **Đạt** | Tạo mới thành công với email `@gmail.com` / SĐT chưa tồn tại; cookie `HOMECARE_SESSION` có cờ `HttpOnly`. |
 | A02 | Đăng ký trùng email hoặc SĐT | UI (`/register`) | **Đạt** | Báo `"Email hoặc số điện thoại đã được đăng ký."` (`409`). |
 | A03 | Đăng ký sai định dạng (`email=abc`, `phone=12345`, `password=abcdefgh`) | UI (`/register`) + Unit test | **Đạt** | Báo lỗi đỏ chi tiết từng ô và giữ nguyên giá trị đã nhập. |
 | A04 | Đăng nhập đúng tài khoản, vào `/account`, F5 giữ phiên | UI (`/login`) | **Đạt** | Vào `/account`, header hiện đúng tên, F5 không mất phiên. |
 | A05 | Đăng nhập sai mật khẩu / email không tồn tại | UI + Backend test | **Đạt** | Trả `401` cùng thông báo `"Tài khoản hoặc mật khẩu chưa đúng."`. |
 | A06 | Đăng nhập sai liên tiếp & rate limit | UI + Backend test | **Đạt** | Sai 5 lần → lần 6 khóa 15 phút (`429`); gửi >10 lần/60s trên 1 tab kích hoạt rate limit `"Quá nhiều yêu cầu. Hãy thử lại sau một phút."` (`429`). |
 | A07 | Gộp cổng đăng nhập + chặn chéo cổng nội bộ | UI + Backend test | **Đạt (cập nhật theo luồng mới)** | Trên UI, `/login` cho cả 5 vai trò tự điều hướng đúng portal và `/internal/login` tự redirect về `/login`. Trên API, `POST /auth/staff/login` vẫn chặn `CUSTOMER` với `401`. |
-| A08 | Đăng nhập 5 vai trò (`CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`, `TECHNICIAN`) | UI (5 tab song song) | **Đạt** | Tự vào đúng `/account`, `/admin`, `/sales`, `/warehouse`, `/technician`; menu và quyền đúng vai trò. |
+| A08 | Đăng nhập 5 vai trò (`CUSTOMER`, `ADMIN`, `SALES`, `WAREHOUSE`, `TECHNICIAN`) | UI (5 vai trò, mỗi lần một phiên) | **Đạt** | Tự vào đúng `/account`, `/admin`, `/sales`, `/warehouse`, `/technician`; menu và quyền đúng vai trò. |
 | A09 | Đăng xuất rồi mở lại URL cần quyền | UI | **Đạt** | Bị chuyển về `/login`, không hiển thị dữ liệu cũ. |
 | A10 | Quên mật khẩu → nhận OTP → đặt mật khẩu mới | UI (`/forgot-password`, 16/12) | **Đạt** | Mã hiện trên trang (API chạy không SMTP) → đặt mật khẩu mới thành công; mật khẩu cũ bị từ chối, mật khẩu mới vào `/account`. Chưa kiểm thư Gmail thật đến hộp thư. |
 | A11 | Cooldown 30s xin lại mã & nhập sai OTP 6 lần | UI (`/forgot-password`, 16/12) | **Đạt** | Nút `"Gửi lại sau 29s"` bị khóa; xin lại trong 30 giây báo `"Hãy chờ 30 giây trước khi yêu cầu mã mới."`; sai lần 1–5 báo `"Mã xác nhận chưa đúng."`, lần 6 báo `"Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới."`, sau đó mã đúng cũ cũng hết hiệu lực. |

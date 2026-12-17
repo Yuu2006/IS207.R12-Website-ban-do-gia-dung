@@ -348,6 +348,14 @@ function normalizeContact(string $value): string
     return preg_replace('/^\+84/', '0', preg_replace('/[\s.\-]/', '', $value));
 }
 
+// Che email trả cho người chưa đăng nhập: chỉ giữ ký tự đầu của phần local (c***@example.test).
+function maskEmail(string $email): string
+{
+    $at = strrpos($email, '@');
+    if ($at === false || $at === 0) return '***';
+    return substr($email, 0, 1) . '***' . substr($email, $at);
+}
+
 // Đếm ký tự UTF-8 theo schema VARCHAR, không cần extension bổ sung.
 function textValue(mixed $value, string $field, int $max, bool $required, array &$errors): string
 {

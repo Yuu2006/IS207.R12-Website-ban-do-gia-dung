@@ -45,7 +45,7 @@ test('Khách không đọc được đơn của khách khác; đổi role/ID tro
 
   const stranger = new Client();
   await stranger.init();
-  const email = `rbac${Date.now()}@example.test`;
+  const email = `rbac${Date.now()}@gmail.com`;
   assert.equal((await stranger.request('/auth/register', 'POST', { fullName: 'Khách lạ', email, phone: `09${String(Date.now()).slice(-8)}`, password })).status, 201);
   assert.ok([403, 404].includes((await stranger.request(`/orders/${orderId}`)).status), 'GET đơn của người khác');
   assert.ok([403, 404].includes((await stranger.request(`/orders/${orderId}/cancel`, 'POST', { expectedVersion: 1, reason: 'test' }, { 'Idempotency-Key': `rbac-${Date.now()}-cancel-key` })).status), 'hủy đơn của người khác');
