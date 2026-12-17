@@ -122,6 +122,45 @@ function buildOtpEmailText(string $recipientName, string $code, string $purpose 
         . "Trân trọng,\nHomeCare";
 }
 
+// Cảnh báo gửi tới email CŨ sau khi đổi email đăng nhập, để chủ tài khoản biết nếu bị đổi trộm. Không chứa mã xác nhận; email mới luôn đã che.
+function buildEmailChangedNoticeHtml(string $recipientName, string $maskedNewEmail): string
+{
+    $safeName = htmlspecialchars(trim($recipientName) !== '' ? $recipientName : 'bạn', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $safeNew = htmlspecialchars($maskedNewEmail, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $year = date('Y');
+    return <<<HTML
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Email đăng nhập đã thay đổi - HomeCare</title></head>
+<body style="margin:0;padding:0;background-color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#111827;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"><tr><td align="center" style="padding:36px 20px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:480px;text-align:left;">
+      <tr><td style="padding-bottom:20px;border-bottom:1px solid #e5e7eb;"><span style="font-size:17px;font-weight:700;color:#022448;">HomeCare</span></td></tr>
+      <tr><td style="padding:28px 0 8px;"><h1 style="margin:0;font-size:20px;font-weight:600;color:#111827;">Email đăng nhập đã thay đổi</h1></td></tr>
+      <tr><td style="padding:8px 0 24px;font-size:14.5px;line-height:1.65;color:#4b5563;">Chào {$safeName},<br><br>Email đăng nhập tài khoản HomeCare của bạn vừa được đổi sang <strong>{$safeNew}</strong>. Email này không còn dùng để đăng nhập được nữa.</td></tr>
+      <tr><td style="padding:0 0 28px;font-size:13px;color:#6b7280;line-height:1.6;"><strong>Nếu chính bạn đã thực hiện</strong>, không cần làm gì thêm. <strong>Nếu không phải bạn</strong>, hãy liên hệ cửa hàng ngay để được hỗ trợ khôi phục tài khoản và không chia sẻ mật khẩu cho bất kỳ ai.</td></tr>
+      <tr><td style="padding-top:18px;border-top:1px solid #e5e7eb;font-size:12px;color:#9ca3af;line-height:1.5;">© {$year} HomeCare · Đây là email tự động, vui lòng không trả lời.</td></tr>
+    </table>
+  </td></tr></table>
+</body>
+</html>
+HTML;
+}
+
+function buildEmailChangedNoticeText(string $recipientName, string $maskedNewEmail): string
+{
+    $name = trim($recipientName) !== '' ? $recipientName : 'Quý khách';
+    return "Xin chào {$name},\n\n"
+        . "Email đăng nhập tài khoản HomeCare của bạn vừa được đổi sang {$maskedNewEmail}. Email này không còn dùng để đăng nhập được nữa.\n\n"
+        . "Nếu chính bạn đã thực hiện, không cần làm gì thêm. Nếu không phải bạn, hãy liên hệ cửa hàng ngay để được hỗ trợ khôi phục tài khoản.\n\n"
+        . "Trân trọng,\nHomeCare";
+}
+
+function sendEmailChangedNotice(string $toOldEmail, string $recipientName, string $maskedNewEmail): void
+{
+    sendSmtpHtmlEmail($toOldEmail, '[HomeCare] Email đăng nhập của bạn đã được thay đổi', buildEmailChangedNoticeHtml($recipientName, $maskedNewEmail), buildEmailChangedNoticeText($recipientName, $maskedNewEmail));
+}
+
 function smtpReadResponse($socket): string
 {
     $response = '';

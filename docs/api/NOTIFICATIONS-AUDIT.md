@@ -90,7 +90,7 @@ Ví dụ response:
 ```
 
 Các sự kiện đã nối gồm:
-- Xác thực (`auth`): `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGIN_BLOCKED`, `LOGOUT`.
+- Xác thực (`auth`): `LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGIN_BLOCKED`, `LOGOUT`; đổi email đăng nhập: `EMAIL_CHANGE_REQUESTED` (email mới đã che), `EMAIL_CHANGED` (`oldEmail`, `newEmail` đã che, `oldEmailNotified`), `EMAIL_CHANGE_FAILED` (quá 5 lần nhập sai mã). Không bao giờ lưu mã xác nhận hay mật khẩu.
 - Quản trị tài khoản (`user`): `USER_CREATE`, `USER_UPDATE`, `USER_DISABLE`, `USER_ENABLE`.
 - Catalog (`category`, `brand`, `product`, `product_variant`, `product_image`, `product_attribute`, `banner`): tạo/sửa/xóa mềm danh mục, thương hiệu, sản phẩm, cập nhật thông số sản phẩm (`CATALOG_PRODUCT_ATTRIBUTES_UPDATED`), biến thể SKU, ảnh, tạo thuộc tính danh mục, banner.
 - FitCheck & bảo trì (`fit_rule`, `decision_event`, `care_rule`): tạo/sửa/vô hiệu hóa quy tắc FitCheck, hoàn tất đánh giá FitCheck (cùng transaction `decision_events`), tạo/cập nhật quy tắc bảo trì (`CARE_RULE_CREATED`, `CARE_RULE_UPDATED`).

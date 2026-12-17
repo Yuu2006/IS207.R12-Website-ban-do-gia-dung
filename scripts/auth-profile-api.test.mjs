@@ -169,6 +169,15 @@ test('Đổi email cần mật khẩu + mã một lần; ảnh đại diện ch�
   const relogin = new Client();
   await relogin.init();
   assert.equal((await relogin.request('/auth/login', 'POST', { identifier: newEmail, password })).status, 200);
+  // Đổi email phải để lại audit cho ADMIN, chỉ chứa email đã che (không lộ địa chỉ đầy đủ hay mã).
+  const auditor = new Client();
+  await auditor.init();
+  assert.equal((await auditor.request('/auth/login', 'POST', { identifier: 'admin.homecare@gmail.com', password })).status, 200);
+  const emailAudit = (await auditor.request('/admin/audit-logs?action=EMAIL_CHANGED&pageSize=50')).json.data.items;
+  const mine = emailAudit.find(item => item.actorId === String(confirmed.json.data.user.id));
+  assert.ok(mine, 'đổi email phải ghi EMAIL_CHANGED');
+  assert.deepEqual(mine.details, { oldEmail: 'm***@gmail.com', newEmail: 'm***@gmail.com', oldEmailNotified: false });
+  assert.ok(!JSON.stringify(mine).includes(unique), 'audit không được chứa email đầy đủ');
 
   const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='), c => c.charCodeAt(0));
   const form = type => { const data = new FormData(); data.append('type', type); data.append('image', new Blob([png], { type: 'image/png' }), 'avatar.png'); return data; };
