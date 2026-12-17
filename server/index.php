@@ -50,6 +50,10 @@ try {
     if ($method === 'OPTIONS') { http_response_code(204); exit; }
     $path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/', '/') ?: '/';
 
+    // Vượt post_max_size thì PHP bỏ cả $_POST/$_FILES; báo rõ thay vì để request đi tiếp với body rỗng.
+    $postMax = ini_parse_quantity((string) ini_get('post_max_size'));
+    if ($postMax > 0 && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $postMax) throw new ApiException('Ảnh tối đa 5 MB.', 413);
+
     startAppSession();
     $readOnly = in_array($method, ['GET', 'HEAD'], true);
     $isAdminUsers = $path === '/admin/users' || str_starts_with($path, '/admin/users/');

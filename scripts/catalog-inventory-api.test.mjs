@@ -91,6 +91,14 @@ test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn ch�
   assert.equal(attribute.status, 201);
   assert.equal((await admin.request(`/api/products/${productId}/attributes`, 'PUT', { attributes: [{ attribute_id: Number(attribute.json.data.id), value: 38 }] })).status, 200);
 
+  // is_active nhận boolean JSON và 0/1; giá trị khác là 422 (trước đây boolean false gây 500 SQLSTATE 1366).
+  for (const [value, expected] of [[false, 0], [true, 1], [0, 0], [1, 1]]) {
+    const toggled = await admin.request(`/api/products/${productId}`, 'PUT', { is_active: value });
+    assert.equal(toggled.status, 200, `is_active=${value}`);
+    assert.equal(Number(toggled.json.data.is_active), expected);
+  }
+  for (const value of ['', 'abc', 2, null, [], '1']) assert.equal((await admin.request(`/api/products/${productId}`, 'PUT', { is_active: value })).status, 422, `is_active=${JSON.stringify(value)}`);
+
   const upload = async (type, blob, name) => { const form = new FormData(); form.append('type', type); form.append('image', blob, name); return admin.request('/api/uploads/images', 'POST', form); };
   const first = await upload('products', new Blob([png], { type: 'image/png' }), 'x.php.png');
   assert.equal(first.status, 201);

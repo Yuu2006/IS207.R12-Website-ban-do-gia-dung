@@ -16,6 +16,16 @@ function uploadImage(): void
 
     $file = $_FILES['image'];
 
+    // php.ini cho phép tới 6 MB (upload.ini) nên file 5-6 MB tới được đây với lỗi INI_SIZE; cùng thông báo với giới hạn 5 MB bên dưới.
+    if (in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        http_response_code(413);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Ảnh tối đa 5 MB.'
+        ], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+
     if ($file['error'] !== UPLOAD_ERR_OK) {
         http_response_code(400);
         echo json_encode([
@@ -26,11 +36,20 @@ function uploadImage(): void
     }
 
     // Giới hạn dung lượng 5 MB
-    if ($file['size'] <= 0 || $file['size'] > 5 * 1024 * 1024) {
+    if ($file['size'] <= 0) {
+        http_response_code(400);
+        echo json_encode([
+            'success' => false,
+            'message' => 'File ảnh rỗng.'
+        ], JSON_UNESCAPED_UNICODE);
+        return;
+    }
+
+    if ($file['size'] > 5 * 1024 * 1024) {
         http_response_code(413);
         echo json_encode([
             'success' => false,
-            'message' => 'Ảnh phải có dung lượng từ 1 byte đến 5 MB.'
+            'message' => 'Ảnh tối đa 5 MB.'
         ], JSON_UNESCAPED_UNICODE);
         return;
     }

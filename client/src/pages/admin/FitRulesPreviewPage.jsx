@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createFitRule, deactivateFitRule, getFitRuleOptions, getFitRuleVersions, listFitRules, updateFitRule } from '../../services/fit-rule-service.js';
 import './fit-rules.css';
 
@@ -24,8 +24,12 @@ export default function FitRulesPreviewPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [opened, setOpened] = useState(0);
+  const editorRef = useRef(null);
 
   useEffect(() => { document.title = 'Quy tắc FitCheck · HomeCare'; }, []);
+  // Form nằm trên danh sách; kéo tới form mỗi lần mở (Thêm/Sửa) để không bị bỏ ở đầu trang.
+  useEffect(() => { if (opened) editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [opened]);
   useEffect(() => {
     let active = true;
     getFitRuleOptions().then(value => { if (active) setOptions(value); }).catch(err => { if (active) setError(err.message); });
@@ -54,7 +58,7 @@ export default function FitRulesPreviewPage() {
   const scopeOptions = draft?.scopeType === 'category' ? options?.categories : options?.products;
 
   function edit(item = null) {
-    setEditing(item); setHistory(null); setConfirmId(null); setError('');
+    setEditing(item); setHistory(null); setConfirmId(null); setError(''); setOpened(value => value + 1);
     setDraft(item ? { scopeType: item.categoryId ? 'category' : 'product', scopeId: String(item.categoryId || item.productId), ruleKey: item.ruleKey, title: item.title, leftSource: item.leftSource, leftKey: item.leftKey, operator: item.operator, rightSource: item.rightSource, rightKey: item.rightKey || '', rightValue: item.rightValue ?? '', marginValue: item.marginValue, severity: item.severity, status: item.status, passMessage: item.passMessage, failMessage: item.failMessage, missingMessage: item.missingMessage } : { ...blank });
   }
 
@@ -90,10 +94,7 @@ export default function FitRulesPreviewPage() {
     <p className="fr-note">Đơn vị lấy từ metadata catalog/phòng. Sửa hoặc vô hiệu hóa sẽ tạo phiên bản mới; không sửa phiên bản cũ. Màn hình này chưa chạy FitCheck cho khách.</p>
     {notice && <p className="hc-success" role="status">{notice}</p>}{error && <p className="hc-error" role="alert">{error} <button type="button" className="hc-text-button" onClick={() => { setError(''); setReload(value => value + 1); }}>Thử lại</button></p>}
     <div className="fr-toolbar"><label>Trạng thái <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}><option value="">Tất cả</option><option value="ACTIVE">Đang áp dụng</option><option value="INACTIVE">Ngừng áp dụng</option></select></label><button type="button" className="hc-button" disabled={!options || busy} onClick={() => edit()}>Thêm quy tắc</button></div>
-    {!list && !listFailed && <p role="status">Đang tải quy tắc…</p>}{list?.items.length === 0 && <p className="hc-muted">Chưa có quy tắc trong bộ lọc này.</p>}
-    <div className="fr-list">{list?.items.map(item => <article className="hc-card fr-rule" key={item.id}><div className="fr-rule-info"><strong>{item.title}</strong><span>{item.ruleKey} · {item.categoryId ? `Danh mục #${item.categoryId}` : `Sản phẩm #${item.productId}`}</span><span>{item.leftKey} {operators.find(([key]) => key === item.operator)?.[1]} {item.rightKey ?? item.rightValue} {item.unit} · {item.severity === 'BLOCK' ? 'Bắt buộc' : 'Cảnh báo'}</span><small>v{item.version} · {item.status === 'ACTIVE' ? 'Đang áp dụng' : 'Ngừng áp dụng'} · {item.updatedByName} · {when(item.updatedAt)}</small></div><div className="fr-actions"><button type="button" className="hc-button hc-button--outline" onClick={() => openHistory(item)}>Lịch sử</button><button type="button" className="hc-button hc-button--outline" onClick={() => edit(item)}>Sửa</button>{item.status === 'ACTIVE' && <button type="button" className="hc-button hc-button--outline" onClick={() => setConfirmId(item.id)}>Ngừng áp dụng</button>}</div>{confirmId === item.id && <div className="fr-confirm">Ngừng áp dụng quy tắc này? <button type="button" className="hc-button" disabled={busy} onClick={() => deactivate(item)}>Xác nhận</button><button type="button" className="hc-button hc-button--outline" onClick={() => setConfirmId(null)}>Hủy</button></div>}</article>)}</div>
-    {list?.total > 50 && <div className="fr-pagination"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>Trang trước</button><span>Trang {page}/{Math.ceil(list.total / 50)}</span><button type="button" disabled={page * 50 >= list.total} onClick={() => setPage(value => value + 1)}>Trang sau</button></div>}
-    {draft && <section className="hc-card fr-editor"><h2>{editing ? `Sửa quy tắc #${editing.id} · v${editing.version}` : 'Thêm quy tắc'}</h2>{categoryId > 0 && !fieldsLoading && Object.keys(productFields).length === 0 && <p className="hc-muted">Danh mục chưa có thông số FitCheck khớp metadata TV4.</p>}<form className="fr-form" onSubmit={save}>
+    {draft && <section ref={editorRef} className="hc-card fr-editor"><h2>{editing ? `Sửa quy tắc #${editing.id} · v${editing.version}` : 'Thêm quy tắc'}</h2>{categoryId > 0 && !fieldsLoading && Object.keys(productFields).length === 0 && <p className="hc-muted">Danh mục chưa có thông số FitCheck khớp metadata TV4.</p>}<form className="fr-form" onSubmit={save}>
       <label>Phạm vi<select value={draft.scopeType} onChange={event => setDraft(current => ({ ...current, scopeType: event.target.value, scopeId: '', leftKey: '', rightKey: '' }))}><option value="category">Danh mục</option><option value="product">Sản phẩm</option></select></label>
       <label>{draft.scopeType === 'category' ? 'Danh mục' : 'Sản phẩm'}<select required value={draft.scopeId} onChange={event => setDraft(current => ({ ...current, scopeId: event.target.value, leftKey: '', rightKey: '' }))}><option value="">Chọn…</option>{scopeOptions?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
       <label>Mã quy tắc<input required maxLength={80} value={draft.ruleKey} onChange={event => change('ruleKey', event.target.value)} placeholder="width_clearance" /></label><label>Tên quy tắc<input required maxLength={150} value={draft.title} onChange={event => change('title', event.target.value)} /></label>
@@ -107,6 +108,9 @@ export default function FitRulesPreviewPage() {
       <label className="fr-wide">Giải thích khi đạt<input required maxLength={255} value={draft.passMessage} onChange={event => change('passMessage', event.target.value)} /></label><label className="fr-wide">Giải thích khi không đạt<input required maxLength={255} value={draft.failMessage} onChange={event => change('failMessage', event.target.value)} /></label><label className="fr-wide">Giải thích khi thiếu dữ liệu<input required maxLength={255} value={draft.missingMessage} onChange={event => change('missingMessage', event.target.value)} /></label>
       <div className="fr-wide fr-actions"><button className="hc-button" type="submit" disabled={busy || !unit}>{busy ? 'Đang lưu…' : 'Lưu quy tắc'}</button><button type="button" className="hc-button hc-button--outline" disabled={busy} onClick={() => setDraft(null)}>Hủy</button></div>
     </form></section>}
+    {!list && !listFailed && <p role="status">Đang tải quy tắc…</p>}{list?.items.length === 0 && <p className="hc-muted">Chưa có quy tắc trong bộ lọc này.</p>}
+    <div className="fr-list">{list?.items.map(item => <article className="hc-card fr-rule" key={item.id}><div className="fr-rule-info"><strong>{item.title}</strong><span>{item.ruleKey} · {item.categoryId ? `Danh mục #${item.categoryId}` : `Sản phẩm #${item.productId}`}</span><span>{item.leftKey} {operators.find(([key]) => key === item.operator)?.[1]} {item.rightKey ?? item.rightValue} {item.unit} · {item.severity === 'BLOCK' ? 'Bắt buộc' : 'Cảnh báo'}</span><small>v{item.version} · {item.status === 'ACTIVE' ? 'Đang áp dụng' : 'Ngừng áp dụng'} · {item.updatedByName} · {when(item.updatedAt)}</small></div><div className="fr-actions"><button type="button" className="hc-button hc-button--outline" onClick={() => openHistory(item)}>Lịch sử</button><button type="button" className="hc-button hc-button--outline" onClick={() => edit(item)}>Sửa</button>{item.status === 'ACTIVE' && <button type="button" className="hc-button hc-button--outline" onClick={() => setConfirmId(item.id)}>Ngừng áp dụng</button>}</div>{confirmId === item.id && <div className="fr-confirm">Ngừng áp dụng quy tắc này? <button type="button" className="hc-button" disabled={busy} onClick={() => deactivate(item)}>Xác nhận</button><button type="button" className="hc-button hc-button--outline" onClick={() => setConfirmId(null)}>Hủy</button></div>}</article>)}</div>
+    {list?.total > 50 && <div className="fr-pagination"><button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)}>Trang trước</button><span>Trang {page}/{Math.ceil(list.total / 50)}</span><button type="button" disabled={page * 50 >= list.total} onClick={() => setPage(value => value + 1)}>Trang sau</button></div>}
     {history && <section className="hc-card fr-history"><div className="fr-history-head"><h2>Lịch sử: {history.rule.title}</h2><button type="button" onClick={() => setHistory(null)}>Đóng</button></div>{!history.items && <p role="status">Đang tải lịch sử…</p>}{history.items?.map(entry => <details key={entry.version}><summary>v{entry.version} · {entry.action} · {entry.changedByName} · {when(entry.changedAt)}</summary><pre>{JSON.stringify(entry.snapshot, null, 2)}</pre></details>)}</section>}
   </section>;
 }

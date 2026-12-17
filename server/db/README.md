@@ -123,6 +123,11 @@ Kiểm tra `http://localhost:8080/auth/me`: trả 200 với `user:null` khi chư
 - Database từng áp `013_checkout_runtime`/`014_vnpay_runtime` của nhánh `users/le-tan-vi` (đã bỏ khi tích hợp) sẽ lỗi trùng cột khi áp 014 hiện tại: sao lưu rồi dựng lại database phát triển đó.
 - Trả hàng: SALES từ chối mức `MINOR`, chỉ `MAJOR`/`CRITICAL` chuyển ADMIN duyệt; WAREHOUSE kiểm hàng xong ghi một khoản hoàn tiền mô phỏng cho cả đơn. Không tự nhập lại kho, không gọi ngân hàng.
 - VNPay: chỉ dùng thông tin Sandbox; IPN `https://<public-api-host>/payments/vnpay/ipn` đăng ký trong cổng merchant, không đặt trong `.env`. Khi bật VNPay, chạy `php server/commands/expire-vnpay-payments.php` mỗi phút để giải phóng tồn/voucher của phiên thanh toán quá 15 phút. Xem [hướng dẫn thanh toán](../../docs/api/PAYMENT-LEDGER.md).
+- Seed `008_orders_payments` trước đây tạo sổ COD của 13 đơn đang mở (HC2026110032-34, 37-41, 44-48) ở trạng thái `PENDING` trong khi đơn là `UNPAID`, nên giao đơn trả 409 `PAYMENT_CONFLICT`. Seed đã sửa thành `UNPAID`; database đã dựng từ seed cũ vá bằng câu sau (chạy lại nhiều lần vẫn an toàn):
+
+  ```sql
+  UPDATE payments p JOIN orders o ON o.id = p.order_id SET p.status = 'UNPAID' WHERE p.payment_method = 'COD' AND p.status = 'PENDING' AND o.payment_status = 'UNPAID';
+  ```
 - Compose mount `server/db` vào `/docker-entrypoint-initdb.d`, nhưng MySQL chỉ chạy file `.sql` ở cấp trên cùng khi volume còn trống, nên migration/seed trong thư mục con **không** tự chạy. Dùng `setup.php`; không xóa volume để ép chạy init.
 
 ## Kiểm thử cô lập

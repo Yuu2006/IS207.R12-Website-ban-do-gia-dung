@@ -12,6 +12,7 @@
 .fr-rule-info span, .fr-rule-info small { color: #667085; overflow-wrap: anywhere; }
 .fr-confirm { width: 100%; }
 .fr-editor, .fr-history { margin-top: 18px; }
+.fr-editor { margin-bottom: 18px; }
 .fr-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
 .fr-wide { grid-column: 1 / -1; }
 .fr-pagination { justify-content: center; margin: 18px; }
