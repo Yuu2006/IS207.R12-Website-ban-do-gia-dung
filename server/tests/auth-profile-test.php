@@ -42,6 +42,10 @@ check($result['email'] === 'new.user@gmail.com' && $result['phone'] === '0901234
 check(validateRegistration(array_merge($valid, ['email' => '23521782@gm.uit.edu.vn']))['email'] === '23521782@gm.uit.edu.vn', 'UIT email should be accepted');
 rejects(fn () => validateRegistration($valid + ['role' => 'ADMIN']), 422);
 foreach (['abc1', 'abcdefgh', '12345678', str_repeat('a1', 101)] as $password) rejects(fn () => validateRegistration(array_merge($valid, ['password' => $password])), 422);
+rejects(fn () => validateRegistration(array_merge($valid, ['password' => 'aA1' . str_repeat('x', 198)])), 422);
+rejects(fn () => validateRegistration(array_merge($valid, ['password' => str_repeat('a1', 5000)])), 422);
+$boundaryPassword = 'aA1' . str_repeat('x', 69);
+check(validateRegistration(array_merge($valid, ['password' => $boundaryPassword]))['password'] === $boundaryPassword, 'A 72-byte password should remain valid');
 foreach (['x@', 'abc@@gmail.com', 'a..b@gmail.com', 'user@gmail.com.vn.com', 'user@yahoo.com', 'user@example.test'] as $badEmail) {
     rejects(fn () => validateRegistration(array_merge($valid, ['email' => $badEmail])), 422);
 }
@@ -79,7 +83,12 @@ rejects(fn () => $ipAuth->login(['identifier' => 'a@example.test', 'password' =>
 check($fakeModel->attempts === [['203.0.113.7', null, false]], 'Failed login not recorded per IP');
 
 // Cổng đăng nhập chung (/auth/login) cho phép mọi vai trò hợp lệ đang ACTIVE; /auth/staff/login vẫn chặn CUSTOMER.
-$roleHash = password_hash('Demo@1234567890!', PASSWORD_DEFAULT);
+$roleHash = hashAccountPassword('Demo@1234567890!');
+$longPassword = 'aA1' . str_repeat('x', 69) . 'correct-tail';
+$longHash = hashAccountPassword($longPassword);
+check(verifyAccountPassword($longPassword, $longHash), 'Long account password did not verify');
+check(!verifyAccountPassword('aA1' . str_repeat('x', 69) . 'wrong-tail', $longHash), 'Different long password suffix verified');
+check(!accountPasswordNeedsRehash($longHash), 'Fresh account password hash should not need rehash');
 $roleModel = new class($roleHash) extends UserModel {
     private array $users;
     public function __construct(string $hash) {

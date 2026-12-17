@@ -89,6 +89,12 @@ checkAdmin($created['email'] === 'new@gmail.com' && $created['phone'] === '09012
 checkAdmin(password_verify('TempPass123', $model->createdHashes[(int) $created['id']]), 'Create must store a password hash');
 checkAdmin(!array_key_exists('password_hash', $created) && !array_key_exists('password', $created), 'Create response must not expose credentials');
 checkAdmin($model->audits[0]['action'] === 'USER_CREATE' && $model->audits[0]['details']['role'] === 'SALES', 'Create should write an audit record');
+[$longModel, $longService] = fixture();
+$longPassword = 'aA1' . str_repeat('x', 69) . 'staff-tail';
+$longCreated = $longService->create(adminPrincipal('1'), ['fullName' => 'Nhân viên mật khẩu dài', 'email' => 'long.pass@gmail.com', 'phone' => '', 'role' => 'SALES', 'password' => $longPassword]);
+$longHash = $longModel->createdHashes[(int) $longCreated['id']];
+checkAdmin(verifyAccountPassword($longPassword, $longHash), 'Admin-created long password should verify');
+checkAdmin(!verifyAccountPassword('aA1' . str_repeat('x', 69) . 'wrong-tail', $longHash), 'Admin-created password must not be truncated');
 rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@gmail.com', 'phone' => '', 'role' => 'AUDITOR', 'password' => 'TempPass123']), 422);
 rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'Admin mới', 'email' => 'newadmin@gmail.com', 'phone' => '', 'role' => 'ADMIN', 'password' => 'TempPass123']), 403);
 rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@gmail.com', 'phone' => '', 'role' => 'SALES', 'password' => 'weak']), 422);

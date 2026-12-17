@@ -52,7 +52,7 @@ Không có principal/hết hạn: 401; sai role hoặc role lạ: 403. ADMIN kh�
 
 Quy tắc:
 
-- Mật khẩu 8–200 ký tự, có chữ và số; băm `password_hash(PASSWORD_DEFAULT)`, kiểm tra `password_verify`, tự rehash khi thuật toán mặc định đổi. Không trim mật khẩu.
+- Mật khẩu 8–200 byte UTF-8, có chữ và số; không trim. Hệ thống ưu tiên Argon2id khi PHP hỗ trợ. Với cấu hình chỉ có bcrypt, mật khẩu dài hơn 72 byte được băm SHA-256 trước khi bcrypt để tránh bcrypt bỏ qua phần đuôi; legacy bcrypt không xác thực đầu vào dài hơn 72 byte. Hash được nâng cấp sau đăng nhập thành công khi thuật toán mới khả dụng.
 - Email bắt buộc, lưu chữ thường, unique; điện thoại tùy chọn, chuẩn hóa `+84` → `0`, 10 chữ số, unique. Trùng: 409.
 - Sai mật khẩu 5 lần liên tiếp khóa đăng nhập tài khoản 15 phút (429); đăng nhập đúng hoặc đặt lại mật khẩu xóa bộ đếm.
 - Mỗi lần đăng nhập được ghi vào `auth_login_attempts` (IP từ `REMOTE_ADDR`, user, thành công/thất bại). Một IP sai từ 30 lần trong 15 phút bị chặn 429 trước khi tra tài khoản (chống dò nhiều tài khoản). Máy test có thể nâng ngưỡng bằng biến `AUTH_IP_MAX_FAILURES`. Thêm giới hạn 10 lần/phút/phiên cho login/register/đổi mật khẩu/khôi phục/đổi email.
@@ -96,7 +96,7 @@ Chỉ `ADMIN` được gọi. Bốn role cố định là `CUSTOMER`, `ADMIN`, `
 
 UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân viên mới", "email": "staff@gmail.com", "phone": "0901234567", "role": "SALES", "password": "TempPass123" }`. Ví dụ danh sách trả một user với `id` dạng chuỗi, `fullName`, `email`, `phone`, `role`, `status`, `createdAt`, `lastLoginAt`, `lockedUntil`, `adminLockedAt`, `lockReason`.
 
-- Email chuẩn hóa chữ thường, số điện thoại chuẩn hóa theo quy tắc CUS-01; email/điện thoại trùng → 409. Mật khẩu giữ nguyên whitespace và theo quy tắc 8–200 ký tự có chữ và số; server chỉ lưu `password_hash`.
+- Email chuẩn hóa chữ thường, số điện thoại chuẩn hóa theo quy tắc CUS-01; email/điện thoại trùng → 409. Mật khẩu giữ nguyên whitespace và theo quy tắc 8–200 byte UTF-8 có chữ và số; server chỉ lưu hash mật khẩu.
 - `status=DISABLED` là khóa do quản trị viên; khác với `locked_until` (khóa tạm do đăng nhập sai). Khóa/mở khóa đều cần lý do, đổi status và ghi audit trong cùng transaction. Đăng xuất có hiệu lực ở request kế tiếp vì session kiểm tra lại role/status.
 - Không thể tự khóa/hạ role tài khoản ADMIN đang dùng; không thể loại bỏ ADMIN hoạt động cuối cùng. Các thay đổi role, thông tin và trạng thái đều được ghi `audit_logs`; thao tác lặp cùng status trả 409.
 - Không có xóa cứng tài khoản trong endpoint này. Dữ liệu giao dịch được giữ nguyên. Email/role/status không nhận từ trường thừa; chỉ allowlist role cố định.

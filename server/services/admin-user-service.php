@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../models/admin-user-model.php';
 require_once __DIR__ . '/../middleware/role-middleware.php';
 require_once __DIR__ . '/../middleware/validation-middleware.php';
+require_once __DIR__ . '/../utils/account-password.php';
 
 // USR-01: staff account management; all authorization and invariants are enforced here, not in React.
 class AdminUserService
@@ -111,7 +112,7 @@ class AdminUserService
         try {
             $id = $this->model->transaction(function () use ($actor, $values) {
                 $this->activeActor((int) $actor['id']);
-                $id = $this->model->create($values, password_hash($values['password'], PASSWORD_DEFAULT));
+                $id = $this->model->create($values, hashAccountPassword($values['password']));
                 $this->model->audit((int) $actor['id'], $actor['role'], 'USER_CREATE', $id, ['role' => $values['role']]);
                 return $id;
             });

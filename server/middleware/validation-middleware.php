@@ -369,11 +369,11 @@ function textValue(mixed $value, string $field, int $max, bool $required, array 
     return $value;
 }
 
-// Độ mạnh tối thiểu CUS-01: 8–200 ký tự, có chữ và số.
+// Độ mạnh tối thiểu CUS-01: 8–200 byte UTF-8, có chữ và số.
 function passwordValue(mixed $value, string $field, array &$errors): string
 {
     if (!is_string($value) || strlen($value) < 8 || strlen($value) > 200 || !preg_match('/\pL/u', $value) || !preg_match('/\d/', $value)) {
-        $errors[$field] = 'Mật khẩu cần 8–200 ký tự, gồm cả chữ và số.';
+        $errors[$field] = 'Mật khẩu cần 8–200 byte UTF-8, gồm cả chữ và số.';
         return '';
     }
     return $value;

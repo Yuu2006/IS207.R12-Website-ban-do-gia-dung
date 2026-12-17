@@ -140,7 +140,7 @@ test('Sai mật khẩu 5 lần khóa tài khoản; đổi mật khẩu hủy phi
   const wrong = challenge.previewCode === '000000' ? '000001' : '000000';
   assert.equal((await reset.request('/auth/password-reset/verify', 'POST', { challengeId: challenge.challengeId, code: wrong })).status, 422);
   const verified = await reset.request('/auth/password-reset/verify', 'POST', { challengeId: challenge.challengeId, code: challenge.previewCode });
-  assert.equal(verified.status, 200);
+  assert.equal(verified.status, 200, `Password reset OTP verification failed with ${verified.status}: ${verified.json.message || 'no message'}`);
   assert.equal((await reset.request('/auth/password-reset/verify', 'POST', { challengeId: challenge.challengeId, code: challenge.previewCode })).status, 422);
   assert.equal((await reset.request('/auth/password-reset/confirm', 'POST', { resetToken: verified.json.data.resetToken, newPassword: 'Reset2026x' })).status, 200);
   assert.equal((await reset.request('/auth/password-reset/confirm', 'POST', { resetToken: verified.json.data.resetToken, newPassword: 'Reset2026y' })).status, 422);
@@ -188,4 +188,55 @@ test('Đổi email cần mật khẩu + mã một lần; ảnh đại diện ch�
   assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl: 'https://evil.test/a.png' })).status, 422);
   assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl })).json.data.avatarUrl, avatarUrl);
   assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl: '' })).json.data.avatarUrl, '');
+});
+
+test('Mật khẩu trên 72 byte không được cắt cụt khi đăng ký và đăng nhập', async () => {
+  const email = `longpass${unique}@gmail.com`;
+  const prefix72 = 'aA1' + 'x'.repeat(69);
+  const originalPassword = prefix72 + 'original-tail';
+  const differentPassword = prefix72 + 'different-tail';
+  const owner = new Client();
+  assert.equal((await owner.register(email, { password: originalPassword })).status, 201);
+
+  const different = new Client();
+  await different.init();
+  assert.equal((await different.request('/auth/login', 'POST', { identifier: email, password: differentPassword })).status, 401);
+
+  const original = new Client();
+  await original.init();
+  assert.equal((await original.request('/auth/login', 'POST', { identifier: email, password: originalPassword })).status, 200);
+
+  const changedPassword = prefix72 + 'changed-tail';
+  assert.equal((await original.request('/auth/password/change', 'POST', { currentPassword: originalPassword, newPassword: changedPassword })).status, 200);
+  const changed = new Client();
+  await changed.init();
+  assert.equal((await changed.request('/auth/login', 'POST', { identifier: email, password: differentPassword })).status, 401);
+  assert.equal((await changed.request('/auth/login', 'POST', { identifier: email, password: changedPassword })).status, 200);
+
+  const reset = new Client();
+  await reset.init();
+  const challenge = (await reset.request('/auth/password-reset/request', 'POST', { contact: email })).json.data;
+  const verified = await reset.request('/auth/password-reset/verify', 'POST', { challengeId: challenge.challengeId, code: challenge.previewCode });
+  assert.equal(verified.status, 200, `Password reset OTP verification failed with ${verified.status}: ${verified.json.message || 'no message'}`);
+  const resetPassword = prefix72 + 'reset-tail';
+  assert.equal((await reset.request('/auth/password-reset/confirm', 'POST', { resetToken: verified.json.data.resetToken, newPassword: resetPassword })).status, 200);
+  const afterReset = new Client();
+  await afterReset.init();
+  assert.equal((await afterReset.request('/auth/login', 'POST', { identifier: email, password: differentPassword })).status, 401);
+  assert.equal((await afterReset.request('/auth/login', 'POST', { identifier: email, password: resetPassword })).status, 200);
+
+  const oversized = new Client();
+  await oversized.init();
+  assert.equal((await oversized.request('/auth/register', 'POST', { fullName: 'QA oversized password', email: `oversize${unique}@gmail.com`, password: 'a1'.repeat(5000) })).status, 422);
+
+  const admin = new Client();
+  await admin.init();
+  assert.equal((await admin.request('/auth/login', 'POST', { identifier: 'admin.homecare@gmail.com', password })).status, 200);
+  const adminPassword = prefix72 + 'admin-tail';
+  const created = await admin.request('/admin/users', 'POST', { fullName: 'QA long password staff', email: `stafflong${unique}@gmail.com`, role: 'SALES', password: adminPassword });
+  assert.equal(created.status, 201);
+  const staff = new Client();
+  await staff.init();
+  assert.equal((await staff.request('/auth/staff/login', 'POST', { identifier: created.json.data.email, password: differentPassword })).status, 401);
+  assert.equal((await staff.request('/auth/staff/login', 'POST', { identifier: created.json.data.email, password: adminPassword })).status, 200);
 });
