@@ -64,7 +64,7 @@ Quy tắc:
 GET `/users/me` → User. PATCH `/users/me` nhận `fullName`, `phone`, `birthDate` (`YYYY-MM-DD`, không ở tương lai, từ 1900), `avatarUrl` → User. Trường lạ (`id`, `role`, `userId`, `status`, `email`…) → 422.
 
 - **Ảnh đại diện**: tải lên bằng `POST /api/uploads/images` với `type=avatars` (mọi tài khoản đăng nhập được dùng loại này; các loại khác chỉ ADMIN), rồi PATCH `avatarUrl`. Chỉ nhận URL http(s) có đường dẫn `/uploads/avatars/<32 hex>.(jpg|png|webp)`; `""` để xóa ảnh.
-- **Đổi email đăng nhập** (CUS-04): không qua PATCH. Giao diện: nút "Đổi email" ở `/account/profile` (chỉ khách). Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409.
+- **Đổi email đăng nhập** (CUS-04): không qua PATCH. Giao diện: nút "Đổi email" ở `/account/profile` (chỉ khách). Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409. Khi đổi xong, hệ thống gửi **cảnh báo tới email cũ** (khi đã cấu hình `MAIL_*`; chưa cấu hình hoặc gửi lỗi thì việc đổi vẫn thành công) và ghi audit `EMAIL_CHANGE_REQUESTED`, `EMAIL_CHANGED`, `EMAIL_CHANGE_FAILED` (quá 5 lần nhập sai) với email đã che, không lưu mã.
 
 ## Lịch sử đăng nhập
 

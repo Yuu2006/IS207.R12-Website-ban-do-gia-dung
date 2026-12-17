@@ -119,6 +119,35 @@ $otpHtml = buildOtpEmailHtml('Lê <script>Vĩ', '654321', 'password_reset', 5);
 check(str_contains($otpHtml, '654321') && str_contains($otpHtml, 'HomeCare') && str_contains($otpHtml, '#022448'), 'OTP email HTML missing code or HomeCare branding');
 check(!str_contains($otpHtml, '<script>') && str_contains($otpHtml, '&lt;script&gt;'), 'OTP email HTML must escape recipient name');
 
+// Đổi email đăng nhập: ghi audit với email đã che, cảnh báo email cũ không bao giờ làm hỏng việc đổi (SMTP chưa cấu hình → chỉ ghi oldEmailNotified=false).
+putenv('MAIL_HOST=');
+final class AuditSink { public static array $rows = []; }
+$sinkStatement = new class extends PDOStatement { public function execute(?array $params = null): bool { AuditSink::$rows[] = $params; return true; } };
+$sinkPdo = new class($sinkStatement) extends PDO { public function __construct(private PDOStatement $statement) {} public function prepare(string $query, array $options = []): PDOStatement|false { return $this->statement; } };
+$emailModel = new class extends UserModel {
+    public array $updated = [];
+    public function __construct() {}
+    public function findUser(int $id, bool $lock = false): ?array { return ['id' => $id, 'full_name' => 'Khách', 'email' => 'old.person@gmail.com', 'status' => 'ACTIVE', 'role' => 'CUSTOMER', 'password_hash' => 'h']; }
+    public function updateEmail(int $id, string $email): void { $this->updated = [$id, $email]; }
+};
+$emailChange = ['id' => 'abc', 'userId' => 7, 'email' => 'new.person@gmail.com', 'code' => '123456', 'expiresAt' => time() + 300, 'attempts' => 0];
+$emailState = ['principal' => fakePrincipal('7', 'CUSTOMER') + ['stamp' => ''], 'emailChange' => $emailChange];
+$emailAuth = new AuthService($emailModel, $emailState, '', new AuditModel($sinkPdo));
+$emailAuth->confirmEmailChange(['challengeId' => 'abc', 'code' => '123456']);
+check($emailModel->updated === [7, 'new.person@gmail.com'], 'Email change must still be applied when the old-email notice cannot be sent');
+$changed = array_values(array_filter(AuditSink::$rows, fn (array $row) => $row[2] === 'EMAIL_CHANGED'))[0] ?? null;
+check($changed !== null && $changed[0] === 7 && $changed[3] === 'auth' && $changed[4] === 7, 'EMAIL_CHANGED audit row missing');
+$changedDetails = json_decode($changed[5], true);
+check($changedDetails === ['oldEmail' => 'o***@gmail.com', 'newEmail' => 'n***@gmail.com', 'oldEmailNotified' => false], 'EMAIL_CHANGED details must be masked: ' . $changed[5]);
+check(!str_contains($changed[5], 'person') && !str_contains($changed[5], '123456'), 'Audit must not hold full emails or the code');
+$badState = ['principal' => fakePrincipal('7', 'CUSTOMER') + ['stamp' => ''], 'emailChange' => ['attempts' => 5] + $emailChange];
+$badAuth = new AuthService($emailModel, $badState, '', new AuditModel($sinkPdo));
+rejects(fn () => $badAuth->confirmEmailChange(['challengeId' => 'abc', 'code' => '000000']), 429);
+check(in_array('EMAIL_CHANGE_FAILED', array_column(AuditSink::$rows, 2), true), 'EMAIL_CHANGE_FAILED audit row missing after too many attempts');
+$noticeHtml = buildEmailChangedNoticeHtml('Lê <script>Vĩ', 'n***@gmail.com');
+check(str_contains($noticeHtml, 'n***@gmail.com') && !str_contains($noticeHtml, '<script>') && !str_contains($noticeHtml, '{$'), 'Old-email notice must show the masked address and escape the name');
+check(!preg_match('/\\d{6}/', buildEmailChangedNoticeText('Vĩ', 'n***@gmail.com')), 'Old-email notice must never contain a verification code');
+
 // Email trả cho người chưa đăng nhập (quên mật khẩu) phải được che.
 check(maskEmail('customer.homecare@gmail.com') === 'c***@gmail.com', 'maskEmail must keep only first char of local part');
 check(!str_contains(maskEmail('customer.homecare@gmail.com'), 'ustomer') && maskEmail('x') === '***', 'maskEmail must not leak the local part');

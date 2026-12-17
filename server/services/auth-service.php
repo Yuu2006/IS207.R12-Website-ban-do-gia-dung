@@ -198,6 +198,7 @@ class AuthService
             }
         }
         $this->state['emailChange'] = ['id' => bin2hex(random_bytes(16)), 'userId' => (int) $user['id'], 'email' => $email, 'code' => $code, 'expiresAt' => time() + 300, 'attempts' => 0];
+        $this->audit?->record((int) $user['id'], $principal['role'] ?? null, 'EMAIL_CHANGE_REQUESTED', 'auth', (int) $user['id'], ['newEmail' => maskEmail($email), 'emailSent' => $mailerReady]);
         if ($mailerReady) {
             return ['challengeId' => $this->state['emailChange']['id'], 'email' => $email, 'expiresInSeconds' => 300, 'emailSent' => true];
         }
@@ -211,8 +212,14 @@ class AuthService
         if (!is_string($input['challengeId'] ?? null) || !is_string($input['code'] ?? null) || !preg_match('/^\d{6}$/', $input['code'])) throw new ApiException('Mã xác nhận cần có 6 chữ số.', 422);
         $change = $this->state['emailChange'] ?? null;
         if (!$change || $change['userId'] !== (int) $principal['id'] || !hash_equals($change['id'], $input['challengeId']) || $change['expiresAt'] <= time()) throw new ApiException('Mã xác nhận đã hết hạn hoặc không còn hiệu lực.', 422);
-        if (++$this->state['emailChange']['attempts'] > 5) { unset($this->state['emailChange']); throw new ApiException('Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới.', 429); }
+        if (++$this->state['emailChange']['attempts'] > 5) {
+            unset($this->state['emailChange']);
+            $this->audit?->record((int) $principal['id'], $principal['role'] ?? null, 'EMAIL_CHANGE_FAILED', 'auth', (int) $principal['id'], ['reason' => 'TOO_MANY_ATTEMPTS']);
+            throw new ApiException('Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới.', 429);
+        }
         if (!hash_equals($change['code'], $input['code'])) throw new ApiException('Mã xác nhận chưa đúng.', 422);
+        $before = $this->model->findUser($change['userId']);
+        $oldEmail = (string) ($before['email'] ?? '');
         try {
             $this->model->updateEmail($change['userId'], $change['email']);
         } catch (PDOException $error) {
@@ -220,7 +227,22 @@ class AuthService
             throw $error;
         }
         unset($this->state['emailChange']);
+        // Cảnh báo tới email CŨ (chủ tài khoản thật) rồi ghi audit; email trong audit luôn đã che.
+        $noticed = $oldEmail !== '' && $this->notifyOldEmail($oldEmail, (string) ($before['full_name'] ?? ''), $change['email']);
+        $this->audit?->record((int) $change['userId'], $principal['role'] ?? null, 'EMAIL_CHANGED', 'auth', (int) $change['userId'], ['oldEmail' => maskEmail($oldEmail), 'newEmail' => maskEmail($change['email']), 'oldEmailNotified' => $noticed]);
         return $this->session();
+    }
+
+    // Không bao giờ làm hỏng việc đổi email: chưa cấu hình SMTP hoặc gửi lỗi thì trả false và chỉ ghi vào audit.
+    private function notifyOldEmail(string $oldEmail, string $fullName, string $newEmail): bool
+    {
+        if (!isMailerConfigured()) return false;
+        try {
+            sendEmailChangedNotice($oldEmail, $fullName, maskEmail($newEmail));
+            return true;
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     public function logout(): array
