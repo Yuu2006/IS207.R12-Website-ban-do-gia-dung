@@ -40,6 +40,8 @@ if (!$entry || $entry['followupDays'] !== [90]) throw new RuntimeException('90-d
 $service->createFollowup($customer, $review['id'], ['milestoneDays' => 90, 'context' => $context]);
 $before = $pdo->query('SELECT rating, content FROM product_reviews WHERE id = ' . (int) $review['id'])->fetch();
 $service->setVisibility($admin, $review['id'], ['isVisible' => false, 'reason' => 'Ẩn trong bài kiểm tra cô lập.']);
+$service->setVisibility($admin, $review['id'], ['isVisible' => false, 'reason' => 'Ẩn lần hai không đổi trạng thái.']);
+if ((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE entity_type = 'product_review' AND action = 'REVIEW_HIDE' AND entity_id = " . (int) $review['id'])->fetchColumn() !== 1) throw new RuntimeException('Hiding an already hidden review must not write a duplicate audit row.');
 $hidden = $service->publicList((int) $completed['product_id'], ['rating' => '5']);
 $adminRows = $service->adminList(['visibility' => 'hidden'], 1, 20);
 if ((int) $before['rating'] !== 5 || $before['content'] !== 'Lắp đặt thuận tiện, dùng ổn định.' || $hidden['pagination']['total'] !== 0 || ($adminRows['items'][0]['isVisible'] ?? true)) throw new RuntimeException('Hide must preserve content and remove the review from public results.');
