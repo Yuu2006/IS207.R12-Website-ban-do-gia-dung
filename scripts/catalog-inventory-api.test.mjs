@@ -21,7 +21,7 @@ test('Tồn kho chỉ ADMIN/WAREHOUSE; điều chỉnh bắt buộc lý do, ghi 
   assert.equal((await anonymous.request('/api/inventory/movements')).status, 401);
   const customer = new Client();
   await customer.init();
-  await customer.request('/auth/login', 'POST', { identifier: 'customer@example.test', password });
+  await customer.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password });
   assert.equal((await customer.request('/api/inventory')).status, 403);
   const sales = new Client();
   await sales.staff('SALES');
@@ -206,7 +206,7 @@ test('Catalog công khai ẩn sản phẩm ngừng bán; ADMIN vẫn thấy và 
   const admin = new Client(); await admin.staff('ADMIN');
   const anonymous = new Client(); await anonymous.init();
   const customer = new Client(); await customer.init();
-  await customer.request('/auth/login', 'POST', { identifier: 'customer@example.test', password });
+  await customer.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password });
   const { productId, sku } = await createProduct(admin, 'V');
   for (const viewer of [anonymous, customer]) {
     assert.equal((await viewer.request(`/api/products?keyword=${sku}`)).json.data.length, 1);

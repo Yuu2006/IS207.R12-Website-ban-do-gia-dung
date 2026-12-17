@@ -16,7 +16,7 @@ async function login(role) {
   const client = new Client();
   await client.init();
   const response = role === 'CUSTOMER'
-    ? await client.request('/auth/login', 'POST', { identifier: 'customer@example.test', password })
+    ? await client.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password })
     : await client.staff(role);
   assert.equal(response.status, 200, `login ${role}`);
   return client;

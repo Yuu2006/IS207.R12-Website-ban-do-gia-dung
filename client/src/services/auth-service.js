@@ -14,5 +14,5 @@ export const confirmEmailChange = values => post('/auth/email-change/confirm', v
 export const logout = () => post('/auth/logout');
 
 // Tài khoản giả từ server/db/seeds/001_auth_demo_users.sql, chỉ gợi ý khi chạy Vite dev.
-export const demoAccounts = import.meta.env?.DEV ? ['customer', 'admin', 'sales', 'warehouse', 'technician'].map(role => ({ role: role.toUpperCase(), email: `${role}@example.test` })) : [];
+export const demoAccounts = import.meta.env?.DEV ? ['customer', 'admin', 'sales', 'warehouse', 'technician'].map(role => ({ role: role.toUpperCase(), email: `${role}.homecare@gmail.com` })) : [];
 export const demoPassword = 'Demo@1234567890!';

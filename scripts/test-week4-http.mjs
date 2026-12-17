@@ -24,7 +24,7 @@ function client() {
 }
 async function login(role) {
   const api = client(); await api('/auth/me');
-  await api(role === 'customer' ? '/auth/login' : '/auth/staff/login', { method: 'POST', body: { identifier: `${role}@example.test`, password: 'Demo@1234567890!' } });
+  await api(role === 'customer' ? '/auth/login' : '/auth/staff/login', { method: 'POST', body: { identifier: `${role}.homecare@gmail.com`, password: 'Demo@1234567890!' } });
   return api;
 }
 const anonymous = client();

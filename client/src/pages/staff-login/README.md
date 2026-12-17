@@ -8,4 +8,4 @@ Trang `/internal/login` cho ADMIN, SALES, WAREHOUSE; không tự đăng ký tài
 - Quên mật khẩu: `POST /auth/password-reset/request` `{ contact }` → `{ challengeId, previewCode, retryAfterSeconds }`; `.../verify` `{ challengeId, code }` → `{ resetToken }`; `.../confirm` `{ resetToken, newPassword }` → `{ passwordChanged: true }`. Mã 6 số, hạn 5 phút, tối đa 5 lần nhập, cooldown 30 giây, gắn với phiên trình duyệt đang thao tác.
 - Mã chỉ là mô phỏng CUS-03: hiển thị trên trang vì chưa có email, endpoint trả 503 khi `APP_ENV=production`. Đặt lại thành công làm mọi phiên cũ của tài khoản hết hiệu lực.
 
-Vite dev hiện nút điền `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!` (seed demo). Nút chỉ điền form; mật khẩu sai vẫn bị từ chối.
+Vite dev hiện nút điền `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!` (seed demo). Nút chỉ điền form; mật khẩu sai vẫn bị từ chối.

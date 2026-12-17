@@ -33,13 +33,13 @@ test('HTTP contract: cookie HttpOnly, CSRF, CORS, JSON lỗi và method', async 
 test('Ba role nội bộ đăng nhập đúng cổng; API kiểm tra role', async () => {
   const client = new Client();
   await client.init();
-  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'customer@example.test', password })).status, 401);
-  assert.equal((await client.request('/auth/login', 'POST', { identifier: 'admin@example.test', password })).status, 200); // cổng đăng nhập đã gộp: /auth/login nhận cả nhân viên
-  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin@example.test', password: `${password} ` })).status, 401);
-  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin@example.test', password: '' })).status, 422);
+  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'customer.homecare@gmail.com', password })).status, 401);
+  assert.equal((await client.request('/auth/login', 'POST', { identifier: 'admin.homecare@gmail.com', password })).status, 200); // cổng đăng nhập đã gộp: /auth/login nhận cả nhân viên
+  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin.homecare@gmail.com', password: `${password} ` })).status, 401);
+  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin.homecare@gmail.com', password: '' })).status, 422);
   for (const role of ['ADMIN', 'SALES', 'WAREHOUSE']) {
     const oldSession = client.cookies.HOMECARE_SESSION;
-    const response = await client.request('/auth/staff/login', 'POST', { identifier: `${role.toLowerCase()}@example.test`, password });
+    const response = await client.request('/auth/staff/login', 'POST', { identifier: `${role.toLowerCase()}.homecare@gmail.com`, password });
     assert.equal(response.status, 200);
     assert.notEqual(client.cookies.HOMECARE_SESSION, oldSession);
     assert.equal(response.json.data.user.role, role);
@@ -63,7 +63,7 @@ test('Đăng ký CUSTOMER, hồ sơ và CRUD địa chỉ giữ một mặc đ�
   assert.equal(signedUp.status, 201);
   assert.equal(signedUp.json.data.user.role, 'CUSTOMER');
   assert.equal((await new Client().register(`signup${unique}@gmail.com`)).status, 409);
-  assert.equal((await client.request('/users/me', 'PATCH', { email: 'admin@example.test' })).status, 422);
+  assert.equal((await client.request('/users/me', 'PATCH', { email: 'admin.homecare@gmail.com' })).status, 422);
   assert.equal((await client.request('/users/me', 'PATCH', { phone: '0901234567' })).status, 409);
   assert.equal((await client.request('/users/me', 'PATCH', { birthDate: '2999-01-01' })).status, 422);
   const profile = await client.request('/users/me', 'PATCH', { fullName: 'Tên cập nhật', birthDate: '2000-02-29' });

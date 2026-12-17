@@ -5,7 +5,7 @@ import { addressErrors, emailChangeErrors, emailError, normalizeContact, passwor
 const address = { recipientName: 'Khách demo', phone: '+84 901 234 567', addressLine: '12 Đường thử nghiệm', province: 'TP. Hồ Chí Minh', district: '', ward: '', isDefault: false };
 
 test('contact normalization matches PHP normalizeContact', () => {
-  assert.equal(normalizeContact(' Customer@Example.TEST '), 'customer@example.test');
+  assert.equal(normalizeContact(' Customer.HomeCare@Gmail.COM '), 'customer.homecare@gmail.com');
   assert.equal(normalizeContact('+84 901.234-567'), '0901234567');
 });
 

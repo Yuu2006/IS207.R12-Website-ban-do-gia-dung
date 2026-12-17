@@ -348,7 +348,7 @@ function normalizeContact(string $value): string
     return preg_replace('/^\+84/', '0', preg_replace('/[\s.\-]/', '', $value));
 }
 
-// Che email trả cho người chưa đăng nhập: chỉ giữ ký tự đầu của phần local (c***@example.test).
+// Che email trả cho người chưa đăng nhập: chỉ giữ ký tự đầu của phần local (c***@gmail.com).
 function maskEmail(string $email): string
 {
     $at = strrpos($email, '@');

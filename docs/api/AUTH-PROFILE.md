@@ -10,7 +10,7 @@ Cập nhật 26/10/2026: GET `/auth/me` khi phiên máy chủ không có princip
 
 Thành công: `{ "success": true, "message": "Thành công.", "data": ... }`. Lỗi: `{ "success": false, "message": "...", "errors": { "field": "..." } }` với HTTP status đúng. Không trả SQL, exception, password hoặc hash.
 
-User công khai: `{ "id": "12", "fullName": "Nguyễn Minh", "email": "customer@example.test", "phone": "0901234567", "birthDate": "2000-02-29", "avatarUrl": "http://localhost:8080/uploads/avatars/<32 hex>.png", "role": "CUSTOMER" }`. ID là chuỗi; `phone`/`birthDate`/`avatarUrl` rỗng là `""`.
+User công khai: `{ "id": "12", "fullName": "Nguyễn Minh", "email": "customer.homecare@gmail.com", "phone": "0901234567", "birthDate": "2000-02-29", "avatarUrl": "http://localhost:8080/uploads/avatars/<32 hex>.png", "role": "CUSTOMER" }`. ID là chuỗi; `phone`/`birthDate`/`avatarUrl` rỗng là `""`.
 
 Session response: `{ "user": User | null, "expiresAt": 1791300000000 | null, "csrfToken": "..." }` (`expiresAt` epoch ms).
 
@@ -108,7 +108,7 @@ UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân 
 
 ## Chạy và kiểm thử
 
-- Dựng DB theo `server/db/README.md` (baseline → 008/009 → 010 → seed). Tài khoản demo: `customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`.
+- Dựng DB theo `server/db/README.md` (baseline → 008/009 → 010 → seed). Tài khoản demo: `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`.
 - PHP không tự đọc `.env` khi chạy CLI. PowerShell: `$env:CLIENT_URL='http://localhost:5173'; $env:DB_HOST='127.0.0.1'; php -S localhost:8080 -t server server/index.php`.
 - `php server/tests/auth-profile-test.php`: guard 4 role + validation (không cần DB).
 - `php server/tests/admin-user-management-test.php`: phân quyền ADMIN, filter/pagination validation, chuẩn hóa, băm mật khẩu, trùng thông tin, chặn tự khóa/hạ quyền ADMIN cuối, audit/status (không cần DB).

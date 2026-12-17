@@ -51,7 +51,7 @@ foreach (['09012abc89', '9012345678', '09012345', '01234567892', '0123456789', '
 check(validateRegistration(array_merge($valid, ['phone' => '']))['phone'] === '', 'Optional phone rejected');
 
 $current = ['fullName' => 'A', 'phone' => '', 'birthDate' => ''];
-rejects(fn () => validateProfile(['email' => 'admin@example.test'], $current), 422);
+rejects(fn () => validateProfile(['email' => 'admin.homecare@gmail.com'], $current), 422);
 rejects(fn () => validateProfile(['birthDate' => '2000-02-30'], $current), 422);
 rejects(fn () => validateProfile(['birthDate' => (new DateTimeImmutable('tomorrow'))->format('Y-m-d')], $current), 422);
 check(validateProfile(['birthDate' => '2000-02-29'], $current)['birthDate'] === '2000-02-29', 'Leap day rejected');
@@ -84,8 +84,8 @@ $roleModel = new class($roleHash) extends UserModel {
     private array $users;
     public function __construct(string $hash) {
         $this->users = [
-            'admin@example.test' => ['id' => 1, 'full_name' => 'Admin', 'email' => 'admin@example.test', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
-            'customer@example.test' => ['id' => 2, 'full_name' => 'Customer', 'email' => 'customer@example.test', 'phone' => null, 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
+            'admin.homecare@gmail.com' => ['id' => 1, 'full_name' => 'Admin', 'email' => 'admin.homecare@gmail.com', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
+            'customer.homecare@gmail.com' => ['id' => 2, 'full_name' => 'Customer', 'email' => 'customer.homecare@gmail.com', 'phone' => null, 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
             'locked@example.test' => ['id' => 3, 'full_name' => 'Locked', 'email' => 'locked@example.test', 'phone' => null, 'role' => 'SALES', 'status' => 'DISABLED', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
         ];
     }
@@ -101,13 +101,13 @@ $roleModel = new class($roleHash) extends UserModel {
 };
 $unifiedState = [];
 $unifiedAuth = new AuthService($roleModel, $unifiedState, '');
-$adminSession = $unifiedAuth->login(['identifier' => 'admin@example.test', 'password' => 'Demo@1234567890!'], false);
+$adminSession = $unifiedAuth->login(['identifier' => 'admin.homecare@gmail.com', 'password' => 'Demo@1234567890!'], false);
 check(($adminSession['user']['role'] ?? null) === 'ADMIN', 'Unified /auth/login must allow active ADMIN');
-$customerSession = $unifiedAuth->login(['identifier' => 'customer@example.test', 'password' => 'Demo@1234567890!'], false);
+$customerSession = $unifiedAuth->login(['identifier' => 'customer.homecare@gmail.com', 'password' => 'Demo@1234567890!'], false);
 check(($customerSession['user']['role'] ?? null) === 'CUSTOMER', 'Unified /auth/login must allow active CUSTOMER');
 rejects(fn () => $unifiedAuth->login(['identifier' => 'locked@example.test', 'password' => 'Demo@1234567890!'], false), 403);
 rejects(fn () => $unifiedAuth->login(['identifier' => 'locked@example.test', 'password' => 'WrongPass123'], false), 401);
-rejects(fn () => $unifiedAuth->login(['identifier' => 'customer@example.test', 'password' => 'Demo@1234567890!'], true), 401);
+rejects(fn () => $unifiedAuth->login(['identifier' => 'customer.homecare@gmail.com', 'password' => 'Demo@1234567890!'], true), 401);
 
 // Ảnh đại diện chỉ nhận file upload tên ngẫu nhiên trong uploads/avatars.
 check(uploadedImageUrl('http://localhost:8080/uploads/avatars/' . str_repeat('a', 32) . '.png', 'avatars'), 'Avatar URL rejected');
@@ -120,7 +120,7 @@ check(str_contains($otpHtml, '654321') && str_contains($otpHtml, 'HomeCare') && 
 check(!str_contains($otpHtml, '<script>') && str_contains($otpHtml, '&lt;script&gt;'), 'OTP email HTML must escape recipient name');
 
 // Email trả cho người chưa đăng nhập (quên mật khẩu) phải được che.
-check(maskEmail('customer@example.test') === 'c***@example.test', 'maskEmail must keep only first char of local part');
-check(!str_contains(maskEmail('customer@example.test'), 'ustomer') && maskEmail('x') === '***', 'maskEmail must not leak the local part');
+check(maskEmail('customer.homecare@gmail.com') === 'c***@gmail.com', 'maskEmail must keep only first char of local part');
+check(!str_contains(maskEmail('customer.homecare@gmail.com'), 'ustomer') && maskEmail('x') === '***', 'maskEmail must not leak the local part');
 
 echo "PASS: $checks auth guard/validation checks\n";

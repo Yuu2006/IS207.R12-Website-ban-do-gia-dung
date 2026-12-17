@@ -16,5 +16,5 @@ export class Client {
     return { status: response.status, json, setCookies };
   }
   async init() { return this.request('/auth/me'); }
-  async staff(role) { await this.init(); return this.request('/auth/staff/login', 'POST', { identifier: `${role.toLowerCase()}@example.test`, password }); }
+  async staff(role) { await this.init(); return this.request('/auth/staff/login', 'POST', { identifier: `${role.toLowerCase()}.homecare@gmail.com`, password }); }
 }

@@ -69,7 +69,7 @@ function fixture(): array
     $model->users = [
         1 => ['id' => 1, 'full_name' => 'Admin Một', 'email' => 'admin1@example.test', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
         2 => ['id' => 2, 'full_name' => 'Admin Hai', 'email' => 'admin2@example.test', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
-        3 => ['id' => 3, 'full_name' => 'Khách', 'email' => 'customer@example.test', 'phone' => '0901234567', 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
+        3 => ['id' => 3, 'full_name' => 'Khách', 'email' => 'customer.homecare@gmail.com', 'phone' => '0901234567', 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
     ];
     $model->activeAdminIds = [1, 2];
     return [$model, new AdminUserService($model)];
@@ -100,8 +100,8 @@ rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '3', ['role' => 'ADM
 $updatedAdmin = $service->update(adminPrincipal('1'), '1', ['fullName' => 'Admin đã sửa', 'role' => 'ADMIN']);
 checkAdmin($updatedAdmin['fullName'] === 'Admin đã sửa' && $updatedAdmin['role'] === 'ADMIN', 'Admin profile update keeping ADMIN role should still succeed');
 rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '3', ['status' => 'DISABLED']), 422);
-$updated = $service->update(adminPrincipal('1'), '3', ['fullName' => 'Khách đã sửa', 'email' => ' CUSTOMER@EXAMPLE.TEST ']);
-checkAdmin($updated['fullName'] === 'Khách đã sửa' && $updated['email'] === 'customer@example.test', 'Update should normalize editable fields');
+$updated = $service->update(adminPrincipal('1'), '3', ['fullName' => 'Khách đã sửa', 'email' => ' CUSTOMER.HOMECARE@GMAIL.COM ']);
+checkAdmin($updated['fullName'] === 'Khách đã sửa' && $updated['email'] === 'customer.homecare@gmail.com', 'Update should normalize editable fields');
 checkAdmin($model->audits[0]['action'] === 'USER_UPDATE', 'Update should be audited');
 rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '99999999999999999999', ['fullName' => 'A']), 404);
 
