@@ -12,12 +12,12 @@ SALES phân loại `MINOR`, `MAJOR` hoặc `CRITICAL`. MINOR bị từ chối v�
 
 | Method / path | Quyền | Kết quả |
 | --- | --- | --- |
-| `POST /api/orders/{orderId}/returns` | CUSTOMER sở hữu đơn + CSRF | Tạo yêu cầu với `expectedVersion`, `issueCategory`, `reason`, `items: [{orderItemId, quantity}]`, `photos: string[]`; không tự duyệt/hoàn tiền. |
-| `GET /api/returns` | SALES, ADMIN, WAREHOUSE | Danh sách lọc/phân trang. |
-| `GET /api/returns/{returnId}` | SALES, ADMIN, WAREHOUSE | Snapshot đơn, dòng trả, ảnh, trạng thái, kiểm tra kho, lịch sử và sổ hoàn. |
-| `POST /api/sales/returns/{returnId}/triage` | SALES + CSRF | `{severity, note}`; MINOR bị từ chối, hai mức còn lại chuyển ADMIN. |
-| `POST /api/admin/returns/{returnId}/decision` | ADMIN + CSRF | `{decision: APPROVE\|REJECT, reason}`. |
-| `POST /api/warehouse/returns/{returnId}/receive` | WAREHOUSE + CSRF | `{checklist, resalableQuantities: [{orderItemId, resalableQuantity}]}`; mọi dòng yêu cầu phải được kiểm tra, số lượng nhập lại không vượt số lượng trả. |
+| `POST /orders/{orderId}/returns` | CUSTOMER sở hữu đơn + CSRF | Tạo yêu cầu với `expectedVersion`, `issueCategory`, `reason`, `items: [{orderItemId, quantity}]`, `photos: string[]`; không tự duyệt/hoàn tiền. |
+| `GET /returns` | SALES, ADMIN, WAREHOUSE | Danh sách lọc/phân trang. |
+| `GET /returns/{returnId}` | SALES, ADMIN, WAREHOUSE | Snapshot đơn, dòng trả, ảnh, trạng thái, kiểm tra kho, lịch sử và sổ hoàn. |
+| `POST /sales/returns/{returnId}/triage` | SALES + CSRF | `{severity, note}`; MINOR bị từ chối, hai mức còn lại chuyển ADMIN. |
+| `POST /admin/returns/{returnId}/decision` | ADMIN + CSRF | `{decision: APPROVE\|REJECT, reason}`. |
+| `POST /warehouse/returns/{returnId}/receive` | WAREHOUSE + CSRF | `{checklist, resalableQuantities: [{orderItemId, resalableQuantity}]}`; mọi dòng yêu cầu phải được kiểm tra, số lượng nhập lại không vượt số lượng trả. |
 
 Các POST ghi dữ liệu cần `Idempotency-Key`. Thay đổi trạng thái, người xử lý, ghi chú và chi tiết được lưu trong `order_return_status_history`. Việc nhận kho, nhập tồn, ledger hoàn tiền, trạng thái đơn/thanh toán và idempotency commit cùng transaction.
 
