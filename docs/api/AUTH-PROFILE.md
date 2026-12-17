@@ -1,6 +1,6 @@
 # Auth, hồ sơ và địa chỉ — CUS-01..05
 
-Phiên bản contract: 3, ngày 16/10/2026 (thay bản mock 06/10; v3 thêm đổi email, ảnh đại diện, giới hạn theo IP). Lưu trữ MySQL qua PDO, phiên PHP phía máy chủ. Đăng ký chỉ tạo CUSTOMER; không tự đăng ký role nội bộ. OTP SMS không thuộc MVP.
+Phiên bản contract: 3, ngày 16/10/2026 (thay bản mock 06/10; v3 thêm đổi email, ảnh đại diện, giới hạn theo IP). Lưu trữ MySQL qua PDO, phiên PHP phía máy chủ. Đăng ký chỉ tạo CUSTOMER; không tự đăng ký role nội bộ. Email (đăng ký, đổi email, ADMIN tạo/sửa người dùng) chỉ nhận `@gmail.com` hoặc `@gm.uit.edu.vn`; email khác → 422. OTP SMS không thuộc MVP.
 
 Source: `server/index.php` → `routes/{auth,user}-routes.php` → `controllers/{auth,user}-controller.php` → `services/{auth,user}-service.php` → `models/user-model.php`. Guard: `middleware/role-middleware.php` (`requireRole`, `requireSessionRole`, `requireAdmin`), validation: `middleware/validation-middleware.php` (khối global).
 
@@ -40,10 +40,10 @@ Không có principal/hết hạn: 401; sai role hoặc role lạ: 403. ADMIN kh�
 | --- | --- | --- |
 | GET `/auth/me` | — | Session (user=null nếu chưa đăng nhập) |
 | POST `/auth/register` | `{ fullName, email, phone?, password }` | HTTP 201, Session CUSTOMER |
-| POST `/auth/login` | `{ identifier, password }` (email hoặc số điện thoại) | Session CUSTOMER |
-| POST `/auth/staff/login` | `{ identifier, password }` | Session ADMIN/SALES/WAREHOUSE |
+| POST `/auth/login` | `{ identifier, password }` (email hoặc số điện thoại) | Session cho mọi vai trò (cổng đăng nhập chung từ 16/12/2026); giao diện đưa về trang theo vai trò. Tài khoản bị khóa đúng mật khẩu → 403 |
+| POST `/auth/staff/login` | `{ identifier, password }` | Session ADMIN/SALES/WAREHOUSE/TECHNICIAN; CUSTOMER nhận 401 (giữ cho tương thích) |
 | POST `/auth/password/change` | `{ currentPassword, newPassword }` | Session mới; phiên khác bị hủy |
-| POST `/auth/password-reset/request` | `{ contact }` | `{ challengeId, previewCode, retryAfterSeconds: 30, expiresInSeconds: 300, demo: true }` |
+| POST `/auth/password-reset/request` | `{ contact }` | `{ challengeId, email, previewCode, retryAfterSeconds: 30, expiresInSeconds: 300, demo: true }`; `email` luôn **đã che** (ví dụ `c***@gmail.com`) để không lộ địa chỉ cho người chưa đăng nhập |
 | POST `/auth/password-reset/verify` | `{ challengeId, code }` | `{ resetToken }` |
 | POST `/auth/password-reset/confirm` | `{ resetToken, newPassword }` | `{ passwordChanged: true }`; không tự đăng nhập |
 | POST `/auth/email-change/request` | `{ newEmail, currentPassword }` (đã đăng nhập) | `{ challengeId, email, previewCode, expiresInSeconds: 300, demo: true }` |
@@ -94,7 +94,7 @@ Chỉ `ADMIN` được gọi. Bốn role cố định là `CUSTOMER`, `ADMIN`, `
 | PATCH `/admin/users/{id}` | ADMIN | Một hoặc nhiều trường `{ fullName?, email?, phone?, role? }` | UserAdmin sau cập nhật |
 | PATCH `/admin/users/{id}/status` | ADMIN | `{ status: "ACTIVE" | "DISABLED", reason }` (lý do 3–255 ký tự) | UserAdmin sau thay đổi |
 
-UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân viên mới", "email": "staff@example.test", "phone": "0901234567", "role": "SALES", "password": "TempPass123" }`. Ví dụ danh sách trả một user với `id` dạng chuỗi, `fullName`, `email`, `phone`, `role`, `status`, `createdAt`, `lastLoginAt`, `lockedUntil`, `adminLockedAt`, `lockReason`.
+UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân viên mới", "email": "staff@gmail.com", "phone": "0901234567", "role": "SALES", "password": "TempPass123" }`. Ví dụ danh sách trả một user với `id` dạng chuỗi, `fullName`, `email`, `phone`, `role`, `status`, `createdAt`, `lastLoginAt`, `lockedUntil`, `adminLockedAt`, `lockReason`.
 
 - Email chuẩn hóa chữ thường, số điện thoại chuẩn hóa theo quy tắc CUS-01; email/điện thoại trùng → 409. Mật khẩu giữ nguyên whitespace và theo quy tắc 8–200 ký tự có chữ và số; server chỉ lưu `password_hash`.
 - `status=DISABLED` là khóa do quản trị viên; khác với `locked_until` (khóa tạm do đăng nhập sai). Khóa/mở khóa đều cần lý do, đổi status và ghi audit trong cùng transaction. Đăng xuất có hiệu lực ở request kế tiếp vì session kiểm tra lại role/status.

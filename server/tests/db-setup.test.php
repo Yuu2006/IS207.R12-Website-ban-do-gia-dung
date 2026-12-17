@@ -40,4 +40,18 @@ foreach ($paymentRows as $row) {
     ensureSetup(($orderStatus[$row[1]] ?? null) === [$row[2], $row[3]], "seed 008 payment {$row[1]} matches order method/payment_status: " . json_encode([$row, $orderStatus[$row[1]] ?? null]));
 }
 
+// Patch 001: phải đổi đúng các tài khoản demo mà seed tạo (<tên>.homecare@gmail.com) và không thêm tài khoản nào khác.
+$seedEmails = [];
+foreach (glob(__DIR__ . '/../db/seeds/*.sql') as $file) {
+    preg_match_all('/([a-z]+(?:\.[a-z]+)?)\.homecare@gmail\.com/', (string) file_get_contents($file), $m);
+    foreach ($m[1] as $local) $seedEmails[$local] = true;
+}
+$patch = (string) file_get_contents(__DIR__ . '/../db/patches/001_demo_emails_gmail.sql');
+preg_match_all("/'([a-z.]+)@example\.test'/", $patch, $patchRows);
+$patchEmails = array_flip($patchRows[1]);
+ksort($seedEmails);
+ksort($patchEmails);
+ensureSetup(count($seedEmails) === 12, 'seeds create 12 demo accounts: ' . implode(',', array_keys($seedEmails)));
+ensureSetup(array_keys($seedEmails) === array_keys($patchEmails), 'patch 001 renames exactly the demo accounts: ' . json_encode([array_keys($seedEmails), array_keys($patchEmails)]));
+
 echo "PASS: {$passed} db setup checks.\n";

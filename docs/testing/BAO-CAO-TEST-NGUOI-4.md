@@ -180,36 +180,36 @@ Thực tế: 3/14 ảnh sản phẩm từ cdnv2.tgdd.vn không tải được tr
 ## 5. Dữ liệu tôi để lại trong DB cục bộ
 
 - Đánh giá #42 (sản phẩm 48), 2 cập nhật 30/90 ngày (đánh giá #18, #6).
-- Quy tắc bảo trì `test_d05_gas` (id 9); đơn #99 của `customer@example.test` (5 thiết bị mới từ đơn này, mua nhầm cả giỏ lúc đầu: tủ lạnh 520L ×1, tủ lạnh 600L ×2, máy lạnh Casper 1 HP ×2); đơn nhầm #98 đã hủy.
+- Quy tắc bảo trì `test_d05_gas` (id 9); đơn #99 của `customer.homecare@gmail.com` (5 thiết bị mới từ đơn này, mua nhầm cả giỏ lúc đầu: tủ lạnh 520L ×1, tủ lạnh 600L ×2, máy lạnh Casper 1 HP ×2); đơn nhầm #98 đã hủy.
 - Yêu cầu bảo hành #5–#11 (`SC-20261215-…`), một đơn đã đổi máy Electrolux (tồn `TL-018-A` 11 → 10) và một đổi máy LG (tồn `MG-013-A` 13 → 12; tôi đã xuất 13 rồi nhập lại 13 để thử hết hàng).
 - Đơn thuê #3–#11 (đa số `CANCELLED`/`CLOSED`). Kho thuê `ML-005-01` đã trả về 3 như ban đầu.
-- Giỏ của `customer@example.test` giữ nguyên (TL-001-01 ×1, TL-002-01 ×2).
+- Giỏ của `customer.homecare@gmail.com` giữ nguyên (TL-001-01 ×1, TL-002-01 ×2).
 
 ## 6. Hướng dẫn đăng nhập từng bước
 
-Mật khẩu mọi tài khoản: `Demo@1234567890!`. Luôn dùng `localhost`, không dùng `127.0.0.1`.
+Mật khẩu mọi tài khoản: `Demo@1234567890!`. Luôn dùng `localhost`, không dùng `127.0.0.1`. Cập nhật 17/12/2026: email demo đã đổi từ `<tên>@example.test` sang `<tên>.homecare@gmail.com` (DB cũ vá bằng `server/db/patches/001_demo_emails_gmail.sql`, xem `server/db/README.md`); các email trong bảng dưới đã theo tên mới.
 
 **Lưu ý môi trường máy này:** cổng 5173 của `localhost` đang bị một dự án khác (một Vite khác, process `node`) chiếm ở IPv6, nên trình duyệt mở `http://localhost:5173` sẽ ra trang cá nhân "Nguyễn Tuấn Vũ" chứ không phải HomeCare. Cần tắt dự án đó trước khi test, hoặc chạy client cổng khác (tôi đã dùng cổng 5175 và cho API nhận thêm origin đó; đã dọn lại).
 
-### Tài khoản khách `customer@example.test` (D01–D13, D22 phía khách, D24–D31 phía khách)
+### Tài khoản khách `customer.homecare@gmail.com` (D01–D13, D22 phía khách, D24–D31 phía khách)
 
 1. Mở `http://localhost:5173/login`.
-2. Bấm nút "Điền tài khoản khách customer@example.test" (hoặc tự gõ email), nhập mật khẩu.
+2. Gõ email `customer.homecare@gmail.com` và mật khẩu (trang đăng nhập không còn nút điền sẵn).
 3. Bấm "Đăng nhập", đợi header hiện tên "Nguyễn Minh" rồi mới chuyển trang.
 4. Các trang dùng: `/account/devices` (D05–D07), `/account/warranty` (D08, D10–D13, D18, D19), `/warranty` (D08, D09), `/products/{id}` (D01–D03), `/rentals`, `/products/26?tab=rent` (D24–D26), `/account/rentals` (D27–D31).
 
-### Nhân viên (đăng nhập tại `/internal/login`, không dùng `/login`)
+### Nhân viên (cùng đăng nhập ở `/login`; `/internal/login` chỉ chuyển hướng về đó)
 
 | Việc | Tài khoản | Trang |
 | --- | --- | --- |
-| D14, D15, D17, D18 (báo giá), D22; xác nhận đơn thuê D27 | `sales@example.test` | `/sales/warranty`, `/sales/rentals` |
-| D16, D18–D20 chẩn đoán, sửa, hoàn tất | `technician@example.test` | `/technician` |
-| D20, D21 xuất máy đổi; D27–D28 bàn giao, thu hồi, kiểm tra | `warehouse@example.test` | `/warehouse/warranty`, `/warehouse/rentals` |
-| D04, D05, D23, D31 quản trị | `admin@example.test` | `/admin/reviews`, `/admin/care-rules`, `/admin/rental-configs` |
+| D14, D15, D17, D18 (báo giá), D22; xác nhận đơn thuê D27 | `sales.homecare@gmail.com` | `/sales/warranty`, `/sales/rentals` |
+| D16, D18–D20 chẩn đoán, sửa, hoàn tất | `technician.homecare@gmail.com` | `/technician` |
+| D20, D21 xuất máy đổi; D27–D28 bàn giao, thu hồi, kiểm tra | `warehouse.homecare@gmail.com` | `/warehouse/warranty`, `/warehouse/rentals` |
+| D04, D05, D23, D31 quản trị | `admin.homecare@gmail.com` | `/admin/reviews`, `/admin/care-rules`, `/admin/rental-configs` |
 
 Từng bước cho nhân viên:
 
-1. Mở `http://localhost:5173/internal/login`.
+1. Mở `http://localhost:5173/login`.
 2. Nhập email ở bảng trên và mật khẩu, bấm đăng nhập; hệ thống đưa về `/sales`, `/technician`, `/warehouse` hoặc `/admin` tùy vai trò.
 3. Muốn đổi vai trò: bấm "Đăng xuất" ở cuối menu trái, hoặc dùng một cửa sổ ẩn danh riêng cho vai trò thứ hai (cần cả khách và nhân viên cùng lúc, ví dụ D14, D22).
 4. Nhớ rằng mỗi vai trò chỉ thấy phần của mình: SALES mở `/warehouse/rentals` sẽ thấy "Không có quyền truy cập".

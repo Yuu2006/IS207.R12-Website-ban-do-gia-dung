@@ -74,9 +74,15 @@ Script dùng đúng thứ tự này; khi áp thủ công (Workbench, `mysql < fi
 
 Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Seed `013_catalog_expansion_images` (chạy sau 012) thêm URL ảnh sản phẩm thật cùng loại từ Điện Máy Xanh cho các sản phẩm của 012 chưa có ảnh (chỉ cho demo; không ghi đè ảnh đã có; 5 danh mục chưa tìm được ảnh phù hợp). Seed `017_warranty_repair` (tài khoản kỹ thuật viên demo, phiếu bảo hành và 3 yêu cầu mẫu; cần migration 028 và seed 010). Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
 
-`seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`); seed `013` thêm `technician.homecare@gmail.com` (cùng mật khẩu). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
+`seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`); seed `017` thêm `technician.homecare@gmail.com` (cùng mật khẩu). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
 
-Đổi email demo (luật đăng ký chỉ nhận `@gmail.com`/`@gm.uit.edu.vn`): tài khoản demo cũ có đuôi `@example.test`. DB đã seed trước đó giữ email cũ và các seed sau (tra cứu theo email) sẽ không tìm thấy; đổi tại chỗ bằng `UPDATE users SET email = REPLACE(email, '@example.test', '.homecare@gmail.com') WHERE email LIKE '%@example.test';` (sao lưu trước), hoặc dựng lại DB mới.
+Đổi email demo: luật đăng ký chỉ nhận `@gmail.com`/`@gm.uit.edu.vn`, nên 12 tài khoản demo đổi từ `<tên>@example.test` sang `<tên>.homecare@gmail.com`. DB dựng mới từ seed đã đúng. DB **đã seed trước đó** vẫn giữ email cũ (đăng nhập bằng email mới trả 401) và các seed sau tra cứu theo email sẽ không thấy; vá bằng `server/db/patches/001_demo_emails_gmail.sql` (sao lưu trước; chạy lại nhiều lần vẫn an toàn, chỉ đổi đúng 12 tài khoản demo, không đụng tài khoản khác):
+
+```powershell
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" household_ecommerce < /docker-entrypoint-initdb.d/patches/001_demo_emails_gmail.sql'
+```
+
+Hoặc dựng lại DB mới. `server/tests/db-setup.test.php` kiểm tra câu vá khớp đúng các tài khoản mà seed tạo.
 
 Seed `015_rentals_demo` (sau 013/014 tùy chọn) bật cho thuê 3 SKU demo (`ML-005-01`, `TL-002-01`, `MG-002-01`), chuyển máy từ tồn bán sang kho thuê có log và tạo 2 đơn thuê mẫu cho `customer.homecare@gmail.com`.
 

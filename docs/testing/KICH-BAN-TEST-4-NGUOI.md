@@ -13,12 +13,14 @@ Soạn ngày 13/12/2026 theo code ở `develop` (commit `ce2b052`). Kết quả 
 
 Mật khẩu chung mọi tài khoản demo: `Demo@1234567890!`.
 
-| Vai trò | Email | Đăng nhập tại |
+| Vai trò | Email | Đăng nhập tại (một cổng chung) |
 | --- | --- | --- |
-| ADMIN | `admin.homecare@gmail.com` | `/internal/login` |
-| SALES | `sales.homecare@gmail.com` | `/internal/login` |
-| WAREHOUSE | `warehouse.homecare@gmail.com` | `/internal/login` |
-| TECHNICIAN | `technician.homecare@gmail.com` | `/internal/login` |
+| ADMIN | `admin.homecare@gmail.com` | `/login` |
+| SALES | `sales.homecare@gmail.com` | `/login` |
+| WAREHOUSE | `warehouse.homecare@gmail.com` | `/login` |
+| TECHNICIAN | `technician.homecare@gmail.com` | `/login` |
+
+Mọi vai trò đăng nhập ở `/login` rồi được đưa về trang của mình; `/internal/login` và `/internal` chỉ chuyển hướng về `/login`. DB đã seed trước khi đổi email vẫn có tài khoản `@example.test`: vá bằng `server/db/patches/001_demo_emails_gmail.sql` (xem `server/db/README.md`) hoặc dựng DB mới.
 
 ## 1. Điều kiện chung
 
@@ -66,7 +68,8 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 - Luôn dùng `localhost` (không trộn `127.0.0.1`), nếu không mất cookie phiên.
 - Mở DevTools → Network để đọc HTTP status và `errors.code`; giao diện thường chỉ hiện `message`.
 - Cần hai vai trò cùng lúc: dùng cửa sổ thường + ẩn danh.
-- Đăng nhập quá 10 lần/phút → 429; sai mật khẩu 5 lần → khóa 15 phút; 30 lần sai/15 phút trên một IP → chặn cả IP.
+- Đăng nhập quá 10 lần/phút → 429; sai mật khẩu 5 lần → khóa 15 phút; 30 lần sai/15 phút trên một IP → chặn cả IP (kể cả script test thất bại cũng tính; chặn xong phải chờ 15 phút).
+- ID sản phẩm/SKU khác nhau giữa các DB (DB seed mới khác DB cũ): luôn tìm theo mã SKU hoặc tên, không dựa vào số ID.
 - Không `down -v`, không DROP/TRUNCATE nếu chưa báo nhóm.
 
 **Đạt một ca:** đúng output mong đợi, không lỗi 500, không lỗi đỏ mới trong Console, không trắng trang.
@@ -88,7 +91,7 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 | A04 | `/login` đúng tài khoản rồi F5 | Vẫn đăng nhập, header hiện tên | |
 | A05 | `/login` sai mật khẩu; email không tồn tại | Cùng một thông báo "Tài khoản hoặc mật khẩu chưa đúng." (401) | |
 | A06 | Sai mật khẩu 5 lần, lần 6 nhập đúng (dùng tài khoản tự tạo) | 429 "Đăng nhập sai quá nhiều lần. Hãy thử lại sau 15 phút." | |
-| A07 | Khách đăng nhập ở `/internal/login`; nhân viên đăng nhập ở `/login` | Đều bị từ chối 401, cùng thông báo như A05 | |
+| A07 | Khách và nhân viên cùng đăng nhập ở `/login`; mở `/internal/login` | Mỗi vai trò vào đúng trang của mình; `/internal/login` chuyển về `/login`; vẫn 401 khi sai mật khẩu, cùng thông báo như A05 | |
 | A08 | Đăng nhập lần lượt ADMIN, SALES, WAREHOUSE, TECHNICIAN | Vào đúng `/admin`, `/sales`, `/warehouse`, `/technician`; menu đúng vai trò | |
 | A09 | Đăng xuất rồi bấm Back / mở lại URL cần quyền | Bị đưa về đăng nhập, không thấy dữ liệu cũ | |
 | A10 | `/forgot-password` bằng tài khoản tự tạo → lấy mã hiển thị → đặt mật khẩu mới | Mật khẩu mới đăng nhập được, mật khẩu cũ không | |
@@ -200,7 +203,7 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 | C07 | 1 máy `MG-002-01`, mã `KHAITRUONG10` | Giảm **1.000.000** (mức trần), phí ship 0, tổng **10.790.000** | |
 | C08 | Đổi mã `MAYGIAT5`; `THANTHIET` | Tổng **11.200.500**; tổng **10.990.000** | |
 | C09 | Mã `GIAM500K` (đơn tối thiểu 15 triệu) | `VOUCHER_MINIMUM_NOT_MET`; tăng lên 2 máy thì giảm 500.000 | |
-| C10 | Lần lượt `HETLUOT`, `HETHAN`, `TETSALE`, `TAMTAT`, `KHONGCO` | `HETLUOT`: hết lượt; còn lại: `VOUCHER_INVALID`; tổng không đổi | |
+| C10 | Lần lượt `HETLUOT`, `HETHAN`, `TETSALE`, `TAMTAT`, `KHONGCO` | `HETLUOT`: hết lượt; còn lại: `VOUCHER_INVALID`; tổng không đổi. Lưu ý: `TETSALE` chỉ "chưa có hiệu lực" trong 30 ngày đầu sau khi seed (ngày bắt đầu = lúc seed + 30 ngày); quá hạn đó nó áp dụng được, khi ấy bỏ qua `TETSALE` hoặc tự tạo voucher bắt đầu ở tương lai ở ca C12 | |
 | C11 | Đơn dưới 500.000đ (1 cái `SP-0037-01`, 345.000đ) và trên 500.000đ (2 cái) | Phí ship 30.000 và 0 | |
 | C12 | ADMIN `/admin/vouchers`: tạo mã, sửa, tắt, xem lượt dùng; thử mã trùng, `endsOn` trước `startsOn` | Tạo/sửa đúng; trùng 409; ngày sai 422; mã tắt không áp được | |
 
