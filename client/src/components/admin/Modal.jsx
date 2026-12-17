@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef } from 'react';
 
 // Hộp thoại nổi dùng <dialog> gốc: tự khóa focus, Esc để đóng, lớp nền che trang. Đóng bằng nút hoặc Esc, không đóng khi bấm nền để khỏi mất dữ liệu đang nhập.
 // role="alertdialog" cho hộp xác nhận; description liên kết bằng aria-describedby. icon: bố cục hộp xác nhận (biểu tượng tròn, không nút đóng) của template; bare: không tiêu đề, nội dung tự dựng (trang xem trước).
-export default function Modal({ title, description, role, onClose, wide = false, icon, bare = false, className = '', children }) {
+export default function Modal({ title, description, role, onClose, wide = false, icon, bare = false, className = '', footer, children }) {
   const ref = useRef(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -18,6 +18,7 @@ export default function Modal({ title, description, role, onClose, wide = false,
     {bare ? children : icon ? <div className="hc-alertbox"><span className="hc-alert-icon" aria-hidden="true">{icon}</span>{heading}{children}</div> : <>
       <header className="hc-modal-head">{heading}<button className="hc-modal-close" type="button" aria-label="Đóng" onClick={onClose}><X size={18} aria-hidden="true" /></button></header>
       <div className="hc-modal-body">{children}</div>
+      {footer && <footer className="hc-modal-foot">{footer}</footer>}
     </>}
   </dialog>;
 }

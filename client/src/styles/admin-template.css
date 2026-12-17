@@ -2229,3 +2229,207 @@
 .ad-card-head h2 {
   white-space: nowrap;
 }
+
+/* ===== Hộp thêm/sửa sản phẩm (.hc-pm): nền xám nhạt, mỗi khối một thẻ trắng, nút lưu cố định ở chân hộp ===== */
+.hc-app--staff .hc-modal.hc-pm {
+  width: min(860px, calc(100vw - 24px));
+}
+.hc-app--staff .hc-pm .hc-modal-body {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 20px 24px;
+  background: var(--bg-page);
+}
+.hc-app--staff .hc-pm #product-form,
+.hc-app--staff .hc-pm .hc-subform {
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+.hc-app--staff .hc-pm .hc-subform h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.hc-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--bg-mute);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.hc-pm .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.hc-app--staff .hc-modal-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+}
+.hc-modal-foot .hc-footer-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.hc-modal-foot .hc-actions {
+  flex-wrap: nowrap;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* Bảng SKU gọn: số căn phải, trạng thái dạng nhãn, nút nhỏ. */
+.hc-app--staff .hc-table--compact {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.hc-app--staff .hc-table--compact th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.hc-app--staff .hc-table--compact td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.hc-app--staff .hc-table--compact tbody tr:last-child td {
+  border-bottom: 0;
+}
+.hc-table--compact .is-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hc-app--staff .hc-table--compact .hc-row-actions {
+  justify-content: flex-end;
+  gap: 6px;
+}
+.hc-app--staff .hc-table--compact .hc-row-actions .hc-text-button {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+/* Vùng tải ảnh: một hàng gọn thay vì khối cao. */
+.hc-subform .hc-dz {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  text-align: left;
+}
+.hc-subform .hc-dz .hc-dz-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.hc-subform .hc-dz .hc-dz-text span {
+  color: var(--text);
+  font-weight: 600;
+}
+.hc-subform .hc-dz .hc-file-button {
+  flex: none;
+  margin: 0;
+}
+
+/* Lưới ảnh: thẻ nhỏ, nhãn "Đại diện" nằm trên ảnh, thứ tự và xóa cùng một hàng. */
+.hc-app--staff .hc-pm .hc-image-grid {
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.hc-app--staff .hc-pm .hc-image-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 10px;
+}
+.hc-app--staff .hc-pm .hc-image-card.is-primary {
+  border-color: var(--accent);
+}
+.hc-pm .hc-image-card > .hc-image-thumb,
+.hc-pm .hc-image-card > .hc-text-button:not(.hc-danger) {
+  grid-column: 1 / -1;
+}
+.hc-image-thumb {
+  position: relative;
+}
+.hc-image-thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.hc-app--staff .hc-image-thumb .hc-badge {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  padding: 2px 8px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11.5px;
+}
+.hc-app--staff .hc-pm .hc-image-card > .hc-text-button:not(.hc-danger) {
+  min-height: 30px;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12.5px;
+}
+.hc-app--staff .hc-pm .hc-image-card .hc-check {
+  justify-content: flex-start;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.hc-app--staff .hc-pm .hc-image-card .hc-check input {
+  width: 46px;
+  height: 32px;
+}
+.hc-app--staff .hc-pm .hc-image-card .hc-danger {
+  min-height: 0;
+  padding: 0 2px;
+  font-size: 12.5px;
+}
+
+/* Thêm thuộc tính: tách khỏi form thông số bằng đường kẻ, các ô nằm trên một hàng. */
+.hc-pm .hc-inline-form {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) 110px 100px auto;
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--border-input);
+}
+@media (max-width: 760px) {
+  .hc-pm .hc-inline-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .hc-app--staff .hc-modal-foot {
+    flex-wrap: wrap;
+    padding: 12px 18px;
+  }
+}
