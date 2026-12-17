@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ArrowLeftRight, Minus, Package, Plus, ShieldCheck, ShoppingCart, Truck, Zap } from 'lucide-react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { redirectToLoginOnUnauthorized } from '../../utils/customer-session.js';
 import { API_URL } from '../../services/http-client.js';
 import { getProduct, getProductAttributes } from '../../services/catalog-service.js';
 import { listRentalProducts } from '../../services/rental-service.js';
@@ -60,6 +61,7 @@ export default function LiveCatalogProductPage() {
   const { id } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const orderService = useOrderService();
   const [product, setProduct] = useState(null);
   const [attributes, setAttributes] = useState([]);
@@ -178,6 +180,7 @@ export default function LiveCatalogProductPage() {
       setActionError(false);
       setActionMessage(`Đã thêm ${quantity} sản phẩm vào giỏ hàng.`);
     } catch (failure) {
+      if (redirectToLoginOnUnauthorized(failure, navigate, location)) return;
       setActionError(true);
       setActionMessage(failure.message || 'Không thể thêm sản phẩm vào giỏ hàng.');
     } finally {
