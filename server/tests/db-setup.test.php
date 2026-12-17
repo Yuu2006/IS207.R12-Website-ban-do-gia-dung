@@ -29,4 +29,15 @@ foreach (setupMigrations() as $item) {
     ensureSetup(setupSplitSql((string) file_get_contents($path)) !== [], "parses: {$item['name']}");
 }
 
+// Seed 008: trạng thái sổ thanh toán phải khớp orders.payment_status (payment-service so hai giá trị này, lệch là 409 PAYMENT_CONFLICT).
+$seed = (string) file_get_contents(__DIR__ . '/../db/seeds/008_orders_payments.sql');
+preg_match_all("/INSERT IGNORE INTO orders .*?SELECT '(HC\\d+)'.*?'(COD|VNPAY|BANK_TRANSFER)', '(\\w+)', '\\w+'/", $seed, $orderRows, PREG_SET_ORDER);
+$orderStatus = [];
+foreach ($orderRows as $row) $orderStatus[$row[1]] = [$row[2], $row[3]];
+preg_match_all("/'PAY-(HC\\d+)', (?:NULL|'\\w+'), '(\\w+)', \\d+, '(\\w+)'/", $seed, $paymentRows, PREG_SET_ORDER);
+ensureSetup(count($paymentRows) > 40, 'seed 008 payments parsed');
+foreach ($paymentRows as $row) {
+    ensureSetup(($orderStatus[$row[1]] ?? null) === [$row[2], $row[3]], "seed 008 payment {$row[1]} matches order method/payment_status: " . json_encode([$row, $orderStatus[$row[1]] ?? null]));
+}
+
 echo "PASS: {$passed} db setup checks.\n";
