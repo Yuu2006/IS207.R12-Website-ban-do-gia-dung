@@ -16,8 +16,8 @@ const day = value => value.split('-').reverse().join('/');
 const usageColumns = [
   { key: 'time', label: 'Thời gian', width: '130px', render: row => dateTime(row.usedAt) },
   { key: 'code', label: 'Mã voucher', render: row => <span className="ad-strong">{row.code}</span> },
-  { key: 'order', label: 'Đơn hàng', render: row => <>{row.orderCode}{row.released && <span className="hc-badge hc-badge--mute"> Đã nhả lượt</span>}</> },
-  { key: 'customer', label: 'Khách hàng', width: 'minmax(0, 1.5fr)', render: row => row.customerName },
+  { key: 'order', label: 'Đơn hàng', width: 'minmax(0, 2fr)', title: row => row.orderCode, render: row => <>{row.orderCode}{row.released && <span className="hc-badge hc-badge--mute"> Đã nhả lượt</span>}</> },
+  { key: 'customer', label: 'Khách hàng', width: 'minmax(0, 1.2fr)', title: row => row.customerName, render: row => row.customerName },
   { key: 'amount', label: 'Số tiền giảm', render: row => formatPrice(Number(row.discountAmount)) },
 ];
 
@@ -118,7 +118,7 @@ export default function VoucherAdminPage() {
     </section>
     <section className="hc-card ad-card" aria-labelledby="voucher-usage-title">
       <h2 className="ad-card-title" id="voucher-usage-title">Lượt sử dụng gần đây</h2>
-      <DataTable bare label="Lượt sử dụng voucher gần đây" cols={usageColumns} rows={usages} rowKey={row => row.id} empty="Chưa có đơn nào dùng voucher." />
+      <DataTable bare label="Lượt sử dụng voucher gần đây" cols={usageColumns} rows={usages} rowKey={row => row.id} nowrap minCol={90} empty="Chưa có đơn nào dùng voucher." />
     </section>
     {open && <Modal wide title={isNew ? 'Tạo voucher' : `Sửa voucher ${editing.code}`} description="Thiết lập mã giảm giá, điều kiện áp dụng và thời hạn (theo giờ Việt Nam)." onClose={() => !saving && setEditing(null)}>
       <form className="hc-form" noValidate onSubmit={save}>

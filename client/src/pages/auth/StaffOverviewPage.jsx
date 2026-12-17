@@ -26,7 +26,7 @@ const movementBadges = {
 };
 const movementColumns = [
   { key: 'time', label: 'Thời gian', width: '130px', render: item => <span className="ad-muted">{formatTime(item.created_at)}</span> },
-  { key: 'product', label: 'Sản phẩm', width: 'minmax(0, 2fr)', render: item => <div><b className="ad-strong">{item.sku}</b><span className="ad-sub">{item.variant_name}</span></div> },
+  { key: 'product', label: 'Sản phẩm', width: 'minmax(0, 2fr)', title: item => `${item.sku} · ${item.variant_name}`, render: item => <div><b className="ad-strong">{item.sku}</b><span className="ad-sub">{item.variant_name}</span></div> },
   { key: 'type', label: 'Loại', width: '165px', render: item => { const [label, tone] = movementBadges[item.movement_type] || [item.movement_type, 'mute']; return <span className={`hc-badge hc-badge--${tone}`}>{label}</span>; } },
   { key: 'change', label: 'Số lượng', width: '96px', align: 'right', render: item => { const change = Number(item.quantity_change); return <span className={change > 0 ? 'ad-plus' : 'ad-minus'}>{change > 0 ? `+${change}` : change}</span>; } },
   { key: 'actor', label: 'Người thực hiện', width: 'minmax(0, 1.2fr)', render: item => item.performed_by_name || 'Hệ thống' },
@@ -72,7 +72,7 @@ function RecentMovements() {
     {error && <p className="hc-error ad-pad" role="alert">{error} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
     {!items && !error && <p className="hc-muted ad-pad" role="status">Đang tải hoạt động kho…</p>}
     {items?.length === 0 && <p className="hc-muted ad-pad">Chưa có phiếu nhập xuất nào.</p>}
-    {items?.length > 0 && <DataTable bare label="Hoạt động kho gần đây" cols={movementColumns} rows={items} rowKey={item => item.id} />}
+    {items?.length > 0 && <DataTable bare label="Hoạt động kho gần đây" cols={movementColumns} rows={items} rowKey={item => item.id} nowrap minCol={90} />}
   </section>;
 }
 

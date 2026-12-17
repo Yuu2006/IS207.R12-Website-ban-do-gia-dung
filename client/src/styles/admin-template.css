@@ -2171,3 +2171,61 @@
 .hc-app--staff .hc-main .ad-select {
   min-width: 160px;
 }
+
+/* Bảng một dòng mỗi ô: chữ dài cắt bằng dấu "…" thay vì xuống dòng (xem tooltip title của ô). */
+.ad-table--nowrap .ad-row > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ad-table--nowrap .ad-row b.ad-strong,
+.ad-table--nowrap .ad-row .ad-sub {
+  display: block;
+  overflow: hidden;
+  overflow-wrap: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Ô "Thứ tự" của ảnh sản phẩm: luật checkbox 18px làm ô số thu nhỏ như hộp tick. */
+.hc-app--staff .hc-image-card .hc-check {
+  justify-content: space-between;
+}
+.hc-app--staff .hc-image-card .hc-check input {
+  width: 64px;
+  height: 36px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+/* Thanh báo lỗi kèm nút "Thử lại": một hàng, nút nằm bên phải, biểu tượng cùng dòng với chữ. */
+.hc-app--staff .hc-error[role="alert"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.hc-app--staff .hc-error .hc-text-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--bad-text);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Tiêu đề thẻ và liên kết góc phải không rớt dòng. */
+.ad-card-head .ad-link {
+  flex: none;
+  white-space: nowrap;
+}
+.ad-card-head h2 {
+  white-space: nowrap;
+}
