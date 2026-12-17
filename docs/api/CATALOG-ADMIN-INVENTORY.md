@@ -38,7 +38,7 @@ Quy tắc:
 - Tiền nhận chuỗi/số nguyên dạng `^\d{1,12}(\.\d{1,2})?$` và lưu DECIMAL, không qua float; số thực JSON (`1500.5`) bị từ chối — gửi chuỗi `"1500.50"`. Giá khuyến mãi phải nhỏ hơn giá bán; `sale_ends_at` sau `sale_starts_at`; thời gian nhận `YYYY-MM-DD HH:MM[:SS]` hoặc `YYYY-MM-DDTHH:MM`. Đơn hàng vẫn lưu giá thực tế lúc mua (snapshot của module đơn).
 - `sku` duy nhất (409), không đổi sau khi tạo (422). Gửi `stock_quantity` → 422: tồn chỉ đổi qua điều chỉnh kho. `POST /api/products` của Lan Chi cũng bỏ qua `stock_quantity`.
 - Thao tác ảnh khóa dòng sản phẩm (`FOR UPDATE`) nên luôn đúng một ảnh đại diện. `GET /api/products/{id}` (công khai) trả thêm `images`, `GET /api/products` trả `primary_image`.
-- `image_url` phải là URL http(s) có đường dẫn `/uploads/products/<32 hex>.(jpg|png|webp)` — tức ảnh đã qua `POST /api/uploads/images` (kiểm MIME thực, ≤ 5 MB, ≤ 6000×6000, tên ngẫu nhiên). `.htaccess` chặn thực thi script trong `uploads/`.
+- `image_url` phải là URL http(s) có đường dẫn `/uploads/products/<32 hex>.(jpg|png|webp)` — tức ảnh đã qua `POST /api/uploads/images` (kiểm MIME thực, ≤ 5 MB, ≤ 6000×6000, tên ngẫu nhiên). `.htaccess` chặn thực thi script trong `uploads/`. Ảnh quá 5 MB (kể cả vượt `upload_max_filesize`/`post_max_size` trong `server/upload.ini`) trả 413 `{ "success": false, "message": "Ảnh tối đa 5 MB." }`; sau khi đổi `upload.ini` cần build lại image api (`docker compose up -d --build api`). Test: `API_TEST_URL=... node --test scripts/upload-limits-api.test.mjs`.
 - `attribute_key` dạng `^[a-z][a-z0-9_]*$`, duy nhất trong danh mục (409). Giá trị thông số để trống được giữ là "chưa có dữ liệu", không ghi 0.
 
 ## Trường bổ sung cho API của Lan Chi (migration 011)
