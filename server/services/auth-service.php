@@ -4,6 +4,7 @@ require_once __DIR__ . '/../models/user-model.php';
 require_once __DIR__ . '/../middleware/role-middleware.php';
 require_once __DIR__ . '/../middleware/validation-middleware.php';
 require_once __DIR__ . '/../models/audit-model.php';
+require_once __DIR__ . '/../utils/mailer.php';
 
 // Đăng ký/đăng nhập email-mật khẩu (CUS-01..03); principal lưu trong PHP session.
 class AuthService
@@ -54,7 +55,8 @@ class AuthService
         return ['user' => UserModel::publicUser($user), 'expiresAt' => $principal['expiresAt'] * 1000];
     }
 
-    // Khách đăng nhập tại /login, nhân viên tại /internal/login; sai cổng trả cùng lỗi 401 để không lộ role.
+    // Cổng /login hỗ trợ đăng nhập chung cho mọi vai trò hợp lệ rồi điều hướng theo role từ DB;
+    // cổng /internal/login ($staff = true) giữ riêng cho vai trò nhân viên để tương thích ngược.
     public function login(array $input, bool $staff): array
     {
         onlyFields($input, ['identifier', 'password']);
@@ -65,15 +67,20 @@ class AuthService
         $user = $this->model->findContact(normalizeContact($input['identifier']));
         if ($user && $user['locked_until'] && strtotime($user['locked_until'] . ' UTC') > time()) {
             // A failed attempt is unauthenticated; never attribute it to the account that was guessed.
-            $this->audit?->record(null, null, 'LOGIN_BLOCKED', 'auth', null, ['audience' => $staff ? 'staff' : 'customer']);
+            $this->audit?->record(null, null, 'LOGIN_BLOCKED', 'auth', null, ['audience' => $staff ? 'staff' : 'unified']);
             throw new ApiException('Đăng nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.', 429);
         }
         $valid = $user && password_verify($input['password'], $user['password_hash']);
         if ($user && !$valid) $this->model->recordLoginFailure((int) $user['id']);
-        $allowed = $valid && $user['status'] === 'ACTIVE' && in_array($user['role'], self::STAFF_ROLES, true) === $staff && in_array($user['role'], AUTH_ROLES, true);
+        $roleAllowed = $user && in_array($user['role'], AUTH_ROLES, true) && (!$staff || in_array($user['role'], self::STAFF_ROLES, true));
+        $allowed = $valid && $user['status'] === 'ACTIVE' && $roleAllowed;
         if ($this->clientIp !== '') $this->model->recordLoginAttempt($this->clientIp, $user ? (int) $user['id'] : null, $allowed);
+        if ($valid && $roleAllowed && $user['status'] !== 'ACTIVE') {
+            $this->audit?->record(null, null, 'LOGIN_BLOCKED', 'auth', null, ['audience' => $staff ? 'staff' : 'unified', 'reason' => 'DISABLED']);
+            throw new ApiException('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.', 403);
+        }
         if (!$allowed) {
-            $this->audit?->record(null, null, 'LOGIN_FAILED', 'auth', null, ['audience' => $staff ? 'staff' : 'customer']);
+            $this->audit?->record(null, null, 'LOGIN_FAILED', 'auth', null, ['audience' => $staff ? 'staff' : 'unified']);
             throw new ApiException('Tài khoản hoặc mật khẩu chưa đúng.', 401);
         }
         $this->model->resetLoginFailures((int) $user['id']);
@@ -81,7 +88,8 @@ class AuthService
             $user['password_hash'] = password_hash($input['password'], PASSWORD_DEFAULT);
             $this->model->updatePassword((int) $user['id'], $user['password_hash']);
         }
-        $this->audit?->record((int) $user['id'], $user['role'], 'LOGIN_SUCCESS', 'auth', (int) $user['id'], ['audience' => $staff ? 'staff' : 'customer']);
+        $audience = in_array($user['role'], self::STAFF_ROLES, true) ? 'staff' : 'customer';
+        $this->audit?->record((int) $user['id'], $user['role'], 'LOGIN_SUCCESS', 'auth', (int) $user['id'], ['audience' => $audience]);
         return $this->establish($user);
     }
 
@@ -114,10 +122,11 @@ class AuthService
         return $this->establish($user);
     }
 
-    // CUS-03 mô phỏng: chưa có dịch vụ email nên mã chỉ hiển thị ngoài production, không bao giờ gửi đi.
+    // CUS-03: gửi OTP đặt lại mật khẩu qua SMTP HTML khi đã cấu hình MAIL_HOST; fallback xem trước ở development.
     public function requestPasswordReset(array $input): array
     {
-        if (getenv('APP_ENV') === 'production') throw new ApiException('Khôi phục mật khẩu qua email chưa được cấu hình.', 503);
+        $mailerReady = isMailerConfigured();
+        if (getenv('APP_ENV') === 'production' && !$mailerReady) throw new ApiException('Khôi phục mật khẩu qua email chưa được cấu hình.', 503);
         onlyFields($input, ['contact']);
         if (!is_string($input['contact'] ?? null)) throw new ApiException('Hãy nhập email hoặc số điện thoại.', 422);
         $this->rateLimit('reset');
@@ -125,8 +134,18 @@ class AuthService
         $user = $this->model->findContact(normalizeContact($input['contact']));
         if (!$user || $user['status'] !== 'ACTIVE') throw new ApiException('Không tìm thấy tài khoản đang hoạt động với thông tin này.', 404);
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        if ($mailerReady) {
+            try {
+                sendOtpEmail((string) $user['email'], (string) ($user['full_name'] ?? ''), $code, 'password_reset', 5);
+            } catch (Throwable) {
+                throw new ApiException('Không thể gửi email xác nhận lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau.', 502);
+            }
+        }
         $this->state['reset'] = ['id' => bin2hex(random_bytes(16)), 'userId' => (int) $user['id'], 'code' => $code, 'expiresAt' => time() + 300, 'attempts' => 0, 'token' => null, 'sentAt' => time()];
-        return ['challengeId' => $this->state['reset']['id'], 'previewCode' => $code, 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'demo' => true];
+        if ($mailerReady) {
+            return ['challengeId' => $this->state['reset']['id'], 'email' => maskEmail((string) $user['email']), 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => true];
+        }
+        return ['challengeId' => $this->state['reset']['id'], 'email' => maskEmail((string) $user['email']), 'previewCode' => $code, 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => false, 'demo' => true];
     }
 
     public function verifyPasswordReset(array $input): array
@@ -155,15 +174,15 @@ class AuthService
         return ['passwordChanged' => true];
     }
 
-    // CUS-04: đổi email đăng nhập cần mật khẩu hiện tại + mã gửi tới email mới (mô phỏng: hiển thị mã, chặn ở production).
+    // CUS-04: đổi email đăng nhập cần mật khẩu hiện tại + mã gửi tới email mới (gửi SMTP thật khi đã cấu hình MAIL_HOST).
     public function requestEmailChange(array $input): array
     {
         $principal = requireRole($this->state['principal'] ?? null, AUTH_ROLES);
-        if (getenv('APP_ENV') === 'production') throw new ApiException('Xác minh email chưa được cấu hình.', 503);
+        $mailerReady = isMailerConfigured();
+        if (getenv('APP_ENV') === 'production' && !$mailerReady) throw new ApiException('Xác minh email chưa được cấu hình.', 503);
         onlyFields($input, ['newEmail', 'currentPassword']);
         $errors = [];
-        $email = normalizeContact(textValue($input['newEmail'] ?? '', 'newEmail', 255, true, $errors));
-        if (!isset($errors['newEmail']) && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $email)) $errors['newEmail'] = 'Email chưa hợp lệ.';
+        $email = emailValue($input['newEmail'] ?? '', 'newEmail', $errors);
         if ($errors) throw new ApiException('Hãy kiểm tra email mới.', 422, $errors);
         $this->rateLimit('email');
         $user = $this->model->findUser((int) $principal['id']);
@@ -171,8 +190,18 @@ class AuthService
         if ($email === $user['email']) throw new ApiException('Email mới trùng email hiện tại.', 422, ['newEmail' => 'Email mới trùng email hiện tại.']);
         if ($this->model->findContact($email)) throw new ApiException('Email đã được sử dụng.', 409, ['newEmail' => 'Email đã được sử dụng.']);
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+        if ($mailerReady) {
+            try {
+                sendOtpEmail($email, (string) ($user['full_name'] ?? ''), $code, 'email_change', 5);
+            } catch (Throwable) {
+                throw new ApiException('Không thể gửi email xác minh lúc này. Vui lòng kiểm tra cấu hình SMTP hoặc thử lại sau.', 502);
+            }
+        }
         $this->state['emailChange'] = ['id' => bin2hex(random_bytes(16)), 'userId' => (int) $user['id'], 'email' => $email, 'code' => $code, 'expiresAt' => time() + 300, 'attempts' => 0];
-        return ['challengeId' => $this->state['emailChange']['id'], 'email' => $email, 'previewCode' => $code, 'expiresInSeconds' => 300, 'demo' => true];
+        if ($mailerReady) {
+            return ['challengeId' => $this->state['emailChange']['id'], 'email' => $email, 'expiresInSeconds' => 300, 'emailSent' => true];
+        }
+        return ['challengeId' => $this->state['emailChange']['id'], 'email' => $email, 'previewCode' => $code, 'expiresInSeconds' => 300, 'emailSent' => false, 'demo' => true];
     }
 
     public function confirmEmailChange(array $input): array

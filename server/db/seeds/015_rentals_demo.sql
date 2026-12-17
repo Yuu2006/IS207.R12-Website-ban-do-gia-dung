@@ -5,7 +5,7 @@
 INSERT IGNORE INTO inventory_movements (variant_id, movement_type, quantity_change, quantity_before, quantity_after, reference_code, note, performed_by)
 SELECT v.id, 'RENTAL_POOL_IN', -3, v.stock_quantity, v.stock_quantity - 3, 'SEED-RENTAL-POOL-ML-005-01', 'Chuyển 3 đơn vị sang kho cho thuê demo', u.id
 FROM product_variants v
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE v.sku = 'ML-005-01' AND v.stock_quantity >= 3
   AND NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id);
 
@@ -18,7 +18,7 @@ WHERE v.sku = 'ML-005-01'
 INSERT INTO rental_configs (variant_id, is_enabled, daily_price, monthly_price, deposit_amount, late_fee_per_day, min_days, max_days, rental_pool_quantity, rental_on_hand_quantity, updated_by)
 SELECT v.id, 1, 150000.00, 3000000.00, 5000000.00, 200000.00, 3, 90, 3, 3, u.id
 FROM product_variants v
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE v.sku = 'ML-005-01'
   AND EXISTS (SELECT 1 FROM inventory_movements m WHERE m.variant_id = v.id AND m.reference_code = 'SEED-RENTAL-POOL-ML-005-01')
   AND NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id);
@@ -27,7 +27,7 @@ WHERE v.sku = 'ML-005-01'
 INSERT IGNORE INTO inventory_movements (variant_id, movement_type, quantity_change, quantity_before, quantity_after, reference_code, note, performed_by)
 SELECT v.id, 'RENTAL_POOL_IN', -4, v.stock_quantity, v.stock_quantity - 4, 'SEED-RENTAL-POOL-TL-002-01', 'Chuyển 4 đơn vị sang kho cho thuê demo', u.id
 FROM product_variants v
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE v.sku = 'TL-002-01' AND v.stock_quantity >= 4
   AND NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id);
 
@@ -40,7 +40,7 @@ WHERE v.sku = 'TL-002-01'
 INSERT INTO rental_configs (variant_id, is_enabled, daily_price, monthly_price, deposit_amount, late_fee_per_day, min_days, max_days, rental_pool_quantity, rental_on_hand_quantity, updated_by)
 SELECT v.id, 1, 120000.00, 2600000.00, 4000000.00, 150000.00, 2, 60, 4, 4, u.id
 FROM product_variants v
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE v.sku = 'TL-002-01'
   AND EXISTS (SELECT 1 FROM inventory_movements m WHERE m.variant_id = v.id AND m.reference_code = 'SEED-RENTAL-POOL-TL-002-01')
   AND NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id);
@@ -49,7 +49,7 @@ WHERE v.sku = 'TL-002-01'
 INSERT IGNORE INTO inventory_movements (variant_id, movement_type, quantity_change, quantity_before, quantity_after, reference_code, note, performed_by)
 SELECT v.id, 'RENTAL_POOL_IN', -3, v.stock_quantity, v.stock_quantity - 3, 'SEED-RENTAL-POOL-MG-002-01', 'Chuyển 3 đơn vị sang kho cho thuê demo', u.id
 FROM product_variants v
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE v.sku = 'MG-002-01' AND v.stock_quantity >= 3
   AND NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id);
 
@@ -62,7 +62,7 @@ WHERE v.sku = 'MG-002-01'
 INSERT INTO rental_configs (variant_id, is_enabled, daily_price, monthly_price, deposit_amount, late_fee_per_day, min_days, max_days, rental_pool_quantity, rental_on_hand_quantity, updated_by)
 SELECT v.id, 1, 90000.00, 1900000.00, 3000000.00, 120000.00, 2, 60, 3, 3, u.id
 FROM product_variants v
-JOIN users u ON u.email = 'admin@example.test'
+JOIN users u ON u.email = 'admin.homecare@gmail.com'
 WHERE v.sku = 'MG-002-01'
   AND EXISTS (SELECT 1 FROM inventory_movements m WHERE m.variant_id = v.id AND m.reference_code = 'SEED-RENTAL-POOL-MG-002-01')
   AND NOT EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id);
@@ -88,14 +88,14 @@ SELECT
     'Giao buổi sáng, chung cư có thang hàng.',
     UTC_TIMESTAMP() - INTERVAL 3 DAY,
     'COD', 'DEPOSIT_HELD', 'DELIVERED',
-    (SELECT id FROM users WHERE email = 'sales@example.test'), UTC_TIMESTAMP() - INTERVAL 68 HOUR,
-    (SELECT id FROM users WHERE email = 'warehouse@example.test'), UTC_TIMESTAMP() - INTERVAL 48 HOUR,
+    (SELECT id FROM users WHERE email = 'sales.homecare@gmail.com'), UTC_TIMESTAMP() - INTERVAL 68 HOUR,
+    (SELECT id FROM users WHERE email = 'warehouse.homecare@gmail.com'), UTC_TIMESTAMP() - INTERVAL 48 HOUR,
     'Tủ hoạt động tốt, đầy đủ khay kính, không trầy xước.',
     3, UTC_TIMESTAMP() - INTERVAL 72 HOUR
 FROM users c
 JOIN product_variants v ON v.sku = 'TL-002-01'
 JOIN products p ON p.id = v.product_id
-WHERE c.email = 'customer@example.test'
+WHERE c.email = 'customer.homecare@gmail.com'
   AND EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id)
   AND NOT EXISTS (SELECT 1 FROM rental_orders ro WHERE ro.rental_code = 'RNT2026120001');
 
@@ -156,18 +156,18 @@ SELECT
     'Thuê ngắn hạn khi máy nhà bảo dưỡng.',
     UTC_TIMESTAMP() - INTERVAL 13 DAY,
     'COD', 'DEPOSIT_REFUNDED', 'CLOSED',
-    (SELECT id FROM users WHERE email = 'sales@example.test'), UTC_TIMESTAMP() - INTERVAL 13 DAY,
-    (SELECT id FROM users WHERE email = 'warehouse@example.test'), UTC_TIMESTAMP() - INTERVAL 12 DAY,
+    (SELECT id FROM users WHERE email = 'sales.homecare@gmail.com'), UTC_TIMESTAMP() - INTERVAL 13 DAY,
+    (SELECT id FROM users WHERE email = 'warehouse.homecare@gmail.com'), UTC_TIMESTAMP() - INTERVAL 12 DAY,
     'Máy giặt mới, đủ ống cấp xả.',
-    (SELECT id FROM users WHERE email = 'warehouse@example.test'), UTC_TIMESTAMP() - INTERVAL 8 DAY,
+    (SELECT id FROM users WHERE email = 'warehouse.homecare@gmail.com'), UTC_TIMESTAMP() - INTERVAL 8 DAY,
     DATE_SUB(DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '+07:00')), INTERVAL 8 DAY),
     'Đã thu hồi đúng hạn.',
-    (SELECT id FROM users WHERE email = 'sales@example.test'), UTC_TIMESTAMP() - INTERVAL 8 DAY,
+    (SELECT id FROM users WHERE email = 'sales.homecare@gmail.com'), UTC_TIMESTAMP() - INTERVAL 8 DAY,
     UTC_TIMESTAMP() - INTERVAL 8 DAY, 6, UTC_TIMESTAMP() - INTERVAL 13 DAY
 FROM users c
 JOIN product_variants v ON v.sku = 'MG-002-01'
 JOIN products p ON p.id = v.product_id
-WHERE c.email = 'customer@example.test'
+WHERE c.email = 'customer.homecare@gmail.com'
   AND EXISTS (SELECT 1 FROM rental_configs rc WHERE rc.variant_id = v.id)
   AND NOT EXISTS (SELECT 1 FROM rental_orders ro WHERE ro.rental_code = 'RNT2026120002');
 

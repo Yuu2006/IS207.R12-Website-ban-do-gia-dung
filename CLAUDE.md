@@ -138,7 +138,7 @@ node server/tests/run-warranty-mysql-tests.mjs # bảo hành/sửa chữa: cần
 
 **Dựng DB mới (một lần, có backup):** baseline `database/schema_database.sql` → `008_product_attributes` → `009_product_attribute_values` → `008_order_runtime` → `010_auth_profile` → `011_auth_catalog_completion` → seeds `001`, `002`, `003`. Chi tiết: `server/db/README.md`. Compose **không tự chạy** các file này.
 
-**Tài khoản demo** (chỉ môi trường demo): `customer@`, `admin@`, `sales@`, `warehouse@`, `technician@example.test` — mật khẩu `Demo@1234567890!`.
+**Tài khoản demo** (chỉ môi trường demo): `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, `technician.homecare@gmail.com` — mật khẩu `Demo@1234567890!`.
 
 ## 6. Nguyên tắc làm việc nhanh
 

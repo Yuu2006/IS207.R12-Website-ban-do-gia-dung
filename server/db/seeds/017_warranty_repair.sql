@@ -1,7 +1,7 @@
 -- Dữ liệu demo bảo hành/sửa chữa (thông tin giả). Chạy sau migration 028 và seed 010; chạy lại không tạo trùng.
 -- Tài khoản kỹ thuật viên dùng chung mật khẩu demo của các tài khoản khác: Demo@1234567890!
 INSERT INTO users (full_name, email, phone, password_hash, role, status)
-VALUES ('Kỹ thuật viên demo', 'technician@example.test', NULL, '$2y$10$KkT8yurULCYRqY29j/rVcugGKg57g8LIftRaQId.pugTgOyQ779yq', 'TECHNICIAN', 'ACTIVE')
+VALUES ('Kỹ thuật viên demo', 'technician.homecare@gmail.com', NULL, '$2y$10$KkT8yurULCYRqY29j/rVcugGKg57g8LIftRaQId.pugTgOyQ779yq', 'TECHNICIAN', 'ACTIVE')
 ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), role = VALUES(role), status = VALUES(status), is_deleted = 0;
 
 -- Phiếu bảo hành cho thiết bị tạo sau migration (seed 010 chạy sau 028 trên database mới).
@@ -22,7 +22,7 @@ WHERE w.id IS NULL;
 INSERT INTO repair_requests (request_code, warranty_id, customer_id, assigned_technician_id, problem_description, repair_method,
                              preferred_date, preferred_time_slot, status, warranty_decision, diagnosis, appointment_date, appointment_slot, service_address, version)
 SELECT CONCAT('SC-DEMO-', LPAD(x.rn, 4, '0')), x.warranty_id, x.customer_id,
-       CASE WHEN x.rn >= 2 THEN (SELECT t.id FROM users t WHERE t.email = 'technician@example.test' AND t.is_deleted = 0) ELSE NULL END,
+       CASE WHEN x.rn >= 2 THEN (SELECT t.id FROM users t WHERE t.email = 'technician.homecare@gmail.com' AND t.is_deleted = 0) ELSE NULL END,
        CASE x.rn WHEN 1 THEN 'Thiết bị phát ra tiếng ồn lớn khi vận hành, đã thử khởi động lại nhưng vẫn còn.'
                  WHEN 2 THEN 'Thiết bị không khởi động được, đèn nguồn chớp liên tục sau khi cắm điện.'
                  ELSE 'Thiết bị vận hành yếu, hiệu suất giảm rõ rệt so với lúc mới mua.' END,
@@ -38,7 +38,7 @@ SELECT CONCAT('SC-DEMO-', LPAD(x.rn, 4, '0')), x.warranty_id, x.customer_id,
 FROM (
     SELECT w.id AS warranty_id, w.customer_id, ROW_NUMBER() OVER (ORDER BY w.id) AS rn
     FROM warranties w
-    JOIN users u ON u.id = w.customer_id AND u.email = 'customer@example.test'
+    JOIN users u ON u.id = w.customer_id AND u.email = 'customer.homecare@gmail.com'
     WHERE w.status = 'ACTIVE' AND w.is_deleted = 0
 ) x
 WHERE x.rn <= 3
@@ -53,7 +53,7 @@ WHERE r.request_code LIKE 'SC-DEMO-%' AND NOT EXISTS (SELECT 1 FROM repair_statu
 -- Các bước tiếp theo theo đúng máy trạng thái; mỗi bước chỉ thêm một lần cho mỗi yêu cầu.
 INSERT INTO repair_status_history (repair_request_id, changed_by, from_status, actor_role, status, note, changed_at)
 SELECT r.id,
-       CASE step.actor_role WHEN 'SALES' THEN (SELECT s.id FROM users s WHERE s.email = 'sales@example.test' AND s.is_deleted = 0) ELSE r.assigned_technician_id END,
+       CASE step.actor_role WHEN 'SALES' THEN (SELECT s.id FROM users s WHERE s.email = 'sales.homecare@gmail.com' AND s.is_deleted = 0) ELSE r.assigned_technician_id END,
        step.from_status, step.actor_role, step.to_status, step.note, UTC_TIMESTAMP()
 FROM repair_requests r
 JOIN (

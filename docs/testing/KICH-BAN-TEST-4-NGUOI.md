@@ -6,19 +6,19 @@ Soạn ngày 13/12/2026 theo code ở `develop` (commit `ce2b052`). Kết quả 
 
 | Người | Mảng | Số ca | Tài khoản khách |
 | --- | --- | --- | --- |
-| Người 1 | Tài khoản, hồ sơ, phân quyền, quản lý người dùng, thông báo, audit, báo cáo | 32 | đăng ký mới, `ha.pham@example.test` |
-| Người 2 | Catalog, kho, trang bán hàng, so sánh, TCO, FitCheck, checklist, chatbot | 31 | `hung.le@example.test` |
-| Người 3 | Yêu thích, giỏ, voucher, checkout, thanh toán, đơn hàng, trả hàng | 32 | `lan.tran@example.test` |
-| Người 4 | Đánh giá, thiết bị và bảo trì, bảo hành sửa chữa, cho thuê | 31 | `customer@example.test` |
+| Người 1 | Tài khoản, hồ sơ, phân quyền, quản lý người dùng, thông báo, audit, báo cáo | 32 | đăng ký mới, `ha.pham.homecare@gmail.com` |
+| Người 2 | Catalog, kho, trang bán hàng, so sánh, TCO, FitCheck, checklist, chatbot | 31 | `hung.le.homecare@gmail.com` |
+| Người 3 | Yêu thích, giỏ, voucher, checkout, thanh toán, đơn hàng, trả hàng | 32 | `lan.tran.homecare@gmail.com` |
+| Người 4 | Đánh giá, thiết bị và bảo trì, bảo hành sửa chữa, cho thuê | 31 | `customer.homecare@gmail.com` |
 
 Mật khẩu chung mọi tài khoản demo: `Demo@1234567890!`.
 
 | Vai trò | Email | Đăng nhập tại |
 | --- | --- | --- |
-| ADMIN | `admin@example.test` | `/internal/login` |
-| SALES | `sales@example.test` | `/internal/login` |
-| WAREHOUSE | `warehouse@example.test` | `/internal/login` |
-| TECHNICIAN | `technician@example.test` | `/internal/login` |
+| ADMIN | `admin.homecare@gmail.com` | `/internal/login` |
+| SALES | `sales.homecare@gmail.com` | `/internal/login` |
+| WAREHOUSE | `warehouse.homecare@gmail.com` | `/internal/login` |
+| TECHNICIAN | `technician.homecare@gmail.com` | `/internal/login` |
 
 ## 1. Điều kiện chung
 
@@ -96,7 +96,7 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 
 ### 2.2 Hồ sơ và địa chỉ (CUS-04, 05)
 
-Điều kiện: đăng nhập `ha.pham@example.test`.
+Điều kiện: đăng nhập `ha.pham.homecare@gmail.com`.
 
 | ID | Thao tác | Kết quả mong đợi | KQ |
 | --- | --- | --- | --- |
@@ -185,7 +185,7 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 
 ## 4. Người 3 — Mua hàng, thanh toán, đơn hàng, trả hàng (P0)
 
-Điều kiện: `lan.tran@example.test`, có ít nhất 1 địa chỉ. SKU chuẩn: `MG-002-01` giá 11.790.000đ (nếu giá hiển thị khác, tính lại theo giá thật).
+Điều kiện: `lan.tran.homecare@gmail.com`, có ít nhất 1 địa chỉ. SKU chuẩn: `MG-002-01` giá 11.790.000đ (nếu giá hiển thị khác, tính lại theo giá thật).
 
 ### 4.1 Yêu thích, giỏ, voucher
 
@@ -240,7 +240,7 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 
 ### 5.1 Đánh giá, thiết bị, bảo trì
 
-Điều kiện: `customer@example.test`, có đơn `hoàn thành` (seed sẵn; thiếu thì tự đặt COD và cho SALES chạy đến hoàn thành).
+Điều kiện: `customer.homecare@gmail.com`, có đơn `hoàn thành` (seed sẵn; thiếu thì tự đặt COD và cho SALES chạy đến hoàn thành).
 
 | ID | Thao tác | Kết quả mong đợi | KQ |
 | --- | --- | --- | --- |

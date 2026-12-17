@@ -37,5 +37,5 @@ Báo giá dùng `repair_quotes` (`total_amount` DECIMAL(14,2), `status`: `PENDIN
 - Migration kết thúc bằng `INSERT … SELECT` tạo phiếu `BH-YYYYMMDD-<id thiết bị dạng base36>` cho mọi `owned_devices` có `warranty_months_snapshot > 0` chưa có phiếu (ngày bắt đầu = `warranty_start_date` hoặc ngày hoàn tất theo giờ Việt Nam); chạy lại không trùng.
 - Từ nay phiếu được tạo trong `MysqlDeviceCareCompletion` cùng transaction hoàn tất đơn (mã `BH-YYYYMMDD-XXXXXX` ngẫu nhiên).
 - Vai trò nằm ở `users.role VARCHAR(20)` nên **không cần đổi schema** để thêm `TECHNICIAN`.
-- Seed `017_warranty_repair.sql`: tài khoản `technician@example.test` (mật khẩu demo chung), phiếu cho thiết bị tạo sau migration và 3 yêu cầu `SC-DEMO-0001..0003` ở các trạng thái `SUBMITTED` / `ASSIGNED` / `REPAIRING`.
+- Seed `017_warranty_repair.sql`: tài khoản `technician.homecare@gmail.com` (mật khẩu demo chung), phiếu cho thiết bị tạo sau migration và 3 yêu cầu `SC-DEMO-0001..0003` ở các trạng thái `SUBMITTED` / `ASSIGNED` / `REPAIRING`.
 - `ALTER TABLE` trên bảng đã có dữ liệu khóa bảng trong lúc chạy; sao lưu trước khi `migrate` (xem `server/db/README.md`).

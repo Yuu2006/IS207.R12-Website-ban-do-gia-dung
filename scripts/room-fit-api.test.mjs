@@ -19,8 +19,8 @@ test('Hồ sơ phòng chỉ CUSTOMER chủ sở hữu dùng được; FitCheck t
   await sales.staff('SALES');
   assert.equal((await sales.request('/api/room-profiles')).status, 403);
 
-  const owner = await login('customer@example.test');
-  const other = await login('lan.tran@example.test');
+  const owner = await login('customer.homecare@gmail.com');
+  const other = await login('lan.tran.homecare@gmail.com');
   assert.equal((await owner.request('/api/room-profiles', 'POST', { name: 'CSRF' }, { 'X-CSRF-Token': 'bad' })).status, 403);
 
   const invalid = await owner.request('/api/room-profiles', 'POST', { name: ' ', placementWidthMm: 0, floorAreaM2: 1.234, waterSupply: 'yes' });

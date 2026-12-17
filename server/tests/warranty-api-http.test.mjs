@@ -34,16 +34,16 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 const tomorrow = new Date(Date.now() + 36 * 3600 * 1000).toISOString().slice(0, 10);
 const newKey = () => 'http-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 
-const customer = await new Client().login('customer@example.test');
-const sales = await new Client().login('sales@example.test', true);
-const technician = await new Client().login('technician@example.test', true);
-const warehouse = await new Client().login('warehouse@example.test', true);
-const other = await new Client().login('lan.tran@example.test');
+const customer = await new Client().login('customer.homecare@gmail.com');
+const sales = await new Client().login('sales.homecare@gmail.com', true);
+const technician = await new Client().login('technician.homecare@gmail.com', true);
+const warehouse = await new Client().login('warehouse.homecare@gmail.com', true);
+const other = await new Client().login('lan.tran.homecare@gmail.com');
 const anonymous = new Client();
 await anonymous.refresh();
 
 // Tài khoản kỹ thuật viên đăng nhập qua cổng nhân viên và không dùng được cổng khách.
-const techOnCustomerPortal = await new Client().request('/auth/login', { method: 'POST', body: { identifier: 'technician@example.test', password } });
+const techOnCustomerPortal = await new Client().request('/auth/login', { method: 'POST', body: { identifier: 'technician.homecare@gmail.com', password } });
 ok(techOnCustomerPortal.status >= 400, 'TECHNICIAN không đăng nhập bằng cổng khách');
 const session = await technician.refresh();
 same(session.user.role, 'TECHNICIAN', 'phiên mang vai trò TECHNICIAN');

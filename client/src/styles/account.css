@@ -47,3 +47,4 @@
 
 .acc-tabs { scrollbar-width: none; }
 .acc-tabs::-webkit-scrollbar { display: none; }
+.acc-preview-code { letter-spacing: .12em; font-variant-numeric: tabular-nums; }

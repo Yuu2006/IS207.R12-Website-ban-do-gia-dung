@@ -369,40 +369,36 @@ export default function InventoryPage() {
             rowKey={item => item.variant_id}
           />
 
-          {/* Phân trang */}
-          {pagination && pagination.totalPages > 1 && (
-            <div
-              className="ad-acts"
-              style={{ justifyContent: 'center', marginTop: 20 }}
-            >
-              <button
-                className="hc-button hc-button--outline"
-                type="button"
-                disabled={!pagination.hasPreviousPage}
-                onClick={() => setPage(current => current - 1)}
-              >
-                Trang trước
-              </button>
-
-              <span className="hc-muted">
-                Trang {pagination.page} / {pagination.totalPages}
+          {/* Chân bảng: thống kê SKU + điều hướng phân trang trên cùng một hàng */}
+          <footer className="ad-foot ad-users-pagination">
+            <span>
+              Hiển thị {rows.length} trên {pagination.total} SKU ·{' '}
+              <Link className="ad-link" to="/warehouse/history">Xem nhật ký kho</Link>
+            </span>
+            {pagination && pagination.totalPages > 1 && (
+              <span className="hc-actions" style={{ alignItems: 'center' }}>
+                <button
+                  className="hc-button hc-button--outline ad-sm"
+                  type="button"
+                  disabled={!pagination.hasPreviousPage}
+                  onClick={() => setPage(current => current - 1)}
+                >
+                  Trang trước
+                </button>
+                <span className="hc-muted" style={{ whiteSpace: 'nowrap' }}>
+                  Trang {pagination.page} / {pagination.totalPages}
+                </span>
+                <button
+                  className="hc-button hc-button--outline ad-sm"
+                  type="button"
+                  disabled={!pagination.hasNextPage}
+                  onClick={() => setPage(current => current + 1)}
+                >
+                  Trang sau
+                </button>
               </span>
-
-              <button
-                className="hc-button hc-button--outline"
-                type="button"
-                disabled={!pagination.hasNextPage}
-                onClick={() => setPage(current => current + 1)}
-              >
-                Trang sau
-              </button>
-            </div>
-          )}
-
-          <p className="ad-foot">
-            Hiển thị {rows.length} trên {pagination.total} SKU ·{' '}
-            <Link to="/warehouse/history">Xem nhật ký kho</Link>
-          </p>
+            )}
+          </footer>
         </div>
       )}
     </section>

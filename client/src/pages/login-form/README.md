@@ -7,4 +7,4 @@
 - Quên mật khẩu: `/forgot-password` dùng lại luồng khôi phục của `StaffLogin` (`audience="customer"`). Mã dùng một lần hiển thị trên trang vì chưa có dịch vụ email; bị chặn khi `APP_ENV=production`.
 - Thành công gọi `refreshSession()` của `AuthProvider`, rồi quay lại `state.returnTo` (CustomerRoute) hoặc `state.from` (ProtectedRoute) nếu là đường dẫn nội bộ, ngược lại về workspace theo role.
 
-Vite dev hiển thị nút điền tài khoản demo `customer@example.test` / `Demo@1234567890!` (từ `server/db/seeds/001_auth_demo_users.sql`). Contract chi tiết: `docs/api/AUTH-PROFILE.md`.
+Vite dev hiển thị nút điền tài khoản demo `customer.homecare@gmail.com` / `Demo@1234567890!` (từ `server/db/seeds/001_auth_demo_users.sql`). Contract chi tiết: `docs/api/AUTH-PROFILE.md`.

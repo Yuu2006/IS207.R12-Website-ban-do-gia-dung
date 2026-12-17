@@ -21,7 +21,7 @@ export function AdminField({ field, value, onChange, error, disabled }) {
   }
   if (field.type === 'checkbox') return <label className="hc-check"><input type="checkbox" {...common} checked={Boolean(value)} onChange={event => onChange(event.target.checked)} />{field.label}</label>;
   return <div className={`hc-field${field.wide ? ' hc-field--wide' : ''}`}><label htmlFor={id}>{field.label}{field.required && <span aria-label="bắt buộc"> *</span>}</label>
-    {field.type === 'select' ? <select {...common} value={value ?? ''} onChange={event => onChange(event.target.value)}><option value="">{field.placeholder || '— Chọn —'}</option>{field.options.map(([optionValue, label]) => <option key={optionValue} value={optionValue}>{label}</option>)}</select>
+    {field.type === 'select' ? <select {...common} value={value ?? ''} onChange={event => onChange(event.target.value)}>{!field.hidePlaceholder && <option value="">{field.placeholder || '— Chọn —'}</option>}{field.options.map(([optionValue, label]) => <option key={optionValue} value={optionValue}>{label}</option>)}</select>
       : field.type === 'money' ? <span className="hc-sufw"><input {...common} type="text" inputMode="decimal" autoComplete="off" maxLength={18} value={formatMoneyInput(value)} onChange={event => onChange(parseMoneyInput(event.target.value))} /><span aria-hidden="true">₫</span></span>
       : field.type === 'textarea' ? <textarea {...common} rows={3} value={value ?? ''} onChange={event => onChange(event.target.value)} maxLength={field.maxLength} />
       : <input {...common} type={field.type === 'image' ? 'url' : field.type || 'text'} value={value ?? ''} onChange={event => onChange(event.target.value)} maxLength={field.maxLength} inputMode={field.inputMode} />}

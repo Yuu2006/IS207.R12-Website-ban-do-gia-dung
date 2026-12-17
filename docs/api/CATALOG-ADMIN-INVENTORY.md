@@ -61,7 +61,7 @@ POST `/api/inventory/movements` `{ sku, movement_type: import|export, quantity >
 
 ## Dữ liệu demo
 
-`server/db/seeds/003_catalog_appliances.sql`: 4 thương hiệu hư cấu, 3 danh mục, 30 sản phẩm mô phỏng (10/nhóm), 39 SKU, thông số động (kích thước mm, dung tích/khối lượng, BTU, điện năng/công suất, nước/chu trình, inverter). Tồn ban đầu được tạo bằng movement `SEED-<sku>` do `admin@example.test` thực hiện. Khóa thông số là đề xuất để thống nhất với TV4 (FitCheck/TCO).
+`server/db/seeds/003_catalog_appliances.sql`: 4 thương hiệu hư cấu, 3 danh mục, 30 sản phẩm mô phỏng (10/nhóm), 39 SKU, thông số động (kích thước mm, dung tích/khối lượng, BTU, điện năng/công suất, nước/chu trình, inverter). Tồn ban đầu được tạo bằng movement `SEED-<sku>` do `admin.homecare@gmail.com` thực hiện. Khóa thông số là đề xuất để thống nhất với TV4 (FitCheck/TCO).
 
 ## Kiểm thử
 

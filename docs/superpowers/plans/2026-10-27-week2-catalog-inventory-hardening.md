@@ -123,7 +123,7 @@
 - [ ] **Step 2:** Trong `VariantPanel` thêm nút "Xóa" mỗi dòng (disabled khi `Number(item.stock_quantity) > 0` kèm `title` "Điều chỉnh tồn về 0 trước"), `window.confirm`, gọi `deleteVariant`, `reload()`, hiển thị lỗi 409 của server qua `error` hiện có.
 - [ ] **Step 3:** Thêm `<select>` "Trạng thái" (Tất cả / Đang bán / Ẩn) vào bộ lọc của `ProductAdmin` qua `AdminField`, đưa vào `filters.is_active`; `listProducts` đã bỏ giá trị rỗng.
 - [ ] **Step 4:** `cd client && npm run build && npm test`. Expected: build thành công, 4 file test hiện có PASS.
-- [ ] **Step 5: Kiểm tra tay** (đăng nhập `admin@example.test`): tạo SKU → xóa được; SKU có tồn → nút bị khóa; lọc "Ẩn" chỉ ra sản phẩm ngừng bán. Ghi kết quả vào báo cáo (không có test tự động cho component). Commit: `feat(admin): xóa SKU và lọc trạng thái sản phẩm`.
+- [ ] **Step 5: Kiểm tra tay** (đăng nhập `admin.homecare@gmail.com`): tạo SKU → xóa được; SKU có tồn → nút bị khóa; lọc "Ẩn" chỉ ra sản phẩm ngừng bán. Ghi kết quả vào báo cáo (không có test tự động cho component). Commit: `feat(admin): xóa SKU và lọc trạng thái sản phẩm`.
 
 ### Task 5: FE — cảnh báo sắp hết ở trang tổng quan
 

@@ -10,7 +10,7 @@ Cập nhật 26/10/2026: GET `/auth/me` khi phiên máy chủ không có princip
 
 Thành công: `{ "success": true, "message": "Thành công.", "data": ... }`. Lỗi: `{ "success": false, "message": "...", "errors": { "field": "..." } }` với HTTP status đúng. Không trả SQL, exception, password hoặc hash.
 
-User công khai: `{ "id": "12", "fullName": "Nguyễn Minh", "email": "customer@example.test", "phone": "0901234567", "birthDate": "2000-02-29", "avatarUrl": "http://localhost:8080/uploads/avatars/<32 hex>.png", "role": "CUSTOMER" }`. ID là chuỗi; `phone`/`birthDate`/`avatarUrl` rỗng là `""`.
+User công khai: `{ "id": "12", "fullName": "Nguyễn Minh", "email": "customer.homecare@gmail.com", "phone": "0901234567", "birthDate": "2000-02-29", "avatarUrl": "http://localhost:8080/uploads/avatars/<32 hex>.png", "role": "CUSTOMER" }`. ID là chuỗi; `phone`/`birthDate`/`avatarUrl` rỗng là `""`.
 
 Session response: `{ "user": User | null, "expiresAt": 1791300000000 | null, "csrfToken": "..." }` (`expiresAt` epoch ms).
 
@@ -64,7 +64,7 @@ Quy tắc:
 GET `/users/me` → User. PATCH `/users/me` nhận `fullName`, `phone`, `birthDate` (`YYYY-MM-DD`, không ở tương lai, từ 1900), `avatarUrl` → User. Trường lạ (`id`, `role`, `userId`, `status`, `email`…) → 422.
 
 - **Ảnh đại diện**: tải lên bằng `POST /api/uploads/images` với `type=avatars` (mọi tài khoản đăng nhập được dùng loại này; các loại khác chỉ ADMIN), rồi PATCH `avatarUrl`. Chỉ nhận URL http(s) có đường dẫn `/uploads/avatars/<32 hex>.(jpg|png|webp)`; `""` để xóa ảnh.
-- **Đổi email đăng nhập** (CUS-04): không qua PATCH. Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409.
+- **Đổi email đăng nhập** (CUS-04): không qua PATCH. Giao diện: nút "Đổi email" ở `/account/profile` (chỉ khách). Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409.
 
 ## Lịch sử đăng nhập
 
@@ -108,7 +108,7 @@ UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân 
 
 ## Chạy và kiểm thử
 
-- Dựng DB theo `server/db/README.md` (baseline → 008/009 → 010 → seed). Tài khoản demo: `customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`.
+- Dựng DB theo `server/db/README.md` (baseline → 008/009 → 010 → seed). Tài khoản demo: `customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`.
 - PHP không tự đọc `.env` khi chạy CLI. PowerShell: `$env:CLIENT_URL='http://localhost:5173'; $env:DB_HOST='127.0.0.1'; php -S localhost:8080 -t server server/index.php`.
 - `php server/tests/auth-profile-test.php`: guard 4 role + validation (không cần DB).
 - `php server/tests/admin-user-management-test.php`: phân quyền ADMIN, filter/pagination validation, chuẩn hóa, băm mật khẩu, trùng thông tin, chặn tự khóa/hạ quyền ADMIN cuối, audit/status (không cần DB).

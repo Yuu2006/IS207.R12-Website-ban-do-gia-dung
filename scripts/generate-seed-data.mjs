@@ -81,7 +81,7 @@ assert(new Set(allVariants.map((v) => v.sku)).size === allVariants.length, 'SKU 
 
 // ---------- 004: thương hiệu + sản phẩm mới ----------
 {
-  let s = HEAD('Seed 004 — 30 sản phẩm thương hiệu thật (model/giá/thông số mô phỏng): 10 tủ lạnh, 10 máy giặt, 10 máy lạnh. Chạy sau 003 (cần admin@example.test và 011).');
+  let s = HEAD('Seed 004 — 30 sản phẩm thương hiệu thật (model/giá/thông số mô phỏng): 10 tủ lạnh, 10 máy giặt, 10 máy lạnh. Chạy sau 003 (cần admin.homecare@gmail.com và 011).');
   s += `INSERT INTO categories (name, slug) VALUES ${Object.entries(CATEGORY_LABEL).map(([slug, n]) => `(${q(n)}, ${q(slug)})`).join(', ')} ON DUPLICATE KEY UPDATE name = VALUES(name), is_deleted = 0;\n`;
   for (const [name, desc] of BRANDS) s += `INSERT INTO brands (name, description) VALUES (${q(name)}, ${q(desc)}) ON DUPLICATE KEY UPDATE description = VALUES(description), is_deleted = 0;\n`;
   for (const p of products.filter((x) => x.fresh)) {
@@ -90,7 +90,7 @@ assert(new Set(allVariants.map((v) => v.sku)).size === allVariants.length, 'SKU 
     for (const [key, val, isBool] of p.attrs) s += `INSERT INTO product_attribute_values (product_id, attribute_id, ${isBool ? 'value_boolean' : 'value_number'}) SELECT p.id, a.id, ${val} FROM products p JOIN product_attributes a ON a.category_id = p.category_id AND a.attribute_key = ${q(key)} WHERE p.product_code = ${q(p.code)} ON DUPLICATE KEY UPDATE ${isBool ? 'value_boolean = VALUES(value_boolean)' : 'value_number = VALUES(value_number)'};\n`;
     for (const v of p.variants) {
       s += `INSERT INTO product_variants (product_id, sku, variant_name, price, sale_price, sale_starts_at, sale_ends_at, stock_quantity, low_stock_threshold) SELECT p.id, ${q(v.sku)}, ${q(v.vname)}, ${v.price}, ${v.sale ?? 'NULL'}, ${v.sale ? 'UTC_TIMESTAMP()' : 'NULL'}, ${v.sale ? 'UTC_TIMESTAMP() + INTERVAL 30 DAY' : 'NULL'}, 0, 5 FROM products p WHERE p.product_code = ${q(p.code)} ON DUPLICATE KEY UPDATE variant_name = VALUES(variant_name);\n`;
-      if (v.stock > 0) s += `INSERT IGNORE INTO inventory_movements (variant_id, movement_type, quantity_change, quantity_before, quantity_after, reference_code, note, performed_by) SELECT v.id, 'import', ${v.stock}, v.stock_quantity, v.stock_quantity + ${v.stock}, ${q(`SEED-${v.sku}`)}, 'Nhập kho dữ liệu demo', u.id FROM product_variants v JOIN users u ON u.email = 'admin@example.test' WHERE v.sku = ${q(v.sku)} AND v.stock_quantity = 0;\n`
+      if (v.stock > 0) s += `INSERT IGNORE INTO inventory_movements (variant_id, movement_type, quantity_change, quantity_before, quantity_after, reference_code, note, performed_by) SELECT v.id, 'import', ${v.stock}, v.stock_quantity, v.stock_quantity + ${v.stock}, ${q(`SEED-${v.sku}`)}, 'Nhập kho dữ liệu demo', u.id FROM product_variants v JOIN users u ON u.email = 'admin.homecare@gmail.com' WHERE v.sku = ${q(v.sku)} AND v.stock_quantity = 0;\n`
         + `UPDATE product_variants v JOIN inventory_movements m ON m.variant_id = v.id AND m.reference_code = ${q(`SEED-${v.sku}`)} SET v.stock_quantity = m.quantity_after WHERE v.sku = ${q(v.sku)} AND v.stock_quantity = m.quantity_before AND NOT EXISTS (SELECT 1 FROM inventory_movements o WHERE o.variant_id = v.id AND o.id <> m.id);\n`;
     }
   }
@@ -130,7 +130,7 @@ assert(new Set(allVariants.map((v) => v.sku)).size === allVariants.length, 'SKU 
 const PLAN = [['PENDING', 5], ['CONFIRMED', 4], ['PREPARING', 4], ['SHIPPING', 4], ['DELIVERED', 4], ['COMPLETED', 20], ['CANCELLED', 7]];
 const RANGE = { PENDING: [30, 2800], CONFIRMED: [1500, 4300], PREPARING: [3000, 6000], SHIPPING: [5000, 9000], DELIVERED: [9000, 18000], COMPLETED: [24000, 125000], CANCELLED: [1500, 100000] };
 const CARRIERS = ['Nhanh Express (demo)', 'Việt Ship (demo)', 'An Tâm Logistics (demo)'];
-const SALES = 'sales@example.test', WH = 'warehouse@example.test';
+const SALES = 'sales.homecare@gmail.com', WH = 'warehouse.homecare@gmail.com';
 let orders = PLAN.flatMap(([status, n]) => Array.from({ length: n }, (_, i) => ({ status, idx: i, placed: ri(...RANGE[status]) })));
 orders.sort((a, b) => b.placed - a.placed); // cũ nhất trước
 orders.forEach((o, i) => { o.code = `HC2026110${String(i + 1).padStart(3, '0')}`; });
@@ -250,17 +250,17 @@ emit('007_vouchers.sql', HEAD('Seed 007 — 8 voucher (đang chạy, hết lư�
   }
   const completed = orders.filter((x) => x.status === 'COMPLETED'), cancelled = orders.filter((x) => x.status === 'CANCELLED');
   const audit = [
-    ['admin@example.test', 'PRODUCT_CREATE', 'product', `(SELECT id FROM products WHERE product_code = 'TL-011')`, { code: 'TL-011' }, 90000],
-    ['admin@example.test', 'PRODUCT_PRICE_UPDATE', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'TL-013-01')`, { sku: 'TL-013-01', from: 12990000, to: 12490000 }, 60000],
-    ['admin@example.test', 'PRODUCT_PRICE_UPDATE', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'ML-012-01')`, { sku: 'ML-012-01', from: 13490000, to: 12990000 }, 40000],
-    ['admin@example.test', 'BANNER_CREATE', 'banner', `(SELECT id FROM banners WHERE title = ${q(BANNERS[0][0])} LIMIT 1)`, { title: BANNERS[0][0] }, 14400],
-    ['admin@example.test', 'VOUCHER_CREATE', 'voucher', `(SELECT id FROM vouchers WHERE code = 'KHAITRUONG10')`, { code: 'KHAITRUONG10' }, 120000],
-    ['admin@example.test', 'VOUCHER_DISABLE', 'voucher', `(SELECT id FROM vouchers WHERE code = 'TAMTAT')`, { code: 'TAMTAT', reason: 'Tạm dừng chương trình' }, 20000],
-    ['admin@example.test', 'USER_STATUS_CHANGE', 'user', uid('hung.le@example.test'), { email: 'hung.le@example.test', from: 'ACTIVE', to: 'ACTIVE', note: 'Kiểm tra định kỳ' }, 30000],
-    ['warehouse@example.test', 'INVENTORY_ADJUST', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'TL-012-B')`, { sku: 'TL-012-B', reason: 'Kiểm kê định kỳ', before: 4, after: 3 }, 50000],
-    ['warehouse@example.test', 'INVENTORY_ADJUST', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'ML-015-01')`, { sku: 'ML-015-01', reason: 'Hàng lỗi bao bì', before: 4, after: 3 }, 25000],
-    ...completed.slice(0, 4).map((o, i) => ['sales@example.test', 'ORDER_STATUS_CHANGE', 'order', `(SELECT id FROM orders WHERE order_code = ${q(o.code)})`, { orderCode: o.code, from: 'DELIVERED', to: 'COMPLETED' }, o.completedAt + i]),
-    ...cancelled.slice(0, 3).map((o) => ['sales@example.test', 'ORDER_CANCEL', 'order', `(SELECT id FROM orders WHERE order_code = ${q(o.code)})`, { orderCode: o.code, refundRequired: Boolean(o.refundRequired) }, o.cancelAt]),
+    ['admin.homecare@gmail.com', 'PRODUCT_CREATE', 'product', `(SELECT id FROM products WHERE product_code = 'TL-011')`, { code: 'TL-011' }, 90000],
+    ['admin.homecare@gmail.com', 'PRODUCT_PRICE_UPDATE', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'TL-013-01')`, { sku: 'TL-013-01', from: 12990000, to: 12490000 }, 60000],
+    ['admin.homecare@gmail.com', 'PRODUCT_PRICE_UPDATE', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'ML-012-01')`, { sku: 'ML-012-01', from: 13490000, to: 12990000 }, 40000],
+    ['admin.homecare@gmail.com', 'BANNER_CREATE', 'banner', `(SELECT id FROM banners WHERE title = ${q(BANNERS[0][0])} LIMIT 1)`, { title: BANNERS[0][0] }, 14400],
+    ['admin.homecare@gmail.com', 'VOUCHER_CREATE', 'voucher', `(SELECT id FROM vouchers WHERE code = 'KHAITRUONG10')`, { code: 'KHAITRUONG10' }, 120000],
+    ['admin.homecare@gmail.com', 'VOUCHER_DISABLE', 'voucher', `(SELECT id FROM vouchers WHERE code = 'TAMTAT')`, { code: 'TAMTAT', reason: 'Tạm dừng chương trình' }, 20000],
+    ['admin.homecare@gmail.com', 'USER_STATUS_CHANGE', 'user', uid('hung.le.homecare@gmail.com'), { email: 'hung.le.homecare@gmail.com', from: 'ACTIVE', to: 'ACTIVE', note: 'Kiểm tra định kỳ' }, 30000],
+    ['warehouse.homecare@gmail.com', 'INVENTORY_ADJUST', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'TL-012-B')`, { sku: 'TL-012-B', reason: 'Kiểm kê định kỳ', before: 4, after: 3 }, 50000],
+    ['warehouse.homecare@gmail.com', 'INVENTORY_ADJUST', 'product_variant', `(SELECT id FROM product_variants WHERE sku = 'ML-015-01')`, { sku: 'ML-015-01', reason: 'Hàng lỗi bao bì', before: 4, after: 3 }, 25000],
+    ...completed.slice(0, 4).map((o, i) => ['sales.homecare@gmail.com', 'ORDER_STATUS_CHANGE', 'order', `(SELECT id FROM orders WHERE order_code = ${q(o.code)})`, { orderCode: o.code, from: 'DELIVERED', to: 'COMPLETED' }, o.completedAt + i]),
+    ...cancelled.slice(0, 3).map((o) => ['sales.homecare@gmail.com', 'ORDER_CANCEL', 'order', `(SELECT id FROM orders WHERE order_code = ${q(o.code)})`, { orderCode: o.code, refundRequired: Boolean(o.refundRequired) }, o.cancelAt]),
   ];
   audit.forEach(([actor, action, type, entity, details, at], i) => {
     const key = `SEED-AUD-${String(i + 1).padStart(3, '0')}`;

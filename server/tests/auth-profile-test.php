@@ -36,16 +36,22 @@ rejects(fn () => requireAdmin(), 403);
 $_SESSION['principal'] = fakePrincipal('3', 'ADMIN');
 check(requireAdmin()['id'] === '3', 'Admin guard failed');
 
-$valid = ['fullName' => 'Khách mới', 'email' => ' New@Example.TEST ', 'phone' => '+84 901 234 567', 'password' => 'abcdefg1'];
+$valid = ['fullName' => 'Khách mới', 'email' => ' New.User@Gmail.COM ', 'phone' => '+84 901 234 567', 'password' => 'abcdefg1'];
 $result = validateRegistration($valid);
-check($result['email'] === 'new@example.test' && $result['phone'] === '0901234567', 'Registration normalization failed');
+check($result['email'] === 'new.user@gmail.com' && $result['phone'] === '0901234567', 'Registration normalization failed');
+check(validateRegistration(array_merge($valid, ['email' => '23521782@gm.uit.edu.vn']))['email'] === '23521782@gm.uit.edu.vn', 'UIT email should be accepted');
 rejects(fn () => validateRegistration($valid + ['role' => 'ADMIN']), 422);
 foreach (['abc1', 'abcdefgh', '12345678', str_repeat('a1', 101)] as $password) rejects(fn () => validateRegistration(array_merge($valid, ['password' => $password])), 422);
-rejects(fn () => validateRegistration(array_merge($valid, ['email' => 'x@'])), 422);
+foreach (['x@', 'abc@@gmail.com', 'a..b@gmail.com', 'user@gmail.com.vn.com', 'user@yahoo.com', 'user@example.test'] as $badEmail) {
+    rejects(fn () => validateRegistration(array_merge($valid, ['email' => $badEmail])), 422);
+}
+foreach (['09012abc89', '9012345678', '09012345', '01234567892', '0123456789', '0212345678'] as $badPhone) {
+    rejects(fn () => validateRegistration(array_merge($valid, ['phone' => $badPhone])), 422);
+}
 check(validateRegistration(array_merge($valid, ['phone' => '']))['phone'] === '', 'Optional phone rejected');
 
 $current = ['fullName' => 'A', 'phone' => '', 'birthDate' => ''];
-rejects(fn () => validateProfile(['email' => 'admin@example.test'], $current), 422);
+rejects(fn () => validateProfile(['email' => 'admin.homecare@gmail.com'], $current), 422);
 rejects(fn () => validateProfile(['birthDate' => '2000-02-30'], $current), 422);
 rejects(fn () => validateProfile(['birthDate' => (new DateTimeImmutable('tomorrow'))->format('Y-m-d')], $current), 422);
 check(validateProfile(['birthDate' => '2000-02-29'], $current)['birthDate'] === '2000-02-29', 'Leap day rejected');
@@ -72,8 +78,49 @@ $fakeModel->failures = 29;
 rejects(fn () => $ipAuth->login(['identifier' => 'a@example.test', 'password' => 'x'], false), 401);
 check($fakeModel->attempts === [['203.0.113.7', null, false]], 'Failed login not recorded per IP');
 
+// Cổng đăng nhập chung (/auth/login) cho phép mọi vai trò hợp lệ đang ACTIVE; /auth/staff/login vẫn chặn CUSTOMER.
+$roleHash = password_hash('Demo@1234567890!', PASSWORD_DEFAULT);
+$roleModel = new class($roleHash) extends UserModel {
+    private array $users;
+    public function __construct(string $hash) {
+        $this->users = [
+            'admin.homecare@gmail.com' => ['id' => 1, 'full_name' => 'Admin', 'email' => 'admin.homecare@gmail.com', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
+            'customer.homecare@gmail.com' => ['id' => 2, 'full_name' => 'Customer', 'email' => 'customer.homecare@gmail.com', 'phone' => null, 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
+            'locked@example.test' => ['id' => 3, 'full_name' => 'Locked', 'email' => 'locked@example.test', 'phone' => null, 'role' => 'SALES', 'status' => 'DISABLED', 'password_hash' => $hash, 'locked_until' => null, 'avatar_url' => null, 'gender' => null, 'birth_date' => null],
+        ];
+    }
+    public function recentFailedLogins(string $ip): int { return 0; }
+    public function findContact(string $contact): ?array { return $this->users[$contact] ?? null; }
+    public function findUser(int $id, bool $lock = false): ?array {
+        foreach ($this->users as $u) if ($u['id'] === $id) return $u;
+        return null;
+    }
+    public function recordLoginAttempt(string $ip, ?int $userId, bool $succeeded): void {}
+    public function recordLoginFailure(int $userId): void {}
+    public function resetLoginFailures(int $userId): void {}
+};
+$unifiedState = [];
+$unifiedAuth = new AuthService($roleModel, $unifiedState, '');
+$adminSession = $unifiedAuth->login(['identifier' => 'admin.homecare@gmail.com', 'password' => 'Demo@1234567890!'], false);
+check(($adminSession['user']['role'] ?? null) === 'ADMIN', 'Unified /auth/login must allow active ADMIN');
+$customerSession = $unifiedAuth->login(['identifier' => 'customer.homecare@gmail.com', 'password' => 'Demo@1234567890!'], false);
+check(($customerSession['user']['role'] ?? null) === 'CUSTOMER', 'Unified /auth/login must allow active CUSTOMER');
+rejects(fn () => $unifiedAuth->login(['identifier' => 'locked@example.test', 'password' => 'Demo@1234567890!'], false), 403);
+rejects(fn () => $unifiedAuth->login(['identifier' => 'locked@example.test', 'password' => 'WrongPass123'], false), 401);
+rejects(fn () => $unifiedAuth->login(['identifier' => 'customer.homecare@gmail.com', 'password' => 'Demo@1234567890!'], true), 401);
+
 // Ảnh đại diện chỉ nhận file upload tên ngẫu nhiên trong uploads/avatars.
 check(uploadedImageUrl('http://localhost:8080/uploads/avatars/' . str_repeat('a', 32) . '.png', 'avatars'), 'Avatar URL rejected');
 foreach (['http://x/uploads/products/' . str_repeat('a', 32) . '.png', 'javascript:alert(1)', 'http://x/uploads/avatars/../a.php', 'http://x/uploads/avatars/' . str_repeat('a', 32) . '.php'] as $bad) check(!uploadedImageUrl($bad, 'avatars'), "Bad avatar accepted: $bad");
 rejects(fn () => validateProfile(['avatarUrl' => 'https://evil.test/a.png'], $current + ['avatarUrl' => '']), 422);
+// Kiểm tra template HTML email OTP đồng bộ HomeCare và chống XSS.
+require_once __DIR__ . '/../utils/mailer.php';
+$otpHtml = buildOtpEmailHtml('Lê <script>Vĩ', '654321', 'password_reset', 5);
+check(str_contains($otpHtml, '654321') && str_contains($otpHtml, 'HomeCare') && str_contains($otpHtml, '#022448'), 'OTP email HTML missing code or HomeCare branding');
+check(!str_contains($otpHtml, '<script>') && str_contains($otpHtml, '&lt;script&gt;'), 'OTP email HTML must escape recipient name');
+
+// Email trả cho người chưa đăng nhập (quên mật khẩu) phải được che.
+check(maskEmail('customer.homecare@gmail.com') === 'c***@gmail.com', 'maskEmail must keep only first char of local part');
+check(!str_contains(maskEmail('customer.homecare@gmail.com'), 'ustomer') && maskEmail('x') === '***', 'maskEmail must not leak the local part');
+
 echo "PASS: $checks auth guard/validation checks\n";

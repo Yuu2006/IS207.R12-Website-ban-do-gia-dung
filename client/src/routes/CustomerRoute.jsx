@@ -1,4 +1,6 @@
 import { Link, Navigate, useLocation } from 'react-router-dom';
+import AccessDenied from '../components/common/AccessDenied.jsx';
+import { roleHome } from '../context/auth-context.js';
 import { useCustomerAuth } from '../context/CustomerAuthContext.jsx';
 import { isCustomerUser } from '../utils/customer-session.js';
 
@@ -13,6 +15,7 @@ export default function CustomerRoute({ children }) {
     <button className="oc-button" onClick={() => refreshSession().catch(() => {})}>Thử lại</button>
     <Link className="oc-text-action" to="/login" state={{ returnTo: `${location.pathname}${location.search}${location.hash}` }}>Đăng nhập</Link>
   </div></main>;
-  if (status !== 'authenticated' || !isCustomerUser(user)) return <Navigate to="/login" replace state={{ returnTo: `${location.pathname}${location.search}${location.hash}` }} />;
+  if (status !== 'authenticated' || !user) return <Navigate to="/login" replace state={{ returnTo: `${location.pathname}${location.search}${location.hash}` }} />;
+  if (!isCustomerUser(user)) return <main className="oc-main"><AccessDenied description="Trang này dành cho tài khoản khách hàng." to={roleHome[user.role] || '/'} /></main>;
   return children;
 }

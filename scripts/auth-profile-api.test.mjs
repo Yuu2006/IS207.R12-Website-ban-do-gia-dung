@@ -33,13 +33,13 @@ test('HTTP contract: cookie HttpOnly, CSRF, CORS, JSON lỗi và method', async 
 test('Ba role nội bộ đăng nhập đúng cổng; API kiểm tra role', async () => {
   const client = new Client();
   await client.init();
-  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'customer@example.test', password })).status, 401);
-  assert.equal((await client.request('/auth/login', 'POST', { identifier: 'admin@example.test', password })).status, 401);
-  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin@example.test', password: `${password} ` })).status, 401);
-  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin@example.test', password: '' })).status, 422);
+  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'customer.homecare@gmail.com', password })).status, 401);
+  assert.equal((await client.request('/auth/login', 'POST', { identifier: 'admin.homecare@gmail.com', password })).status, 200); // cổng đăng nhập đã gộp: /auth/login nhận cả nhân viên
+  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin.homecare@gmail.com', password: `${password} ` })).status, 401);
+  assert.equal((await client.request('/auth/staff/login', 'POST', { identifier: 'admin.homecare@gmail.com', password: '' })).status, 422);
   for (const role of ['ADMIN', 'SALES', 'WAREHOUSE']) {
     const oldSession = client.cookies.HOMECARE_SESSION;
-    const response = await client.request('/auth/staff/login', 'POST', { identifier: `${role.toLowerCase()}@example.test`, password });
+    const response = await client.request('/auth/staff/login', 'POST', { identifier: `${role.toLowerCase()}.homecare@gmail.com`, password });
     assert.equal(response.status, 200);
     assert.notEqual(client.cookies.HOMECARE_SESSION, oldSession);
     assert.equal(response.json.data.user.role, role);
@@ -57,13 +57,13 @@ test('Ba role nội bộ đăng nhập đúng cổng; API kiểm tra role', asyn
 test('Đăng ký CUSTOMER, hồ sơ và CRUD địa chỉ giữ một mặc định, cô lập chủ sở hữu', async () => {
   const client = new Client();
   await client.init();
-  assert.equal((await client.request('/auth/register', 'POST', { fullName: 'X', email: `a${unique}@example.test`, password, role: 'ADMIN' })).status, 422);
-  assert.equal((await client.request('/auth/register', 'POST', { fullName: 'X', email: `a${unique}@example.test`, password: 'short' })).status, 422);
-  const signedUp = await client.register(`signup${unique}@example.test`);
+  assert.equal((await client.request('/auth/register', 'POST', { fullName: 'X', email: `a${unique}@gmail.com`, password, role: 'ADMIN' })).status, 422);
+  assert.equal((await client.request('/auth/register', 'POST', { fullName: 'X', email: `a${unique}@gmail.com`, password: 'short' })).status, 422);
+  const signedUp = await client.register(`signup${unique}@gmail.com`);
   assert.equal(signedUp.status, 201);
   assert.equal(signedUp.json.data.user.role, 'CUSTOMER');
-  assert.equal((await new Client().register(`signup${unique}@example.test`)).status, 409);
-  assert.equal((await client.request('/users/me', 'PATCH', { email: 'admin@example.test' })).status, 422);
+  assert.equal((await new Client().register(`signup${unique}@gmail.com`)).status, 409);
+  assert.equal((await client.request('/users/me', 'PATCH', { email: 'admin.homecare@gmail.com' })).status, 422);
   assert.equal((await client.request('/users/me', 'PATCH', { phone: '0901234567' })).status, 409);
   assert.equal((await client.request('/users/me', 'PATCH', { birthDate: '2999-01-01' })).status, 422);
   const profile = await client.request('/users/me', 'PATCH', { fullName: 'Tên cập nhật', birthDate: '2000-02-29' });
@@ -87,7 +87,7 @@ test('Đăng ký CUSTOMER, hồ sơ và CRUD địa chỉ giữ một mặc đ�
   assert.equal(response.json.data.length, 1);
   assert.equal(response.json.data[0].isDefault, true);
   const stranger = new Client();
-  await stranger.register(`stranger${unique}@example.test`);
+  await stranger.register(`stranger${unique}@gmail.com`);
   assert.deepEqual((await stranger.request('/users/me/addresses')).json.data, []);
   assert.equal((await stranger.request(`/users/me/addresses/${first}`, 'PATCH', { isDefault: true })).status, 404);
   assert.equal((await stranger.request(`/users/me/addresses/${first}`, 'DELETE')).status, 404);
@@ -97,11 +97,11 @@ test('Đăng ký CUSTOMER, hồ sơ và CRUD địa chỉ giữ một mặc đ�
 
 test('Hai request đồng thời đặt mặc định vẫn chỉ còn một địa chỉ mặc định', async () => {
   const client = new Client();
-  await client.register(`race${unique}@example.test`);
+  await client.register(`race${unique}@gmail.com`);
   // Hai phiên khác nhau: PHP khóa file session nên cùng một phiên sẽ tự tuần tự hóa, không thử được khóa MySQL.
   const second = new Client();
   await second.init();
-  await second.request('/auth/login', 'POST', { identifier: `race${unique}@example.test`, password });
+  await second.request('/auth/login', 'POST', { identifier: `race${unique}@gmail.com`, password });
   const address = { recipientName: 'Khách test', phone: '0901111111', addressLine: '1 Đường demo', province: 'Hà Nội' };
   await client.request('/users/me/addresses', 'POST', address);
   await client.request('/users/me/addresses', 'POST', address);
@@ -112,7 +112,7 @@ test('Hai request đồng thời đặt mặc định vẫn chỉ còn một đ�
 });
 
 test('Sai mật khẩu 5 lần khóa tài khoản; đổi mật khẩu hủy phiên khác; quên mật khẩu dùng mã một lần', async () => {
-  const email = `lock${unique}@example.test`;
+  const email = `lock${unique}@gmail.com`;
   const owner = new Client();
   await owner.register(email);
   const other = new Client();
@@ -133,6 +133,8 @@ test('Sai mật khẩu 5 lần khóa tài khoản; đổi mật khẩu hủy phi
   assert.equal((await reset.request('/auth/password-reset/request', 'POST', { contact: 'nobody@example.test' })).status, 404);
   const challenge = (await reset.request('/auth/password-reset/request', 'POST', { contact: email.toUpperCase() })).json.data;
   assert.match(challenge.previewCode, /^\d{6}$/);
+  assert.notEqual(challenge.email.toLowerCase(), email.toLowerCase()); // không lộ email cho người chưa đăng nhập
+  assert.match(challenge.email, /^.\*\*\*@/);
   assert.equal((await reset.request('/auth/password-reset/request', 'POST', { contact: email })).status, 429);
   assert.equal((await reset.request('/auth/password-reset/confirm', 'POST', { resetToken: 'guess', newPassword: 'Reset2026x' })).status, 422);
   const wrong = challenge.previewCode === '000000' ? '000001' : '000000';
@@ -150,15 +152,15 @@ test('Sai mật khẩu 5 lần khóa tài khoản; đổi mật khẩu hủy phi
 
 test('Đổi email cần mật khẩu + mã một lần; ảnh đại diện chỉ nhận ảnh đã upload', async () => {
   const client = new Client();
-  await client.register(`mail${unique}@example.test`);
-  const newEmail = `moi${unique}@example.test`;
+  await client.register(`mail${unique}@gmail.com`);
+  const newEmail = `moi${unique}@gmail.com`;
   assert.equal((await client.request('/auth/email-change/request', 'POST', { newEmail, currentPassword: 'Wrong12345' })).status, 422);
-  assert.equal((await client.request('/auth/email-change/request', 'POST', { newEmail: 'admin@example.test', currentPassword: password })).status, 409);
+  assert.equal((await client.request('/auth/email-change/request', 'POST', { newEmail: `signup${unique}@gmail.com`, currentPassword: password })).status, 409);
   assert.equal((await client.request('/auth/email-change/request', 'POST', { newEmail: 'x@', currentPassword: password })).status, 422);
   const challenge = (await client.request('/auth/email-change/request', 'POST', { newEmail: newEmail.toUpperCase(), currentPassword: password })).json.data;
   assert.equal(challenge.email, newEmail);
   const stranger = new Client();
-  await stranger.register(`la${unique}@example.test`);
+  await stranger.register(`la${unique}@gmail.com`);
   assert.equal((await stranger.request('/auth/email-change/confirm', 'POST', { challengeId: challenge.challengeId, code: challenge.previewCode })).status, 422);
   const confirmed = await client.request('/auth/email-change/confirm', 'POST', { challengeId: challenge.challengeId, code: challenge.previewCode });
   assert.equal(confirmed.status, 200);
