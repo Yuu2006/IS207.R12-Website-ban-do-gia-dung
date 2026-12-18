@@ -30,6 +30,11 @@ $slots = chatbotParse('tủ lạnh trên 15tr cho 4 người', $brands);
 ensureRule($slots['budgetMin'] === 15000000 && $slots['budgetMax'] === null, '"trên" sets a minimum');
 ensureRule(chatbotParse('phòng 20 m2', $brands)['budgetMax'] === null, 'area number is not money');
 ensureRule(chatbotParse('giá 9.990.000', $brands)['budgetMax'] === 9990000, 'plain VND amount');
+// Số dính chữ (mã đơn, từ khóa có số) hay bắt đầu bằng 0 (số điện thoại) không phải ngân sách.
+ensureRule(chatbotParse('tra cứu đơn HC2026110003', $brands)['budgetMax'] === null, 'order code is not money');
+ensureRule(chatbotParse('gọi lại cho mình số 0901234567', $brands)['budgetMax'] === null, 'phone number is not money');
+ensureRule(chatbotParse('ngân sách 500000', $brands)['budgetMax'] === 500000, 'plain unitless amount still money');
+ensureRule(chatbotParse('dưới 10 triệu', $brands)['budgetMax'] === 10000000, 'budget with unit still parsed');
 ensureRule(chatbotParse('so sánh tủ lạnh', $brands)['compare'] === true, 'compare intent');
 ensureRule(chatbotParse('tủ lạnh và máy giặt', $brands)['categories'] === ['tu-lanh', 'may-giat'], 'two categories are reported, not guessed');
 

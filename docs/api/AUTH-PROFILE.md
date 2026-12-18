@@ -17,7 +17,7 @@ Session response: `{ "user": User | null, "expiresAt": 1791300000000 | null, "cs
 - Cookie `HOMECARE_SESSION`: HttpOnly, SameSite=Lax, Secure khi HTTPS, `use_strict_mode`. Principal trên server gồm `id`, `role`, `status`, `expiresAt` (1 giờ) và dấu hash mật khẩu.
 - Mỗi request có principal được đối chiếu lại với MySQL: tài khoản bị khóa (`status` khác ACTIVE), xóa mềm, đổi role hoặc đổi mật khẩu → phiên bị hủy (401).
 - Đăng nhập/đăng ký/đổi mật khẩu/đặt lại/đăng xuất đều đổi session ID; đăng xuất đổi CSRF token.
-- CSRF: GET `/auth/me` trả `csrfToken`; server cũng đặt cookie đọc được `XSRF-TOKEN` cùng giá trị (để `services/api-client.js` của module đơn hàng đọc). Mọi POST/PATCH/PUT/DELETE tới `/auth/*`, `/users/*`, `/api/*` phải gửi header `X-CSRF-Token`; sai → 403. Order API tự kiểm tra CSRF sau xác thực.
+- CSRF: GET `/auth/me` trả `csrfToken`; server cũng đặt cookie đọc được `XSRF-TOKEN` cùng giá trị (để `services/api-client.js` của module đơn hàng đọc). Mọi POST/PATCH/PUT/DELETE tới `/auth/*`, `/users/*`, `/api/*` phải gửi header `X-CSRF-Token`; sai → 403. Order API tự kiểm tra CSRF sau xác thực. Đăng nhập, đăng ký, đổi mật khẩu, đặt lại mật khẩu và đăng xuất đều cấp **token mới** (cùng lúc đổi session ID) và trả `csrfToken` trong response; token lấy trước đó bị từ chối 403.
 - CORS: chỉ Origin trong `CLIENT_URL` (danh sách phân cách dấu phẩy), `credentials: include`. Không gửi user ID/role làm căn cứ phân quyền.
 
 ## Ma trận role
@@ -45,8 +45,8 @@ Không có principal/hết hạn: 401; sai role hoặc role lạ: 403. ADMIN kh�
 | POST `/auth/password/change` | `{ currentPassword, newPassword }` | Session mới; phiên khác bị hủy |
 | POST `/auth/password-reset/request` | `{ contact }` | `{ challengeId, email, previewCode, retryAfterSeconds: 30, expiresInSeconds: 300, demo: true }`; `email` luôn **đã che** (ví dụ `c***@gmail.com`) để không lộ địa chỉ cho người chưa đăng nhập |
 | POST `/auth/password-reset/verify` | `{ challengeId, code }` | `{ resetToken }` |
-| POST `/auth/password-reset/confirm` | `{ resetToken, newPassword }` | `{ passwordChanged: true }`; không tự đăng nhập |
-| POST `/auth/email-change/request` | `{ newEmail, currentPassword }` (đã đăng nhập) | `{ challengeId, email, previewCode, expiresInSeconds: 300, demo: true }` |
+| POST `/auth/password-reset/confirm` | `{ resetToken, newPassword }` | `{ passwordChanged: true, csrfToken }`; không tự đăng nhập |
+| POST `/auth/email-change/request` | `{ newEmail, currentPassword }` (khách đã đăng nhập; nhân viên 403) | `{ challengeId, email, previewCode, expiresInSeconds: 300, demo: true }` |
 | POST `/auth/email-change/confirm` | `{ challengeId, code }` | Session với email mới |
 | POST `/auth/logout` | — | Session với user=null, csrfToken mới |
 
@@ -55,7 +55,7 @@ Quy tắc:
 - Mật khẩu 8–200 byte UTF-8, có chữ và số; không trim. Hệ thống ưu tiên Argon2id khi PHP hỗ trợ. Với cấu hình chỉ có bcrypt, mật khẩu dài hơn 72 byte được băm SHA-256 trước khi bcrypt để tránh bcrypt bỏ qua phần đuôi; legacy bcrypt không xác thực đầu vào dài hơn 72 byte. Hash được nâng cấp sau đăng nhập thành công khi thuật toán mới khả dụng.
 - Email bắt buộc, lưu chữ thường, unique; điện thoại tùy chọn, chuẩn hóa `+84` → `0`, 10 chữ số, unique. Trùng: 409.
 - Sai mật khẩu 5 lần liên tiếp khóa đăng nhập tài khoản 15 phút (429); đăng nhập đúng hoặc đặt lại mật khẩu xóa bộ đếm.
-- Mỗi lần đăng nhập được ghi vào `auth_login_attempts` (IP từ `REMOTE_ADDR`, user, thành công/thất bại). Một IP sai từ 30 lần trong 15 phút bị chặn 429 trước khi tra tài khoản (chống dò nhiều tài khoản). Máy test có thể nâng ngưỡng bằng biến `AUTH_IP_MAX_FAILURES`. Thêm giới hạn 10 lần/phút/phiên cho login/register/đổi mật khẩu/khôi phục/đổi email.
+- Mỗi lần đăng nhập được ghi vào `auth_login_attempts` (IP từ `REMOTE_ADDR`, user, thành công/thất bại). Một IP sai từ 30 lần trong 15 phút bị chặn 429 trước khi tra tài khoản (chống dò nhiều tài khoản). Máy test có thể nâng ngưỡng bằng biến `AUTH_IP_MAX_FAILURES`. Contact không tồn tại vẫn băm mật khẩu một lần nên thời gian phản hồi gần bằng contact có thật (đo trên máy dev: 268 ms so với 260 ms; trước đây 70 ms so với 300 ms), không dò được email qua thời gian. Thêm giới hạn 10 lần/phút/phiên cho login/register/đổi mật khẩu/khôi phục/đổi email.
 - Sai cổng (CUSTOMER ở cổng nhân viên hoặc ngược lại), tài khoản không ACTIVE: cùng lỗi 401 như sai mật khẩu.
 - Khôi phục mật khẩu là **mô phỏng CUS-03**: mã 6 số trả trong `previewCode` vì chưa có email; hạn 5 phút, 5 lần nhập, cooldown 30 giây, gắn với phiên đang thao tác, dùng một lần. `APP_ENV=production` → 503.
 - Giới hạn gửi mã (migration 029, bảng `auth_otp_requests`), áp cho cả quên mật khẩu và đổi email, **theo tài khoản dù mở phiên mới**: cách nhau 30 giây và tối đa 5 mã/giờ cho mỗi loại → 429 kèm thời gian chờ. Quên mật khẩu còn giới hạn 30 yêu cầu/giờ mỗi IP, tính cả contact không tồn tại (`AUTH_OTP_IP_MAX_PER_HOUR` chỉ để nới trên máy test). Hai request song song cho cùng tài khoản chỉ một request được gửi mã. Contact không tồn tại → 404 (chấp nhận lộ tồn tại tài khoản trong demo; khi có email phải đổi thành phản hồi chung).
@@ -64,7 +64,7 @@ Quy tắc:
 
 GET `/users/me` → User. PATCH `/users/me` nhận `fullName`, `phone`, `birthDate` (`YYYY-MM-DD`, không ở tương lai, từ 1900), `avatarUrl` → User. Trường lạ (`id`, `role`, `userId`, `status`, `email`…) → 422.
 
-- **Ảnh đại diện**: tải lên bằng `POST /api/uploads/images` với `type=avatars` (mọi tài khoản đăng nhập được dùng loại này; các loại khác chỉ ADMIN), rồi PATCH `avatarUrl`. Chỉ nhận URL http(s) có đường dẫn `/uploads/avatars/<32 hex>.(jpg|png|webp)`; `""` để xóa ảnh.
+- **Ảnh đại diện**: tải lên bằng `POST /api/uploads/images` với `type=avatars` (mọi tài khoản đăng nhập được dùng loại này; các loại khác chỉ ADMIN), rồi PATCH `avatarUrl`. Chỉ nhận URL http(s) **trên chính máy chủ API đang nhận request** (host:port trùng `Host`, không có user@) với đường dẫn `/uploads/avatars/<32 hex>.(jpg|png|webp)`; `""` để xóa ảnh. Gửi lại đúng ảnh đang lưu thì không kiểm lại, để ảnh cũ không chặn việc sửa tên/SĐT.
 - **Đổi email đăng nhập** (CUS-04): không qua PATCH. Giao diện: nút "Đổi email" ở `/account/profile` (chỉ khách). Gửi email mới + mật khẩu hiện tại tới `/auth/email-change/request` → mã 6 số (bản demo trả `previewCode` vì chưa có email; 503 khi `APP_ENV=production`) → `/auth/email-change/confirm`. Mã hạn 5 phút, tối đa 5 lần nhập, gắn với phiên và tài khoản đang đăng nhập, dùng một lần. Email trùng → 409. Khi đổi xong, hệ thống gửi **cảnh báo tới email cũ** (khi đã cấu hình `MAIL_*`; chưa cấu hình hoặc gửi lỗi thì việc đổi vẫn thành công) và ghi audit `EMAIL_CHANGE_REQUESTED`, `EMAIL_CHANGED`, `EMAIL_CHANGE_FAILED` (quá 5 lần nhập sai) với email đã che, không lưu mã.
 
 ## Lịch sử đăng nhập
@@ -82,7 +82,7 @@ GET `/users/me/login-history` (mọi role đã đăng nhập; chưa đăng nhậ
 
 AddressInput: `{ "recipientName": "Khách demo", "phone": "0901234567", "addressLine": "12 Đường thử nghiệm", "province": "TP. Hồ Chí Minh", "district": "", "ward": "", "isDefault": false }`. Address trả về thêm `id` (chuỗi), không lộ `userId`/`isDeleted`.
 
-Địa chỉ đầu tiên luôn mặc định; đặt mặc định mới bỏ cờ cũ; không bỏ cờ mặc định hiện tại bằng PATCH false (422). Xóa mặc định → địa chỉ tạo sớm nhất còn lại thành mặc định. Mọi thay đổi chạy trong transaction có `SELECT … FOR UPDATE` trên dòng user nên request đồng thời không tạo hai mặc định. ID không tồn tại hoặc của người khác: 404. Checkout chép địa chỉ vào đơn (snapshot) nên sửa/xóa sau không đổi đơn cũ.
+Mỗi tài khoản tối đa **20 địa chỉ** đang dùng (`UserService::MAX_ADDRESSES`); tạo thêm trả 422, sửa/xóa vẫn được. Địa chỉ đầu tiên luôn mặc định; đặt mặc định mới bỏ cờ cũ; không bỏ cờ mặc định hiện tại bằng PATCH false (422). Xóa mặc định → địa chỉ tạo sớm nhất còn lại thành mặc định. Mọi thay đổi chạy trong transaction có `SELECT … FOR UPDATE` trên dòng user nên request đồng thời không tạo hai mặc định. ID không tồn tại hoặc của người khác: 404. Checkout chép địa chỉ vào đơn (snapshot) nên sửa/xóa sau không đổi đơn cũ.
 
 ## Quản trị tài khoản nội bộ — USR-01
 
@@ -105,7 +105,7 @@ UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân 
 
 ## Lỗi chung
 
-400 JSON lỗi; 401 chưa đăng nhập/hết hạn/sai thông tin; 403 sai role/CSRF/Origin; 404 endpoint hoặc đối tượng; 405 method sai (kèm `Allow`); 409 trùng email/điện thoại; 413 body quá 64 KiB; 422 validation; 429 giới hạn hoặc tài khoản tạm khóa; 503 khôi phục mật khẩu trong production.
+400 JSON lỗi; 401 chưa đăng nhập/hết hạn/sai thông tin; 403 sai role/CSRF/Origin; 404 endpoint hoặc đối tượng; 405 method sai (kèm `Allow`, áp cho cả `/users/*`, `/admin/users*` và `/api/*`); 409 trùng email/điện thoại; 413 body quá 64 KiB; 422 validation; 429 giới hạn hoặc tài khoản tạm khóa; 503 khôi phục mật khẩu trong production.
 
 ## Chạy và kiểm thử
 

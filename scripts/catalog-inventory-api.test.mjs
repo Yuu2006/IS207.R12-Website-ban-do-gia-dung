@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, password } from './api-test-client.mjs';
+import { Client, baseUrl, password } from './api-test-client.mjs';
 
 // Task 12 trên API PHP + MySQL thật (DB thử nghiệm đã seed 001 + 003). Tạo dữ liệu mới mỗi lần chạy.
 const unique = `${Date.now()}`.slice(-8);
@@ -106,7 +106,8 @@ test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn ch�
   assert.equal((await upload('products', new Blob(['<?php echo 1;'], { type: 'image/png' }), 'shell.png')).status, 400);
   assert.equal((await warehouse.request('/api/uploads/images', 'POST', (() => { const f = new FormData(); f.append('type', 'products'); f.append('image', new Blob([png], { type: 'image/png' }), 'a.png'); return f; })())).status, 403);
   const second = await upload('products', new Blob([png], { type: 'image/png' }), 'b.png');
-  const url = path => `http://127.0.0.1${path}`;
+  // Ảnh phải nằm trên chính máy chủ API mà client gọi (cùng host:port).
+  const url = path => `${baseUrl}${path}`;
   assert.equal((await admin.request(`/api/products/${productId}/images`, 'POST', { image_url: 'https://evil.test/a.php' })).status, 422);
   let images = (await admin.request(`/api/products/${productId}/images`, 'POST', { image_url: url(first.json.data.image_url), sort_order: 2 })).json.data;
   assert.equal(images.length, 1);

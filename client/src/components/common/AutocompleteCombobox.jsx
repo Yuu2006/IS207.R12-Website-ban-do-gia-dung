@@ -109,7 +109,7 @@ export default function AutocompleteCombobox({
             onMouseEnter={() => setActiveIndex(index)}
             onClick={() => choose(option)}
           >{option}</button>)
-            : <p className="hc-combobox__status">{query ? 'Không có gợi ý phù hợp. Ông có thể nhập địa danh khác.' : 'Gõ để tìm hoặc nhập địa danh.'}</p>}
+            : <p className="hc-combobox__status">{query ? 'Không có gợi ý phù hợp. Bạn có thể nhập địa danh khác.' : 'Gõ để tìm hoặc nhập địa danh.'}</p>}
       </div>}
     </div>
     {hint && <p className="hc-muted hc-combobox__hint" id={id + '-hint'}>{hint}</p>}
