@@ -240,3 +240,53 @@ test('Mật khẩu trên 72 byte không được cắt cụt khi đăng ký và 
   assert.equal((await staff.request('/auth/staff/login', 'POST', { identifier: created.json.data.email, password: differentPassword })).status, 401);
   assert.equal((await staff.request('/auth/staff/login', 'POST', { identifier: created.json.data.email, password: adminPassword })).status, 200);
 });
+
+test('Mã OTP giới hạn theo tài khoản dù mở phiên mới; không đăng ký chồng phiên; audit đổi/đặt lại mật khẩu', async () => {
+  const email = `otp${unique}@gmail.com`;
+  const owner = new Client();
+  assert.equal((await owner.register(email)).status, 201);
+  const userId = (await owner.request('/auth/me')).json.data.user.id;
+
+  // Đã đăng nhập thì không tạo tài khoản mới chồng lên phiên hiện tại.
+  const stacked = await owner.request('/auth/register', 'POST', { fullName: 'Chồng phiên', email: `stack${unique}@gmail.com`, phone: freshPhone(), password });
+  assert.equal(stacked.status, 409);
+  assert.equal((await owner.request('/auth/me')).json.data.user.email, email);
+
+  const changedPassword = 'DoiMatKhau2026';
+  assert.equal((await owner.request('/auth/password/change', 'POST', { currentPassword: password, newPassword: changedPassword })).status, 200);
+
+  // Đổi email: phiên thứ hai của cùng tài khoản không gửi thêm mã trong 30 giây.
+  assert.equal((await owner.request('/auth/email-change/request', 'POST', { newEmail: `otpnew${unique}@gmail.com`, currentPassword: changedPassword })).status, 200);
+  const ownerAgain = new Client();
+  await ownerAgain.init();
+  assert.equal((await ownerAgain.request('/auth/login', 'POST', { identifier: email, password: changedPassword })).status, 200);
+  const emailBlocked = await ownerAgain.request('/auth/email-change/request', 'POST', { newEmail: `otpother${unique}@gmail.com`, currentPassword: changedPassword });
+  assert.equal(emailBlocked.status, 429);
+
+  // Quên mật khẩu: mở phiên mới không vượt được thời gian chờ của tài khoản.
+  const first = new Client();
+  await first.init();
+  const challenge = await first.request('/auth/password-reset/request', 'POST', { contact: email });
+  assert.equal(challenge.status, 200);
+  const second = new Client();
+  await second.init();
+  const blocked = await second.request('/auth/password-reset/request', 'POST', { contact: email });
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.json.message, /giây/);
+  const verified = await first.request('/auth/password-reset/verify', 'POST', { challengeId: challenge.json.data.challengeId, code: challenge.json.data.previewCode });
+  assert.equal((await first.request('/auth/password-reset/confirm', 'POST', { resetToken: verified.json.data.resetToken, newPassword: 'DatLaiMatKhau2026' })).status, 200);
+
+  const admin = new Client();
+  await admin.staff('ADMIN');
+  const actions = {};
+  for (const action of ['PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'PASSWORD_RESET']) {
+    const rows = (await admin.request(`/admin/audit-logs?action=${action}&entityType=auth&pageSize=100`)).json.data.items.filter(row => String(row.entityId) === String(userId));
+    actions[action] = rows;
+    assert.equal(rows.length, 1, `${action} phải có đúng một dòng`);
+  }
+  assert.equal(String(actions.PASSWORD_CHANGED[0].actorId), String(userId));
+  assert.equal(actions.PASSWORD_RESET_REQUESTED[0].actorId, null, 'người yêu cầu đặt lại chưa đăng nhập');
+  assert.equal(String(actions.PASSWORD_RESET[0].actorId), String(userId));
+  const details = JSON.stringify(Object.values(actions));
+  assert.doesNotMatch(details, new RegExp(`${challenge.json.data.previewCode}|DatLaiMatKhau|DoiMatKhau|resetToken`));
+});

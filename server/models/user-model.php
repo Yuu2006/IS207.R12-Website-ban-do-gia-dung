@@ -78,6 +78,44 @@ class UserModel
         return (int) $stmt->fetchColumn();
     }
 
+    // Số yêu cầu mã OTP từ một IP trong 1 giờ, tính cả yêu cầu cho tài khoản không tồn tại.
+    public function recentOtpRequestsByIp(string $ip): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM auth_otp_requests WHERE ip_address = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
+        $stmt->execute([$ip]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function recordOtpRequest(string $purpose, ?int $userId, string $ip, bool $sent): void
+    {
+        $this->pdo->prepare('INSERT INTO auth_otp_requests (purpose, user_id, ip_address, sent, created_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP())')->execute([$purpose, $userId, $ip, (int) $sent]);
+    }
+
+    // Giữ một lượt gửi mã cho tài khoản, dù yêu cầu đến từ phiên nào. Khóa dòng user để hai request song song
+    // không cùng lọt qua. Trả null nếu được gửi, ngược lại là số giây phải chờ.
+    public function reserveOtpSend(int $userId, string $purpose, string $ip, int $cooldownSeconds, int $maxPerHour): ?int
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $this->pdo->prepare('SELECT id FROM users WHERE id = ? FOR UPDATE')->execute([$userId]);
+            $stmt = $this->pdo->prepare('SELECT COUNT(*) AS hourly,
+                    TIMESTAMPDIFF(SECOND, MAX(created_at), UTC_TIMESTAMP()) AS since_last,
+                    TIMESTAMPDIFF(SECOND, MIN(created_at), UTC_TIMESTAMP()) AS since_first
+                FROM auth_otp_requests WHERE user_id = ? AND purpose = ? AND sent = 1 AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
+            $stmt->execute([$userId, $purpose]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            $wait = null;
+            if ((int) $row['hourly'] > 0 && (int) $row['since_last'] < $cooldownSeconds) $wait = $cooldownSeconds - (int) $row['since_last'];
+            elseif ((int) $row['hourly'] >= $maxPerHour) $wait = max(1, 3600 - (int) $row['since_first']);
+            $this->recordOtpRequest($purpose, $userId, $ip, $wait === null);
+            $this->pdo->commit();
+            return $wait;
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $error;
+        }
+    }
+
     // Đổi hash cũng reset bộ đếm sai; phiên cũ tự hết hiệu lực vì dấu hash đổi.
     public function updatePassword(int $id, string $passwordHash): void
     {

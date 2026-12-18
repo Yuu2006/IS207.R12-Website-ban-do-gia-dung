@@ -41,6 +41,7 @@ function setupMigrations(): array
         ['name' => '026_installation_checklist_reference_photo', 'probe' => ['column', 'installation_checklists', 'reference_photo_url']],
         ['name' => '027_rental_system', 'probe' => ['table', 'rental_orders']],
         ['name' => '028_warranty_repair', 'probe' => ['table', 'warranty_lookup_attempts']],
+        ['name' => '029_auth_otp_requests', 'probe' => ['table', 'auth_otp_requests']],
     ];
 }
 
