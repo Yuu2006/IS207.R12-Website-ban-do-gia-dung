@@ -28,7 +28,8 @@ function chatbotMoney(string $number, string $unit): ?int
     $unit = trim($unit);
     if ($unit === '') {
         $digits = preg_replace('/[.,]/', '', $number);
-        return ctype_digit($digits) && (int) $digits >= 100000 ? (int) $digits : null;
+        // Số bắt đầu bằng 0 là số điện thoại/mã, không phải tiền ("0901234567").
+        return ctype_digit($digits) && $digits[0] !== '0' && (int) $digits >= 100000 ? (int) $digits : null;
     }
     $value = (float) str_replace(',', '.', $number);
     $scale = in_array($unit, ['trieu', 'tr', 'cu'], true) ? 1000000 : (in_array($unit, ['k', 'nghin', 'ngan'], true) ? 1000 : 1);
@@ -41,7 +42,8 @@ function chatbotParse(string $message, array $brands): array
     $text = chatbotNormalize($message);
     $slots = ['categories' => [], 'budgetMin' => null, 'budgetMax' => null, 'brandIds' => [], 'criteria' => [], 'roomAreaM2' => null, 'compare' => false];
     foreach (chatbotCategoryRules() as $slug => $rule) if (preg_match($rule['pattern'], $text)) $slots['categories'][] = $slug;
-    $money = '(\d+(?:[.,]\d+)*)\s*(trieu|tr|cu|k|nghin|ngan|vnd|dong|d)?\b';
+    // \b đầu: số dính liền chữ như mã đơn "HC2026110003" hay từ khóa "qa123456" không phải ngân sách.
+    $money = '\b(\d+(?:[.,]\d+)*)\s*(trieu|tr|cu|k|nghin|ngan|vnd|dong|d)?\b';
     if (preg_match('/(?:tu|khoang)\s+' . $money . '\s*(?:den|toi|-)\s*' . $money . '/', $text, $range)) {
         $low = chatbotMoney($range[1], $range[2] !== '' ? $range[2] : ($range[4] ?? ''));
         $high = chatbotMoney($range[3], $range[4] ?? '');
