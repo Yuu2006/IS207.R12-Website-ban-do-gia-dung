@@ -68,11 +68,30 @@ Tất cả ca dưới đây chạy thật trên API 8081. Script chạy lại: `
 4. **Test client mặc định gọi cổng 8080** (`scripts/api-test-client.mjs`): quên đặt `API_TEST_URL` thì test sẽ ghi dữ liệu vào DB Docker đang chạy, kể cả gửi mail thật nếu `.env` có SMTP. Nên đặt `API_TEST_URL` mỗi lần chạy.
 5. `client/src/App.jsx` còn email giả `admin-preview@example.test` trong khi seed đã chuyển sang `@gmail.com`.
 
+## 4b. Rà soát lần cuối (lượt 2, 18/12) và lỗi đã sửa thêm
+
+Chạy lại toàn bộ nhóm ca 4.A–4.J của prompt QA trên `main` mới nhất với MySQL 8.4 riêng. Không có lỗi về tiền, tồn kho hay phân quyền. Ba lỗi sau đã sửa:
+
+| # | Lỗi | Cách sửa | Test bảo vệ |
+| --- | --- | --- | --- |
+| 6 | Quên mật khẩu chỉ giới hạn 30 giây **trong session**: mở phiên mới là gửi tiếp được (12 lần liên tiếp đều 200), có thể spam email người khác khi đã cấu hình SMTP. Đổi email cũng vậy. | Migration 029 `auth_otp_requests`: mỗi tài khoản cách nhau 30 giây, tối đa 5 mã/giờ cho mỗi loại; quên mật khẩu thêm 30 yêu cầu/giờ mỗi IP. Giữ lượt trong transaction khóa dòng user. | `auth-profile-api` (phiên mới vẫn 429). Thủ công: 6 request song song → 1 thành công; đủ 5 mã/giờ → 429 "thử lại sau 10 phút"; IP đủ 30 → 429. |
+| 7 | Đã đăng nhập vẫn mở được `/login`, `/register`, `/forgot-password`; đăng ký lúc đó thay luôn phiên (SALES thành khách mới). | `GuestRoute` đưa về đúng trang như sau khi đăng nhập (dùng chung `postLoginPath` với `LoginForm`); API `/auth/register` trả 409 khi đang có phiên. | `auth-profile-api`, `client/tests/account-validation.test.js`; kiểm trên trình duyệt với khách và SALES, `?redirect=` ngoài site vẫn bị bỏ. |
+| 8 | Audit thiếu đổi mật khẩu, đặt lại mật khẩu và tạo/sửa FAQ chatbot. | Thêm `PASSWORD_CHANGED`, `PASSWORD_RESET_REQUESTED`, `PASSWORD_RESET`, `CHATBOT_FAQ_CREATED`, `CHATBOT_FAQ_UPDATED` (FAQ ghi cùng transaction, sửa bản cũ không ghi). | `auth-profile-api`, `admin-users-audit-api`. |
+
+Điểm nhỏ còn để nhóm quyết (chưa sửa):
+
+- Route `/users/*`, `/admin/users*` trả 405 thiếu header `Allow`; route `/api/*` trả 404 thay vì 405 khi sai phương thức.
+- Đăng nhập email có thật mất khoảng 300 ms, email không có khoảng 70 ms (chưa băm). Quên mật khẩu vẫn trả 404 cho contact không có (đã ghi ở mục 3 bên trên), nên chỉ làm đồng nhất thời gian khi nhóm chọn che hoàn toàn.
+- Token CSRF giữ nguyên sau đăng nhập (session id đã đổi); avatar nhận URL ngoài site nhưng chỉ chính chủ thấy; không giới hạn số địa chỉ; nhân viên gọi được API đổi email dù giao diện chỉ mở cho khách.
+- Chatbot hiểu mọi con số là ngân sách nên FAQ có từ khóa chứa số không bao giờ khớp.
+- `server/tests/run-fit-rule-mysql.ps1` lỗi thời: tên image cứng `is207r12-...-api` và chỉ áp 4 migration nên thiếu `audit_logs.actor_role`. FitCheck đã kiểm qua API thay thế.
+- Seed lệch (có từ seed gốc, code chạy thật vẫn ghi đủ lịch sử): 42 SKU có tồn thấp hơn dòng lịch sử kho cuối 2 đơn vị; 6 voucher có `used_count` nhưng không có `voucher_usages`.
+
 ## 5. Chưa kiểm
 
 - Gửi OTP qua SMTP thật, VNPay Sandbox thật, hộp thoại in của Windows bằng tay.
 - Ma trận quyền ở mức giao diện cho mọi route × mọi vai trò (đã có ở mức API cho các route quản trị).
-- Các ca ẩn ngoài Admin chưa có script riêng: H-A01, H-A02, H-A04, H-A06, H-A07, H-A12–H-A16, H-E.
+- E1–E7 chỉ có kết quả từ lượt chạy đêm; chưa tạo 200 thông báo để thử phân trang lớn; chưa so badge thông báo trên giao diện với API.
 
 ## 6. Chạy lại
 
@@ -89,4 +108,4 @@ node server/tests/run-warranty-mysql-tests.mjs
 cd client; npm test; npm run build
 ```
 
-Kết quả lần chạy cuối (18/12): API 12 + 7 + 2 + 8 + 1 + 1 + 1 test đạt. PHP: admin 31, auth 92, warranty rules 76 kiểm tra đạt. Tích hợp MySQL 51 kiểm tra, 0 lỗi. Bảo hành MySQL 209 kiểm tra và 53 kiểm tra HTTP đạt. Frontend 120/120. Build đạt (còn cảnh báo bundle trên 500 kB như trước).
+Kết quả lần chạy cuối (18/12, sau lượt 2): API 13 (admin-users-audit) + 8 (auth-profile) + 2 + 8 + 1 + 1 + 1 test đạt. PHP: admin 31, auth 92, db-setup 101, chatbot 26 kiểm tra đạt. Tích hợp MySQL 51 kiểm tra, 0 lỗi (gồm chatbot/FAQ, bảo trì, thông báo/audit, cho thuê). Bảo hành MySQL 209 kiểm tra và 53 kiểm tra HTTP đạt. Frontend 121/121. Build đạt (còn cảnh báo bundle trên 500 kB như trước).
