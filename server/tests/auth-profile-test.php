@@ -118,8 +118,15 @@ rejects(fn () => $unifiedAuth->login(['identifier' => 'locked@example.test', 'pa
 rejects(fn () => $unifiedAuth->login(['identifier' => 'locked@example.test', 'password' => 'WrongPass123'], false), 401);
 rejects(fn () => $unifiedAuth->login(['identifier' => 'customer.homecare@gmail.com', 'password' => 'Demo@1234567890!'], true), 401);
 
-// Ảnh đại diện chỉ nhận file upload tên ngẫu nhiên trong uploads/avatars.
-check(uploadedImageUrl('http://localhost:8080/uploads/avatars/' . str_repeat('a', 32) . '.png', 'avatars'), 'Avatar URL rejected');
+// Ảnh đại diện chỉ nhận file upload tên ngẫu nhiên trong uploads/avatars, trên chính máy chủ API.
+$_SERVER['HTTP_HOST'] = 'localhost:8080';
+$file = str_repeat('a', 32) . '.png';
+check(uploadedImageUrl('http://localhost:8080/uploads/avatars/' . $file, 'avatars'), 'Avatar URL rejected');
+check(uploadedImageUrl('http://LOCALHOST:8080/uploads/avatars/' . $file, 'avatars'), 'Avatar host should be case-insensitive');
+foreach (['https://evil.example/uploads/avatars/' . $file, 'http://localhost:9999/uploads/avatars/' . $file, 'http://localhost:8080@evil.example/uploads/avatars/' . $file, 'http://localhost/uploads/avatars/' . $file] as $foreign) check(!uploadedImageUrl($foreign, 'avatars'), "Foreign avatar host accepted: $foreign");
+// Ảnh đang lưu (kể cả từ trước khi kiểm host) không chặn việc sửa tên; đổi sang ảnh ngoài thì vẫn bị chặn.
+check(validateProfile(['fullName' => 'Tên mới'], $current + ['avatarUrl' => 'https://old.example/uploads/avatars/' . $file])['fullName'] === 'Tên mới', 'Unchanged legacy avatar blocked profile edit');
+rejects(fn () => validateProfile(['avatarUrl' => 'https://evil.example/uploads/avatars/' . $file], $current + ['avatarUrl' => '']), 422);
 foreach (['http://x/uploads/products/' . str_repeat('a', 32) . '.png', 'javascript:alert(1)', 'http://x/uploads/avatars/../a.php', 'http://x/uploads/avatars/' . str_repeat('a', 32) . '.php'] as $bad) check(!uploadedImageUrl($bad, 'avatars'), "Bad avatar accepted: $bad");
 rejects(fn () => validateProfile(['avatarUrl' => 'https://evil.test/a.png'], $current + ['avatarUrl' => '']), 422);
 // Kiểm tra template HTML email OTP đồng bộ HomeCare và chống XSS.

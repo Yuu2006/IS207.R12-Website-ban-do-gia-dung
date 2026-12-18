@@ -8,6 +8,9 @@ import { findVietnamProvince, listProvinceWards, normalizeLocation, VIETNAM_PROV
 import { addressErrors } from '../../utils/account-validation.js';
 import AccountSection from '../../components/account/AccountSection.jsx';
 
+// Khớp UserService::MAX_ADDRESSES phía máy chủ.
+const MAX_ADDRESSES = 20;
+
 // CRUD chỉ qua service; danh sách trả về đã bảo đảm chủ sở hữu và mặc định.
 export default function AddressesPage() {
   const { user } = useAuth();
@@ -34,7 +37,7 @@ export default function AddressesPage() {
     setWardsLoading(true);
     listProvinceWards(provinceCode)
       .then(items => { if (active) setProvinceWards(items); })
-      .catch(() => { if (active) setWardsError('Chưa tải được danh sách phường/xã. Ông vẫn có thể nhập tên trực tiếp.'); })
+      .catch(() => { if (active) setWardsError('Chưa tải được danh sách phường/xã. Bạn vẫn có thể nhập tên trực tiếp.'); })
       .finally(() => { if (active) setWardsLoading(false); });
     return () => { active = false; };
   }, [provinceCode]);
@@ -88,7 +91,8 @@ export default function AddressesPage() {
   const districtOptions = [...new Map(savedInProvince.map(address => address.district).filter(Boolean).map(value => [normalizeLocation(value), value])).values()];
   const wardOptions = [...new Map([...provinceWards, ...savedInProvince.map(address => address.ward)].filter(Boolean).map(value => [normalizeLocation(value), value])).values()];
 
-  return <AccountSection eyebrow="Tài khoản" title="Địa chỉ nhận hàng" description="Giữ thông tin nhận hàng đầy đủ và chọn một địa chỉ mặc định." className="acc-legacy" actions={<button className="hc-button" type="button" disabled={busy || loading} onClick={() => start()}><Plus size={18} />Thêm địa chỉ</button>}>
+  return <AccountSection eyebrow="Tài khoản" title="Địa chỉ nhận hàng" description="Giữ thông tin nhận hàng đầy đủ và chọn một địa chỉ mặc định." className="acc-legacy" actions={<button className="hc-button" type="button" disabled={busy || loading || addresses.length >= MAX_ADDRESSES} title={addresses.length >= MAX_ADDRESSES ? `Đã đủ ${MAX_ADDRESSES} địa chỉ, hãy xóa bớt trước khi thêm.` : undefined} onClick={() => start()}><Plus size={18} />Thêm địa chỉ</button>}>
+    {addresses.length >= MAX_ADDRESSES && <p className="hc-muted" role="status">Bạn đã lưu đủ {MAX_ADDRESSES} địa chỉ. Hãy xóa bớt địa chỉ không dùng để thêm địa chỉ mới.</p>}
     {notice && <p className="hc-success" role="status">{notice}</p>}{error && <div className="hc-error" role="alert"><p>{error}</p><button type="button" className="hc-text-button" disabled={busy} onClick={() => setAttempt(current => current + 1)}>Tải lại danh sách</button></div>}
     {loading ? <p className="hc-status" role="status">Đang tải địa chỉ…</p> : <div className={`hc-address-layout${editor ? ' hc-address-layout--editing' : ''}`}><div className="hc-address-list">
       {!addresses.length && <div className="hc-card hc-empty"><MapPin size={38} /><h2>Chưa có địa chỉ</h2><p>Thêm địa chỉ đầu tiên để bắt đầu. Địa chỉ này sẽ được chọn làm mặc định.</p></div>}

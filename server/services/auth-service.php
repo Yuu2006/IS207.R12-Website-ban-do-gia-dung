@@ -83,6 +83,8 @@ class AuthService
             $this->audit?->record(null, null, 'LOGIN_BLOCKED', 'auth', null, ['audience' => $staff ? 'staff' : 'unified']);
             throw new ApiException('Đăng nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.', 429);
         }
+        // Contact không tồn tại vẫn băm mật khẩu một lần để thời gian phản hồi giống contact có thật (chống dò email qua thời gian).
+        if (!$user) hashAccountPassword($input['password']);
         $valid = $user && verifyAccountPassword($input['password'], $user['password_hash']);
         if ($user && !$valid) $this->model->recordLoginFailure((int) $user['id']);
         $roleAllowed = $user && in_array($user['role'], AUTH_ROLES, true) && (!$staff || in_array($user['role'], self::STAFF_ROLES, true));
@@ -200,9 +202,10 @@ class AuthService
     }
 
     // CUS-04: đổi email đăng nhập cần mật khẩu hiện tại + mã gửi tới email mới (gửi SMTP thật khi đã cấu hình MAIL_HOST).
+    // Chỉ khách tự đổi email; email nhân viên do ADMIN quản lý qua /admin/users (giao diện cũng chỉ mở cho khách).
     public function requestEmailChange(array $input): array
     {
-        $principal = requireRole($this->state['principal'] ?? null, AUTH_ROLES);
+        $principal = requireRole($this->state['principal'] ?? null, ['CUSTOMER']);
         $mailerReady = isMailerConfigured();
         if (getenv('APP_ENV') === 'production' && !$mailerReady) throw new ApiException('Xác minh email chưa được cấu hình.', 503);
         onlyFields($input, ['newEmail', 'currentPassword']);
@@ -233,7 +236,7 @@ class AuthService
 
     public function confirmEmailChange(array $input): array
     {
-        $principal = requireRole($this->state['principal'] ?? null, AUTH_ROLES);
+        $principal = requireRole($this->state['principal'] ?? null, ['CUSTOMER']);
         onlyFields($input, ['challengeId', 'code']);
         if (!is_string($input['challengeId'] ?? null) || !is_string($input['code'] ?? null) || !preg_match('/^\d{6}$/', $input['code'])) throw new ApiException('Mã xác nhận cần có 6 chữ số.', 422);
         $change = $this->state['emailChange'] ?? null;

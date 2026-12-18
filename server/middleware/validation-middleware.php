@@ -487,7 +487,8 @@ function validateProfile(array $input, array $current): array
         'avatarUrl' => textValue($values['avatarUrl'] ?? '', 'avatarUrl', 500, false, $errors),
     ];
     // Ảnh đại diện chỉ nhận file do /api/uploads/images (type=avatars) sinh ra, không nhận URL ngoài.
-    if ($result['avatarUrl'] !== '' && !uploadedImageUrl($result['avatarUrl'], 'avatars')) $errors['avatarUrl'] = 'Ảnh đại diện phải được tải lên qua hệ thống.';
+    // Giữ nguyên ảnh đang có (kể cả lưu trước khi kiểm host) để sửa tên/SĐT không bị chặn.
+    if ($result['avatarUrl'] !== '' && $result['avatarUrl'] !== ($current['avatarUrl'] ?? '') && !uploadedImageUrl($result['avatarUrl'], 'avatars')) $errors['avatarUrl'] = 'Ảnh đại diện phải được tải lên qua hệ thống.';
     if ($result['birthDate'] !== '') {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $result['birthDate']);
         if (!$date || $date->format('Y-m-d') !== $result['birthDate'] || $date > new DateTimeImmutable('today') || $date->format('Y') < 1900) $errors['birthDate'] = 'Ngày sinh chưa hợp lệ.';
@@ -497,9 +498,15 @@ function validateProfile(array $input, array $current): array
 }
 
 // URL http(s) trỏ tới ảnh tên ngẫu nhiên trong uploads/<folder>, đúng định dạng upload-controller tạo ra.
+// URL tuyệt đối do client ghép từ API_URL + image_url của /api/uploads/images: phải trỏ về chính máy chủ API
+// đang nhận request (host:port), không nhận ảnh ở site khác dù đường dẫn giống /uploads/....
 function uploadedImageUrl(mixed $url, string $folder): bool
 {
     if (!is_string($url) || strlen($url) > 500 || !in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) return false;
+    if (parse_url($url, PHP_URL_USER) !== null || !is_string($_SERVER['HTTP_HOST'] ?? null)) return false;
+    $port = parse_url($url, PHP_URL_PORT);
+    $authority = strtolower((string) parse_url($url, PHP_URL_HOST)) . ($port !== null ? ':' . $port : '');
+    if ($authority !== strtolower($_SERVER['HTTP_HOST'])) return false;
     return (bool) preg_match('#^/uploads/' . $folder . '/[a-f0-9]{32}\.(jpg|png|webp)$#', (string) parse_url($url, PHP_URL_PATH));
 }
 

@@ -7,6 +7,9 @@ require_once __DIR__ . '/../middleware/validation-middleware.php';
 // Hồ sơ và địa chỉ của chính principal (CUS-04, CUS-05); không nhận user ID từ request.
 class UserService
 {
+    // Đủ cho nhà riêng, công ty, nhà người thân…; chặn một tài khoản tạo hàng trăm địa chỉ.
+    public const MAX_ADDRESSES = 20;
+
     public function __construct(private UserModel $model) {}
 
     private function user(?array $principal, array $roles = AUTH_ROLES): array
@@ -72,6 +75,7 @@ class UserService
     {
         return $this->mutateAddresses($principal, function (int $userId, array $addresses) use ($id, $input) {
             $current = $id === null ? [] : self::find($addresses, $id);
+            if ($id === null && count($addresses) >= self::MAX_ADDRESSES) throw new ApiException('Mỗi tài khoản lưu tối đa ' . self::MAX_ADDRESSES . ' địa chỉ. Hãy xóa bớt địa chỉ không dùng.', 422);
             $values = validateAddress($input, $current);
             if (($current['isDefault'] ?? false) && !$values['isDefault']) throw new ApiException('Hãy chọn địa chỉ khác làm mặc định trước.', 422, ['isDefault' => 'Cần giữ một địa chỉ mặc định.']);
             if (!$addresses) $values['isDefault'] = true;
