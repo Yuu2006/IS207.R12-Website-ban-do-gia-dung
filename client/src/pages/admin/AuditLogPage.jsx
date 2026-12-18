@@ -7,6 +7,7 @@ const emptyFilters = { action: '', entityType: '', actorId: '', from: '', to: ''
 
 const suggestedActions = [
   'LOGIN_SUCCESS', 'LOGIN_FAILED', 'LOGIN_BLOCKED', 'LOGOUT', 'EMAIL_CHANGE_REQUESTED', 'EMAIL_CHANGED', 'EMAIL_CHANGE_FAILED',
+  'PASSWORD_CHANGED', 'PASSWORD_RESET_REQUESTED', 'PASSWORD_RESET',
   'USER_CREATE', 'USER_UPDATE', 'USER_DISABLE', 'USER_ENABLE',
   'CATALOG_CATEGORY_CREATED', 'CATALOG_CATEGORY_UPDATED', 'CATALOG_CATEGORY_DELETED',
   'CATALOG_BRAND_CREATED', 'CATALOG_BRAND_UPDATED', 'CATALOG_BRAND_DELETED',
@@ -16,7 +17,7 @@ const suggestedActions = [
   'CATALOG_ATTRIBUTE_CREATED',
   'CATALOG_BANNER_CREATED', 'CATALOG_BANNER_UPDATED', 'CATALOG_BANNER_DELETED',
   'FIT_RULE_CREATED', 'FIT_RULE_UPDATED', 'FIT_RULE_DEACTIVATED', 'FIT_CHECK_COMPLETED',
-  'CARE_RULE_CREATED', 'CARE_RULE_UPDATED',
+  'CARE_RULE_CREATED', 'CARE_RULE_UPDATED', 'CHATBOT_FAQ_CREATED', 'CHATBOT_FAQ_UPDATED',
   'VOUCHER_CREATED', 'VOUCHER_UPDATED',
   'ORDER_CREATED', 'ORDER_STATUS_CHANGED',
   'PAYMENT_PAID', 'PAYMENT_PAID_REQUIRES_REVIEW', 'PAYMENT_COD_COLLECTED', 'PAYMENT_FAILED', 'PAYMENT_EXPIRED', 'PAYMENT_REFUND_SIMULATED',
@@ -27,7 +28,7 @@ const suggestedActions = [
 const suggestedEntityTypes = [
   'auth', 'user', 'order', 'payment', 'return_request',
   'category', 'brand', 'product', 'product_variant', 'product_image', 'product_attribute', 'banner',
-  'fit_rule', 'decision_event', 'care_rule', 'inventory_movement', 'voucher',
+  'fit_rule', 'decision_event', 'care_rule', 'chatbot_faq', 'inventory_movement', 'voucher',
 ];
 
 function dateLabel(value) {

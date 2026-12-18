@@ -3,8 +3,7 @@ import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../../context/auth-context.js';
 import { login, register } from '../../services/auth-service.js';
-import { normalizeContact, registerErrors, roleReturnPath } from '../../utils/account-validation.js';
-import { customerReturnPath } from '../../utils/customer-session.js';
+import { normalizeContact, postLoginPath, registerErrors } from '../../utils/account-validation.js';
 import './login-form.css';
 
 const FADE_OUT_MS = 180;
@@ -103,16 +102,9 @@ export default function LoginForm({ initialScreen = 'login' }) {
 
   // Cùng phiên với CustomerRoute (returnTo) và ProtectedRoute (from); chỉ nhận đường dẫn nội bộ và tự điều hướng đúng vai trò.
   async function finish() {
+    // ?redirect= do khu /account/* đặt; vẫn chỉ nhận đường dẫn nội bộ (xem postLoginPath).
     const session = await refreshSession();
-    const role = session?.user?.role;
-    const { returnTo, from } = location.state || {};
-    // ?redirect= do khu /account/* đặt; vẫn chỉ nhận đường dẫn nội bộ.
-    const redirect = new URLSearchParams(location.search).get('redirect');
-    if (role && role !== 'CUSTOMER') {
-      navigate(roleReturnPath(role, from, roleHome[role] || '/'), { replace: true });
-      return;
-    }
-    navigate(returnTo ? customerReturnPath(returnTo) : roleReturnPath('CUSTOMER', from || redirect, roleHome.CUSTOMER), { replace: true });
+    navigate(postLoginPath(session?.user?.role, roleHome, location), { replace: true });
   }
 
   async function submit(event, action) {

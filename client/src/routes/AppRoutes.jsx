@@ -10,6 +10,7 @@ import ComparePage from '../pages/public/ComparePage.jsx';
 import WarrantyPage from '../pages/public/WarrantyPage.jsx';
 import LoginForm from '../pages/login-form/LoginForm.jsx';
 import StaffLogin from '../pages/staff-login/StaffLogin.jsx';
+import GuestRoute from './GuestRoute.jsx';
 import OrderWorkspace from '../pages/customer/OrderWorkspace.jsx';
 import ProfilePage from '../pages/customer/ProfilePage.jsx';
 import AddressesPage from '../pages/customer/AddressesPage.jsx';
@@ -121,7 +122,7 @@ export default function AppRoutes() {
     </Route>
     <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route element={<CustomerRedirect />}>{['/wishlist', '/addresses', '/customer', '/customer/devices'].map(path => <Route key={path} path={path} element={null} />)}</Route></Route>
     <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/rentals/checkout" element={<RentalCheckoutPage />} /></Route>
-    <Route path="/login" element={<LoginForm key="login" />} /><Route path="/register" element={<LoginForm key="register" initialScreen="register" />} /><Route path="/internal/login" element={<Navigate to="/login" replace />} /><Route path="/forgot-password" element={<StaffLogin audience="customer" />} /><Route path="/internal" element={<Navigate to="/login" replace />} />
+    <Route path="/login" element={<GuestRoute><LoginForm key="login" /></GuestRoute>} /><Route path="/register" element={<GuestRoute><LoginForm key="register" initialScreen="register" /></GuestRoute>} /><Route path="/internal/login" element={<Navigate to="/login" replace />} /><Route path="/forgot-password" element={<GuestRoute><StaffLogin audience="customer" /></GuestRoute>} /><Route path="/internal" element={<Navigate to="/login" replace />} />
     {['/cart', '/checkout', '/orders/payment-return', '/payment/result'].map(path => <Route key={path} path={path} element={orderWorkspace} />)}
     {['/orders', '/orders/:orderId'].map(path => <Route key={path} path={path} element={<CustomerRedirect>{orderWorkspace}</CustomerRedirect>} />)}
     <Route element={<ProtectedRoute />}><Route element={<CustomerRedirect><AppShell /></CustomerRedirect>}>

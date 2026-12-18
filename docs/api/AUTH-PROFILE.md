@@ -39,7 +39,7 @@ Không có principal/hết hạn: 401; sai role hoặc role lạ: 403. ADMIN kh�
 | Method/path | Request | `data` thành công |
 | --- | --- | --- |
 | GET `/auth/me` | — | Session (user=null nếu chưa đăng nhập) |
-| POST `/auth/register` | `{ fullName, email, phone?, password }` | HTTP 201, Session CUSTOMER |
+| POST `/auth/register` | `{ fullName, email, phone?, password }` | HTTP 201, Session CUSTOMER. Phiên đang đăng nhập → 409 (đăng xuất trước, không tạo tài khoản chồng lên phiên) |
 | POST `/auth/login` | `{ identifier, password }` (email hoặc số điện thoại) | Session cho mọi vai trò (cổng đăng nhập chung từ 16/12/2026); giao diện đưa về trang theo vai trò. Tài khoản bị khóa đúng mật khẩu → 403 |
 | POST `/auth/staff/login` | `{ identifier, password }` | Session ADMIN/SALES/WAREHOUSE/TECHNICIAN; CUSTOMER nhận 401 (giữ cho tương thích) |
 | POST `/auth/password/change` | `{ currentPassword, newPassword }` | Session mới; phiên khác bị hủy |
@@ -57,7 +57,8 @@ Quy tắc:
 - Sai mật khẩu 5 lần liên tiếp khóa đăng nhập tài khoản 15 phút (429); đăng nhập đúng hoặc đặt lại mật khẩu xóa bộ đếm.
 - Mỗi lần đăng nhập được ghi vào `auth_login_attempts` (IP từ `REMOTE_ADDR`, user, thành công/thất bại). Một IP sai từ 30 lần trong 15 phút bị chặn 429 trước khi tra tài khoản (chống dò nhiều tài khoản). Máy test có thể nâng ngưỡng bằng biến `AUTH_IP_MAX_FAILURES`. Thêm giới hạn 10 lần/phút/phiên cho login/register/đổi mật khẩu/khôi phục/đổi email.
 - Sai cổng (CUSTOMER ở cổng nhân viên hoặc ngược lại), tài khoản không ACTIVE: cùng lỗi 401 như sai mật khẩu.
-- Khôi phục mật khẩu là **mô phỏng CUS-03**: mã 6 số trả trong `previewCode` vì chưa có email; hạn 5 phút, 5 lần nhập, cooldown 30 giây, gắn với phiên đang thao tác, dùng một lần. `APP_ENV=production` → 503. Contact không tồn tại → 404 (chấp nhận lộ tồn tại tài khoản trong demo; khi có email phải đổi thành phản hồi chung).
+- Khôi phục mật khẩu là **mô phỏng CUS-03**: mã 6 số trả trong `previewCode` vì chưa có email; hạn 5 phút, 5 lần nhập, cooldown 30 giây, gắn với phiên đang thao tác, dùng một lần. `APP_ENV=production` → 503.
+- Giới hạn gửi mã (migration 029, bảng `auth_otp_requests`), áp cho cả quên mật khẩu và đổi email, **theo tài khoản dù mở phiên mới**: cách nhau 30 giây và tối đa 5 mã/giờ cho mỗi loại → 429 kèm thời gian chờ. Quên mật khẩu còn giới hạn 30 yêu cầu/giờ mỗi IP, tính cả contact không tồn tại (`AUTH_OTP_IP_MAX_PER_HOUR` chỉ để nới trên máy test). Hai request song song cho cùng tài khoản chỉ một request được gửi mã. Contact không tồn tại → 404 (chấp nhận lộ tồn tại tài khoản trong demo; khi có email phải đổi thành phản hồi chung).
 
 ## Hồ sơ
 

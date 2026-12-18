@@ -12,6 +12,9 @@ class AuthService
 {
     private const SESSION_SECONDS = 3600;
     private const STAFF_ROLES = ['ADMIN', 'SALES', 'WAREHOUSE', 'TECHNICIAN'];
+    // Gửi mã OTP: mỗi tài khoản cách nhau 30 giây và tối đa 5 mã/giờ cho mỗi loại, dù yêu cầu từ phiên nào.
+    private const OTP_COOLDOWN_SECONDS = 30;
+    private const OTP_MAX_PER_HOUR = 5;
     private array $state;
 
     // clientIp lấy từ REMOTE_ADDR của máy chủ, không đọc X-Forwarded-For do client tự gửi.
@@ -25,6 +28,15 @@ class AuthService
         $limit['count']++;
         $this->state['limits'][$action] = $limit;
         if ($limit['count'] > 10) throw new ApiException('Quá nhiều yêu cầu. Hãy thử lại sau một phút.', 429);
+    }
+
+    // Chặn spam email OTP: giới hạn trong session không đủ vì mở phiên mới là gửi tiếp được.
+    private function reserveOtp(int $userId, string $purpose): void
+    {
+        $wait = $this->model->reserveOtpSend($userId, $purpose, $this->clientIp, self::OTP_COOLDOWN_SECONDS, self::OTP_MAX_PER_HOUR);
+        if ($wait === null) return;
+        if ($wait <= self::OTP_COOLDOWN_SECONDS) throw new ApiException("Hãy chờ $wait giây trước khi yêu cầu mã mới.", 429);
+        throw new ApiException('Tài khoản này đã yêu cầu quá nhiều mã xác nhận. Hãy thử lại sau ' . (int) ceil($wait / 60) . ' phút.', 429);
     }
 
     // Dấu của hash mật khẩu: đổi/đặt lại mật khẩu làm mọi phiên cũ hết hiệu lực.
@@ -98,6 +110,8 @@ class AuthService
     public function register(array $input): array
     {
         $values = validateRegistration($input);
+        // Không tạo tài khoản chồng lên phiên đang đăng nhập (trước đây phiên SALES bị thay bằng khách mới).
+        if ($this->session()['user'] !== null) throw new ApiException('Bạn đang đăng nhập. Hãy đăng xuất trước khi tạo tài khoản mới.', 409);
         $this->rateLimit('register');
         try {
             $id = $this->model->createCustomer($values, hashAccountPassword($values['password']));
@@ -120,6 +134,7 @@ class AuthService
         if (!$user || !is_string($input['currentPassword'] ?? null) || !verifyAccountPassword($input['currentPassword'], $user['password_hash'])) throw new ApiException('Mật khẩu hiện tại chưa đúng.', 422, ['currentPassword' => 'Mật khẩu hiện tại chưa đúng.']);
         $user['password_hash'] = hashAccountPassword($password);
         $this->model->updatePassword((int) $user['id'], $user['password_hash']);
+        $this->audit?->record((int) $user['id'], $principal['role'] ?? null, 'PASSWORD_CHANGED', 'auth', (int) $user['id'], ['otherSessionsRevoked' => true]);
         return $this->establish($user);
     }
 
@@ -132,8 +147,13 @@ class AuthService
         if (!is_string($input['contact'] ?? null)) throw new ApiException('Hãy nhập email hoặc số điện thoại.', 422);
         $this->rateLimit('reset');
         if (($this->state['reset']['sentAt'] ?? 0) + 30 > time()) throw new ApiException('Hãy chờ 30 giây trước khi yêu cầu mã mới.', 429);
+        if ($this->clientIp !== '' && $this->model->recentOtpRequestsByIp($this->clientIp) >= ((int) getenv('AUTH_OTP_IP_MAX_PER_HOUR') ?: 30)) throw new ApiException('Có quá nhiều yêu cầu mã từ thiết bị này. Hãy thử lại sau 1 giờ.', 429);
         $user = $this->model->findContact(normalizeContact($input['contact']));
-        if (!$user || $user['status'] !== 'ACTIVE') throw new ApiException('Không tìm thấy tài khoản đang hoạt động với thông tin này.', 404);
+        if (!$user || $user['status'] !== 'ACTIVE') {
+            $this->model->recordOtpRequest('PASSWORD_RESET', null, $this->clientIp, false);
+            throw new ApiException('Không tìm thấy tài khoản đang hoạt động với thông tin này.', 404);
+        }
+        $this->reserveOtp((int) $user['id'], 'PASSWORD_RESET');
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         if ($mailerReady) {
             try {
@@ -143,6 +163,8 @@ class AuthService
             }
         }
         $this->state['reset'] = ['id' => bin2hex(random_bytes(16)), 'userId' => (int) $user['id'], 'code' => $code, 'expiresAt' => time() + 300, 'attempts' => 0, 'token' => null, 'sentAt' => time()];
+        // Người yêu cầu chưa đăng nhập nên không gán actor; entity là tài khoản được yêu cầu.
+        $this->audit?->record(null, null, 'PASSWORD_RESET_REQUESTED', 'auth', (int) $user['id'], ['emailSent' => $mailerReady]);
         if ($mailerReady) {
             return ['challengeId' => $this->state['reset']['id'], 'email' => maskEmail((string) $user['email']), 'retryAfterSeconds' => 30, 'expiresInSeconds' => 300, 'emailSent' => true];
         }
@@ -171,6 +193,8 @@ class AuthService
         $password = passwordValue($input['newPassword'] ?? null, 'newPassword', $errors);
         if ($errors) throw new ApiException('Mật khẩu mới chưa đạt yêu cầu.', 422, $errors);
         $this->model->updatePassword($reset['userId'], hashAccountPassword($password));
+        $owner = $this->model->findUser((int) $reset['userId']);
+        $this->audit?->record((int) $reset['userId'], $owner['role'] ?? null, 'PASSWORD_RESET', 'auth', (int) $reset['userId'], ['otherSessionsRevoked' => true]);
         unset($this->state['reset'], $this->state['principal']);
         return ['passwordChanged' => true];
     }
@@ -190,6 +214,7 @@ class AuthService
         if (!$user || !is_string($input['currentPassword'] ?? null) || !verifyAccountPassword($input['currentPassword'], $user['password_hash'])) throw new ApiException('Mật khẩu hiện tại chưa đúng.', 422, ['currentPassword' => 'Mật khẩu hiện tại chưa đúng.']);
         if ($email === $user['email']) throw new ApiException('Email mới trùng email hiện tại.', 422, ['newEmail' => 'Email mới trùng email hiện tại.']);
         if ($this->model->findContact($email)) throw new ApiException('Email đã được sử dụng.', 409, ['newEmail' => 'Email đã được sử dụng.']);
+        $this->reserveOtp((int) $user['id'], 'EMAIL_CHANGE');
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
         if ($mailerReady) {
             try {
