@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../models/notification-model.php';
+require_once __DIR__ . '/../models/audit-model.php';
 
 function expectInvalidNotification(array $payload, string $case): void
 {
@@ -31,5 +32,14 @@ expectInvalidNotification($invalidPayload('order:42:created', 'ORDER', 'Tiêu đ
 expectInvalidNotification($invalidPayload('order:42:created', 'ORDER', 'Tiêu đề', 'Nội dung', '/orders/0'), 'zero order id target');
 expectInvalidNotification($invalidPayload('order:42:created', 'ORDER', 'Tiêu đề', 'Nội dung', '/orders/abc'), 'non-numeric order id target');
 expectInvalidNotification($invalidPayload('order:42:created', 'ORDER', 'Tiêu đề', 'Nội dung', '/orders/42/extra'), 'nested order path target');
+
+// Bộ lọc audit nhận ngày theo giờ Việt Nam; created_at lưu UTC nên mốc phải lùi 7 giờ.
+foreach ([['2026-12-18', 0, '2026-12-17 17:00:00'], ['2026-12-18', 1, '2026-12-18 17:00:00'], ['2026-12-31', 1, '2026-12-31 17:00:00']] as [$date, $offset, $expected]) {
+    $actual = AuditModel::localDayStartUtc($date, $offset);
+    if ($actual !== $expected) {
+        fwrite(STDERR, "FAIL: audit local day {$date}+{$offset} => {$actual}, expected {$expected}\n");
+        exit(1);
+    }
+}
 
 echo "Notification payload validation passed.\n";
