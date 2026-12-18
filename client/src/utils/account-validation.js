@@ -46,10 +46,11 @@ export function phoneError(value, required = false) {
   return '';
 }
 
-// Cùng quy tắc CUS-01 với PHP: 8–200 ký tự, có chữ và số.
+// Cùng quy tắc CUS-01 với PHP: mật khẩu có chữ và số, dài 8–200 byte UTF-8.
 export function passwordError(value) {
-  return typeof value === 'string' && value.length >= 8 && value.length <= 200 && /\p{L}/u.test(value) && /\d/.test(value)
-    ? '' : 'Mật khẩu cần 8–200 ký tự, gồm cả chữ và số.';
+  const byteLength = typeof value === 'string' ? new TextEncoder().encode(value).length : 0;
+  return typeof value === 'string' && byteLength >= 8 && byteLength <= 200 && /\p{L}/u.test(value) && /\d/.test(value)
+    ? '' : 'Mật khẩu cần 8–200 byte UTF-8, gồm cả chữ và số.';
 }
 
 export function registerErrors(values) {

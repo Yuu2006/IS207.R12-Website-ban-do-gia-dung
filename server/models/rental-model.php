@@ -170,7 +170,7 @@ final class RentalModel
         }
         if ($filters['keyword'] !== '') {
             $where[] = '(p.name LIKE ? OR pv.sku LIKE ? OR b.name LIKE ?)';
-            $like = '%' . $filters['keyword'] . '%';
+            $like = '%' . addcslashes($filters['keyword'], '\\%_') . '%';
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
@@ -317,7 +317,7 @@ final class RentalModel
         }
         if ($filters['search'] !== '') {
             $where[] = '(pv.sku LIKE ? OR p.name LIKE ? OR p.product_code LIKE ?)';
-            $like = '%' . $filters['search'] . '%';
+            $like = '%' . addcslashes($filters['search'], '\\%_') . '%';
             $params[] = $like;
             $params[] = $like;
             $params[] = $like;
@@ -516,7 +516,7 @@ final class RentalModel
 
         if ($filters['search'] !== '') {
             $where[] = '(ro.rental_code LIKE ? OR ro.recipient_name LIKE ? OR ro.recipient_phone LIKE ? OR ro.sku_snapshot LIKE ? OR ro.product_name_snapshot LIKE ?)';
-            $like = '%' . $filters['search'] . '%';
+            $like = '%' . addcslashes($filters['search'], '\\%_') . '%';
             array_push($params, $like, $like, $like, $like, $like);
         }
 

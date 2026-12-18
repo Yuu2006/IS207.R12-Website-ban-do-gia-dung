@@ -5,6 +5,7 @@ require_once __DIR__ . '/../middleware/role-middleware.php';
 require_once __DIR__ . '/../middleware/validation-middleware.php';
 require_once __DIR__ . '/../models/audit-model.php';
 require_once __DIR__ . '/../utils/mailer.php';
+require_once __DIR__ . '/../utils/account-password.php';
 
 // Đăng ký/đăng nhập email-mật khẩu (CUS-01..03); principal lưu trong PHP session.
 class AuthService
@@ -70,7 +71,7 @@ class AuthService
             $this->audit?->record(null, null, 'LOGIN_BLOCKED', 'auth', null, ['audience' => $staff ? 'staff' : 'unified']);
             throw new ApiException('Đăng nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.', 429);
         }
-        $valid = $user && password_verify($input['password'], $user['password_hash']);
+        $valid = $user && verifyAccountPassword($input['password'], $user['password_hash']);
         if ($user && !$valid) $this->model->recordLoginFailure((int) $user['id']);
         $roleAllowed = $user && in_array($user['role'], AUTH_ROLES, true) && (!$staff || in_array($user['role'], self::STAFF_ROLES, true));
         $allowed = $valid && $user['status'] === 'ACTIVE' && $roleAllowed;
@@ -84,8 +85,8 @@ class AuthService
             throw new ApiException('Tài khoản hoặc mật khẩu chưa đúng.', 401);
         }
         $this->model->resetLoginFailures((int) $user['id']);
-        if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
-            $user['password_hash'] = password_hash($input['password'], PASSWORD_DEFAULT);
+        if (accountPasswordNeedsRehash($user['password_hash'])) {
+            $user['password_hash'] = hashAccountPassword($input['password']);
             $this->model->updatePassword((int) $user['id'], $user['password_hash']);
         }
         $audience = in_array($user['role'], self::STAFF_ROLES, true) ? 'staff' : 'customer';
@@ -99,7 +100,7 @@ class AuthService
         $values = validateRegistration($input);
         $this->rateLimit('register');
         try {
-            $id = $this->model->createCustomer($values, password_hash($values['password'], PASSWORD_DEFAULT));
+            $id = $this->model->createCustomer($values, hashAccountPassword($values['password']));
         } catch (PDOException $error) {
             if ($error->getCode() === '23000') throw new ApiException('Email hoặc số điện thoại đã được đăng ký.', 409);
             throw $error;
@@ -116,8 +117,8 @@ class AuthService
         if ($errors) throw new ApiException('Mật khẩu mới chưa đạt yêu cầu.', 422, $errors);
         $this->rateLimit('password');
         $user = $this->model->findUser((int) $principal['id']);
-        if (!$user || !is_string($input['currentPassword'] ?? null) || !password_verify($input['currentPassword'], $user['password_hash'])) throw new ApiException('Mật khẩu hiện tại chưa đúng.', 422, ['currentPassword' => 'Mật khẩu hiện tại chưa đúng.']);
-        $user['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
+        if (!$user || !is_string($input['currentPassword'] ?? null) || !verifyAccountPassword($input['currentPassword'], $user['password_hash'])) throw new ApiException('Mật khẩu hiện tại chưa đúng.', 422, ['currentPassword' => 'Mật khẩu hiện tại chưa đúng.']);
+        $user['password_hash'] = hashAccountPassword($password);
         $this->model->updatePassword((int) $user['id'], $user['password_hash']);
         return $this->establish($user);
     }
@@ -169,7 +170,7 @@ class AuthService
         $errors = [];
         $password = passwordValue($input['newPassword'] ?? null, 'newPassword', $errors);
         if ($errors) throw new ApiException('Mật khẩu mới chưa đạt yêu cầu.', 422, $errors);
-        $this->model->updatePassword($reset['userId'], password_hash($password, PASSWORD_DEFAULT));
+        $this->model->updatePassword($reset['userId'], hashAccountPassword($password));
         unset($this->state['reset'], $this->state['principal']);
         return ['passwordChanged' => true];
     }
@@ -186,7 +187,7 @@ class AuthService
         if ($errors) throw new ApiException('Hãy kiểm tra email mới.', 422, $errors);
         $this->rateLimit('email');
         $user = $this->model->findUser((int) $principal['id']);
-        if (!$user || !is_string($input['currentPassword'] ?? null) || !password_verify($input['currentPassword'], $user['password_hash'])) throw new ApiException('Mật khẩu hiện tại chưa đúng.', 422, ['currentPassword' => 'Mật khẩu hiện tại chưa đúng.']);
+        if (!$user || !is_string($input['currentPassword'] ?? null) || !verifyAccountPassword($input['currentPassword'], $user['password_hash'])) throw new ApiException('Mật khẩu hiện tại chưa đúng.', 422, ['currentPassword' => 'Mật khẩu hiện tại chưa đúng.']);
         if ($email === $user['email']) throw new ApiException('Email mới trùng email hiện tại.', 422, ['newEmail' => 'Email mới trùng email hiện tại.']);
         if ($this->model->findContact($email)) throw new ApiException('Email đã được sử dụng.', 409, ['newEmail' => 'Email đã được sử dụng.']);
         $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);

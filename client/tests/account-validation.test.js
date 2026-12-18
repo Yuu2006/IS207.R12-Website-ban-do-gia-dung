@@ -9,9 +9,10 @@ test('contact normalization matches PHP normalizeContact', () => {
   assert.equal(normalizeContact('+84 901.234-567'), '0901234567');
 });
 
-test('password rule mirrors backend: 8–200 chars with letters and digits', () => {
+test('password rule mirrors backend: 8–200 UTF-8 bytes with letters and digits', () => {
   for (const ok of ['abcdefg1', 'Mật khẩu 2026', 'Demo@1234567890!']) assert.equal(passwordError(ok), '', ok);
-  for (const bad of ['', 'abc1', 'abcdefgh', '12345678', 'a1'.repeat(101), undefined]) assert.notEqual(passwordError(bad), '', String(bad));
+  assert.equal(passwordError('a1'.repeat(100)), '');
+  for (const bad of ['', 'abc1', 'abcdefgh', '12345678', 'a1'.repeat(101), 'a1'.repeat(99) + '😊', undefined]) assert.notEqual(passwordError(bad), '', String(bad));
 });
 
 test('registration requires name, valid email, matching password; phone optional', () => {

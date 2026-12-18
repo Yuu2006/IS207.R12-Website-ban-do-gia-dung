@@ -61,7 +61,7 @@ Query tùy chọn:
 
 - `action`, `entityType`: lọc chính xác, chỉ chữ/số/`_`/`-`, tối đa 80 ký tự.
 - `actorId`: ID nguyên dương.
-- `from`, `to`: ngày `YYYY-MM-DD`; ngày bắt đầu không được sau ngày kết thúc.
+- `from`, `to`: ngày `YYYY-MM-DD` theo giờ Việt Nam (Asia/Ho_Chi_Minh), tính trọn cả hai ngày; ngày bắt đầu không được sau ngày kết thúc. `createdAt` lưu và trả về theo UTC, giao diện đổi sang giờ địa phương.
 - `page`: mặc định 1; `pageSize`: mặc định 25, tối đa 100.
 
 Ví dụ response:
