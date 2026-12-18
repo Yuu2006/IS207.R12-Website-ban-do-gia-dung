@@ -149,7 +149,8 @@ class AdminUserService
                 }
                 $changed = [];
                 foreach (['fullName' => 'full_name', 'email' => 'email', 'phone' => 'phone', 'role' => 'role'] as $key => $column) {
-                    if (($current[$column] ?? '') !== ($values[$key] ?: null)) $changed[] = $key;
+                    // NULL phone and '' are the same value; comparing them strictly would log a phantom change.
+                    if ((string) ($current[$column] ?? '') !== (string) $values[$key]) $changed[] = $key;
                 }
                 if (!$changed) return;
                 $this->model->update($targetId, $values);

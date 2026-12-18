@@ -44,7 +44,8 @@ class AdminUserModel
         $params = [];
         if ($filters['q'] !== '') {
             $where[] = '(u.full_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)';
-            $needle = '%' . $filters['q'] . '%';
+            // Escape LIKE wildcards so "%" and "_" are searched literally (MySQL default escape is backslash).
+            $needle = '%' . addcslashes($filters['q'], '\\%_') . '%';
             array_push($params, $needle, $needle, $needle);
         }
         if ($filters['role'] !== '') { $where[] = 'u.role = ?'; $params[] = $filters['role']; }

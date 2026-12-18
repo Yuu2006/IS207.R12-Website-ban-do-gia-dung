@@ -89,7 +89,7 @@ Chỉ `ADMIN` được gọi. Bốn role cố định là `CUSTOMER`, `ADMIN`, `
 
 | Method/path | Quyền | Request | Kết quả |
 | --- | --- | --- | --- |
-| GET `/admin/users?q=&role=&status=&page=1&perPage=10` | ADMIN | `q` tên/email/điện thoại (≤100); role/status tùy chọn; page ≥1; perPage 1–50 | `{ items: UserAdmin[], pagination: { page, perPage, total, totalPages } }` |
+| GET `/admin/users?q=&role=&status=&page=1&perPage=10` | ADMIN | `q` tên/email/điện thoại (≤100, tìm chứa chuỗi, `%` và `_` là ký tự thường); role/status tùy chọn; page ≥1; perPage 1–50 | `{ items: UserAdmin[], pagination: { page, perPage, total, totalPages } }` |
 | POST `/admin/users` | ADMIN | `{ fullName, email, phone?, role, password }` | HTTP 201, UserAdmin |
 | PATCH `/admin/users/{id}` | ADMIN | Một hoặc nhiều trường `{ fullName?, email?, phone?, role? }` | UserAdmin sau cập nhật |
 | PATCH `/admin/users/{id}/status` | ADMIN | `{ status: "ACTIVE" | "DISABLED", reason }` (lý do 3–255 ký tự) | UserAdmin sau thay đổi |
