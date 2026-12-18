@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/spec-fields.php';
+require_once __DIR__ . '/audit-model.php';
 
 // Reads public, active catalog SKUs with their current effective price and stock count.
 final class ChatbotModel
@@ -85,19 +86,48 @@ final class ChatbotModel
         return $statement->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
+    // FAQ is what the chatbot tells customers, so every ADMIN change is audited in the same transaction.
     public function createFaq(array $values, int $actorId): array
     {
-        $this->pdo->prepare('INSERT INTO chatbot_faqs (question, answer, keywords, status, sort_order, updated_by) VALUES (?, ?, ?, ?, ?, ?)')
-            ->execute([$values['question'], $values['answer'], $values['keywords'], $values['status'], $values['sortOrder'], $actorId]);
-        return $this->findFaq((int) $this->pdo->lastInsertId());
+        return $this->faqTransaction(function () use ($values, $actorId): array {
+            $this->pdo->prepare('INSERT INTO chatbot_faqs (question, answer, keywords, status, sort_order, updated_by) VALUES (?, ?, ?, ?, ?, ?)')
+                ->execute([$values['question'], $values['answer'], $values['keywords'], $values['status'], $values['sortOrder'], $actorId]);
+            $id = (int) $this->pdo->lastInsertId();
+            (new AuditModel($this->pdo))->record($actorId, 'ADMIN', 'CHATBOT_FAQ_CREATED', 'chatbot_faq', $id, ['status' => $values['status']]);
+            return $this->findFaq($id);
+        });
     }
 
     // Optimistic version check: a stale admin form cannot overwrite a newer approved answer.
     public function updateFaq(int $id, array $values, int $expectedVersion, int $actorId): ?array
     {
-        $statement = $this->pdo->prepare('UPDATE chatbot_faqs SET question = ?, answer = ?, keywords = ?, status = ?, sort_order = ?, updated_by = ?, version = version + 1 WHERE id = ? AND version = ?');
-        $statement->execute([$values['question'], $values['answer'], $values['keywords'], $values['status'], $values['sortOrder'], $actorId, $id, $expectedVersion]);
-        return $statement->rowCount() === 1 ? $this->findFaq($id) : null;
+        return $this->faqTransaction(function () use ($id, $values, $expectedVersion, $actorId): ?array {
+            $before = $this->findFaq($id);
+            $statement = $this->pdo->prepare('UPDATE chatbot_faqs SET question = ?, answer = ?, keywords = ?, status = ?, sort_order = ?, updated_by = ?, version = version + 1 WHERE id = ? AND version = ?');
+            $statement->execute([$values['question'], $values['answer'], $values['keywords'], $values['status'], $values['sortOrder'], $actorId, $id, $expectedVersion]);
+            if ($statement->rowCount() !== 1) return null;
+            $changed = [];
+            foreach (['question' => 'question', 'answer' => 'answer', 'keywords' => 'keywords', 'status' => 'status', 'sortOrder' => 'sort_order'] as $key => $column) {
+                if ((string) ($before[$column] ?? '') !== (string) $values[$key]) $changed[] = $key;
+            }
+            (new AuditModel($this->pdo))->record($actorId, 'ADMIN', 'CHATBOT_FAQ_UPDATED', 'chatbot_faq', $id, [
+                'version' => $expectedVersion + 1, 'status' => $values['status'], 'changedFields' => $changed,
+            ]);
+            return $this->findFaq($id);
+        });
+    }
+
+    private function faqTransaction(callable $work): mixed
+    {
+        $this->pdo->beginTransaction();
+        try {
+            $result = $work();
+            $result === null ? $this->pdo->rollBack() : $this->pdo->commit();
+            return $result;
+        } catch (Throwable $error) {
+            if ($this->pdo->inTransaction()) $this->pdo->rollBack();
+            throw $error;
+        }
     }
 
     public function searchCatalog(string $query, ?string $categoryId, int $limit): array
