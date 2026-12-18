@@ -15,6 +15,14 @@ final class AuditModel
         $statement->execute([$actorId, $actorRole, $action, $entityType, $entityId, json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)]);
     }
 
+    // Convert a local calendar date (plus optional day offset) to the UTC instant at local midnight.
+    public static function localDayStartUtc(string $date, int $addDays = 0): string
+    {
+        $start = new DateTimeImmutable($date, new DateTimeZone('Asia/Ho_Chi_Minh'));
+        if ($addDays !== 0) $start = $start->modify(sprintf('%+d day', $addDays));
+        return $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    }
+
     // Whitelisted filters prevent SQL identifier injection and support indexed time/actor queries.
     public function page(array $filters): array
     {
@@ -25,8 +33,9 @@ final class AuditModel
             $where[] = $column . ' = ?';
             $parameters[] = $filters[$key];
         }
-        if (($filters['from'] ?? '') !== '') { $where[] = 'a.created_at >= ?'; $parameters[] = $filters['from'] . ' 00:00:00'; }
-        if (($filters['to'] ?? '') !== '') { $where[] = 'a.created_at < DATE_ADD(?, INTERVAL 1 DAY)'; $parameters[] = $filters['to']; }
+        // created_at is UTC; from/to are inclusive local dates (Asia/Ho_Chi_Minh) as shown in the admin UI.
+        if (($filters['from'] ?? '') !== '') { $where[] = 'a.created_at >= ?'; $parameters[] = self::localDayStartUtc($filters['from']); }
+        if (($filters['to'] ?? '') !== '') { $where[] = 'a.created_at < ?'; $parameters[] = self::localDayStartUtc($filters['to'], 1); }
         $clause = ' WHERE ' . implode(' AND ', $where);
         $count = $this->pdo->prepare('SELECT COUNT(*) FROM audit_logs a' . $clause);
         $count->execute($parameters);
