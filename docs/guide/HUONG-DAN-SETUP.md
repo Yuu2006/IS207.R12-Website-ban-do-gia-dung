@@ -2,6 +2,8 @@
 
 Tài liệu này dẫn một người chưa từng chạy dự án đi từ máy trống đến lúc đăng nhập được và dùng thử các luồng chính. Soạn ngày 17/12/2026 theo nhánh `develop` (commit `eef94e5`). Hướng dẫn chạy bằng **Docker Compose** (khuyến nghị, ít lỗi nhất); mục 9 là cách chạy **không dùng Docker** trên Windows.
 
+> Máy đã chạy dự án trước 18/12/2026: làm theo mục 1 của [`HUONG-DAN-SAU-RA-SOAT-18-12.md`](HUONG-DAN-SAU-RA-SOAT-18-12.md) để áp migration 029 và seed 018.
+
 ## 1. Tổng quan
 
 | Thành phần | Công nghệ | Cổng |
