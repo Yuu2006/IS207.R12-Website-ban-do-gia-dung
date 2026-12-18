@@ -60,10 +60,8 @@ Tất cả ca dưới đây chạy thật trên API 8081. Script chạy lại: `
 
 ## 4. Cần nhóm quyết định
 
-1. **Seed `HC2026110003`** (`server/db/seeds/008_orders_payments.sql`) có `payment_status = REFUNDED` nhưng không có dòng trong `order_simulated_refunds`. Vì vậy báo cáo tính 13.690.000 vào doanh thu mà không trừ khoản hoàn, làm doanh thu thuần của dữ liệu demo cao hơn thực tế. Có hai cách:
-   - Thêm dòng hoàn tiền vào seed. Seed đã áp trên máy các bạn sẽ đổi checksum.
-   - Đổi đơn đó về `PAID`.
-2. **Hai dòng seed lịch sử kho** (`inventory_movements` id 676, 677) có tồn trước/sau không nối liền với dòng trước đó. Delta của mỗi dòng vẫn đúng, nên chỉ ảnh hưởng việc dựng lại lịch sử tồn.
+1. ~~**Seed `HC2026110003`** ghi REFUNDED mà không có dòng hoàn tiền.~~ **Đã sửa (lượt 3)** bằng seed `018_seed_consistency`: đơn đã có yêu cầu trả hàng APPROVED nên đưa thanh toán về `PAID`, demo được đúng luồng kho nhận hàng → hoàn tiền mô phỏng.
+2. ~~**Hai dòng seed lịch sử kho** (id 676, 677) không nối liền.~~ **Báo nhầm:** `RENTAL_OUT`/`RENTAL_RETURN` ghi tồn của kho cho thuê (`rental_configs.rental_on_hand_quantity`), đúng như `rental-service.php`, nên không nối với tồn bán.
 3. **Dò email đã đăng ký qua cơ chế khóa tạm:** email có thật bị sai 5 lần sẽ nhận 429, email không tồn tại luôn nhận 401. Đây là đánh đổi thường gặp; nếu muốn kín hoàn toàn thì phải khóa theo cả định danh không tồn tại.
 4. **Test client mặc định gọi cổng 8080** (`scripts/api-test-client.mjs`): quên đặt `API_TEST_URL` thì test sẽ ghi dữ liệu vào DB Docker đang chạy, kể cả gửi mail thật nếu `.env` có SMTP. Nên đặt `API_TEST_URL` mỗi lần chạy.
 5. `client/src/App.jsx` còn email giả `admin-preview@example.test` trong khi seed đã chuyển sang `@gmail.com`.
@@ -78,14 +76,24 @@ Chạy lại toàn bộ nhóm ca 4.A–4.J của prompt QA trên `main` mới nh
 | 7 | Đã đăng nhập vẫn mở được `/login`, `/register`, `/forgot-password`; đăng ký lúc đó thay luôn phiên (SALES thành khách mới). | `GuestRoute` đưa về đúng trang như sau khi đăng nhập (dùng chung `postLoginPath` với `LoginForm`); API `/auth/register` trả 409 khi đang có phiên. | `auth-profile-api`, `client/tests/account-validation.test.js`; kiểm trên trình duyệt với khách và SALES, `?redirect=` ngoài site vẫn bị bỏ. |
 | 8 | Audit thiếu đổi mật khẩu, đặt lại mật khẩu và tạo/sửa FAQ chatbot. | Thêm `PASSWORD_CHANGED`, `PASSWORD_RESET_REQUESTED`, `PASSWORD_RESET`, `CHATBOT_FAQ_CREATED`, `CHATBOT_FAQ_UPDATED` (FAQ ghi cùng transaction, sửa bản cũ không ghi). | `auth-profile-api`, `admin-users-audit-api`. |
 
-Điểm nhỏ còn để nhóm quyết (chưa sửa):
+Các điểm nhỏ ở lượt 2 **đã sửa hết ở lượt 3** (nhánh `fix/qa-minor-issues`):
 
-- Route `/users/*`, `/admin/users*` trả 405 thiếu header `Allow`; route `/api/*` trả 404 thay vì 405 khi sai phương thức.
-- Đăng nhập email có thật mất khoảng 300 ms, email không có khoảng 70 ms (chưa băm). Quên mật khẩu vẫn trả 404 cho contact không có (đã ghi ở mục 3 bên trên), nên chỉ làm đồng nhất thời gian khi nhóm chọn che hoàn toàn.
-- Token CSRF giữ nguyên sau đăng nhập (session id đã đổi); avatar nhận URL ngoài site nhưng chỉ chính chủ thấy; không giới hạn số địa chỉ; nhân viên gọi được API đổi email dù giao diện chỉ mở cho khách.
-- Chatbot hiểu mọi con số là ngân sách nên FAQ có từ khóa chứa số không bao giờ khớp.
-- `server/tests/run-fit-rule-mysql.ps1` lỗi thời: tên image cứng `is207r12-...-api` và chỉ áp 4 migration nên thiếu `audit_logs.actor_role`. FitCheck đã kiểm qua API thay thế.
-- Seed lệch (có từ seed gốc, code chạy thật vẫn ghi đủ lịch sử): 42 SKU có tồn thấp hơn dòng lịch sử kho cuối 2 đơn vị; 6 voucher có `used_count` nhưng không có `voucher_usages`.
+| Điểm | Cách sửa | Test bảo vệ |
+| --- | --- | --- |
+| 405 thiếu `Allow` ở `/users/*`, `/admin/users*`; `/api/*` trả 404 khi sai phương thức | Router trả `Allow` từ bảng phương thức của chính route. `/api/*` dùng bảng `server/routes/api-allowed-methods.php` (70 đường dẫn); router nào tự ném 405 mà thiếu `Allow` thì `index.php` bổ sung. | `auth-profile-api`, `http-method-api` (kiểm cả bảng với router thật), `api-allowed-methods.test.php` (báo thiếu khi có route mới) |
+| Đăng nhập email không có nhanh hơn rõ (70 ms so với 300 ms) | Contact không tồn tại vẫn băm mật khẩu một lần: đo lại 268 ms so với 260 ms. | Đo tay (test thời gian dễ chập chờn nên không đưa vào bộ test) |
+| Token CSRF giữ nguyên sau đăng nhập | Đăng nhập, đăng ký, đổi/đặt lại mật khẩu, đăng xuất đều cấp token mới và trả trong response; token cũ bị 403. Giao diện kiểm: đăng nhập xong xóa địa chỉ được ngay. | `auth-profile-api` |
+| Avatar nhận URL ở site khác | Chỉ nhận URL trên chính máy chủ API đang nhận request (host:port, không user@); ảnh đang lưu gửi lại thì không kiểm lại. Áp chung cho ảnh sản phẩm. | `auth-profile-test.php`, `auth-profile-api`, `catalog-inventory-api` |
+| Không giới hạn số địa chỉ | Tối đa 20 địa chỉ mỗi tài khoản, đếm trong transaction đang khóa dòng user; giao diện tắt nút thêm và báo khi đủ. | `auth-profile-api`, kiểm trên trình duyệt |
+| Nhân viên gọi được API đổi email | `/auth/email-change/*` chỉ nhận CUSTOMER (403 cho nhân viên), khớp giao diện "Email đăng nhập và vai trò do hệ thống quản lý". | `auth-profile-api` |
+| Chatbot hiểu mọi con số là ngân sách | Số dính liền chữ (mã đơn) và số bắt đầu bằng 0 (số điện thoại) không phải tiền; câu chỉ có con số mà không nhắc nhóm hàng thì thử FAQ trước. | `chatbot-rules.test.php`, `chatbot-dashboard-mysql.test.php` |
+| `run-fit-rule-mysql.ps1` lỗi thời | Đọc danh sách migration từ `setup.php`, dùng `PHP_IMAGE` (mặc định build từ `server/Dockerfile`), file chỉ dùng ASCII để PowerShell 5.1 đọc đúng. Chạy lại: áp 25 file, PASS. | Chính runner |
+| Seed: 6 voucher có `used_count` nhưng không có `voucher_usages` | Seed `018_seed_consistency` bổ sung 18 lượt dùng (3 lượt của đơn đã hủy có `released_at`), chạy lại không nhân đôi. | Bất biến SQL 09 và 14 về 0 |
+| Seed: "42 SKU tồn thấp hơn lịch sử kho 2 đơn vị" | **Báo nhầm:** câu truy vấn kiểm tra của lượt 2 bỏ qua dòng `RENTAL_POOL_IN` (chuyển 2 máy sang kho cho thuê). Tính cả dòng này thì tồn khớp. | — |
+
+Thêm: hai chuỗi giao diện gọi người dùng là "Ông" (gợi ý địa danh, lỗi tải phường/xã) đổi thành "Bạn".
+
+DB đã nạp seed trước đây cần chạy `php server/db/setup.php seed --database=<tên DB> --backup-confirmed` (sau khi sao lưu) để nhận seed 018.
 
 ## 5. Chưa kiểm
 
@@ -98,7 +106,9 @@ Chạy lại toàn bộ nhóm ca 4.A–4.J của prompt QA trên `main` mới nh
 ```powershell
 # API trỏ vào DB riêng đã migrate + seed (xem server/db/README.md), ví dụ cổng 8081
 $env:API_TEST_URL = 'http://localhost:8081'
-node --test scripts/admin-users-audit-api.test.mjs
+node --test scripts/admin-users-audit-api.test.mjs scripts/http-method-api.test.mjs
+php server/tests/api-allowed-methods.test.php
+powershell -File server/tests/run-fit-rule-mysql.ps1
 node --test scripts/auth-profile-api.test.mjs scripts/rbac-regression-api.test.mjs scripts/catalog-inventory-api.test.mjs scripts/voucher-admin-api.test.mjs scripts/upload-limits-api.test.mjs
 php server/tests/notification-audit.test.php
 php server/tests/admin-user-management-test.php
@@ -108,4 +118,4 @@ node server/tests/run-warranty-mysql-tests.mjs
 cd client; npm test; npm run build
 ```
 
-Kết quả lần chạy cuối (18/12, sau lượt 2): API 13 (admin-users-audit) + 8 (auth-profile) + 2 + 8 + 1 + 1 + 1 test đạt. PHP: admin 31, auth 92, db-setup 101, chatbot 26 kiểm tra đạt. Tích hợp MySQL 51 kiểm tra, 0 lỗi (gồm chatbot/FAQ, bảo trì, thông báo/audit, cho thuê). Bảo hành MySQL 209 kiểm tra và 53 kiểm tra HTTP đạt. Frontend 121/121. Build đạt (còn cảnh báo bundle trên 500 kB như trước).
+Kết quả lần chạy cuối (18/12, sau lượt 3): API 9 (auth-profile) + 13 (admin-users-audit) + 1 (http-method, 70 đường dẫn × 5 phương thức) + 2 + 8 + 1 + 1 + 1 test đạt. PHP: auth 99, admin 31, db-setup 101, chatbot 30, bảng /api 89 kiểm tra đạt. Tích hợp MySQL đạt (gồm chatbot/FAQ, bảo trì, thông báo/audit, cho thuê). Bảo hành MySQL 209 kiểm tra và 53 kiểm tra HTTP đạt. FitCheck MySQL đạt. Frontend 121/121. Build đạt (còn cảnh báo bundle trên 500 kB như trước).

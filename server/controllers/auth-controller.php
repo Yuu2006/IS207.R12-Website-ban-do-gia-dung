@@ -18,10 +18,12 @@ function authController(string $action, array $input, AuthService $service): voi
         'emailConfirm' => $service->confirmEmailChange($input),
         'logout' => $service->logout(),
     };
-    // Đổi session ID khi quyền đăng nhập thay đổi để chống session fixation.
+    // Đổi session ID và token CSRF khi quyền đăng nhập thay đổi để chống session fixation;
+    // token cũ (có thể đã lộ trước khi đăng nhập) không dùng tiếp được. Client nhận token mới trong response.
     if (in_array($action, ['login', 'loginStaff', 'register', 'changePassword', 'resetConfirm', 'logout'], true)) {
         session_regenerate_id(true);
-        if ($action === 'logout') issueCsrfToken(true);
+        issueCsrfToken(true);
+        $data['csrfToken'] = $_SESSION['csrfToken'];
     }
     if (array_key_exists('user', $data)) $data['csrfToken'] = $_SESSION['csrfToken'];
     respondJson($data, 'Thành công.', $action === 'register' ? 201 : 200);

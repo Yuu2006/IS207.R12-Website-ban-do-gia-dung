@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client as BaseClient, password } from './api-test-client.mjs';
+import { Client as BaseClient, baseUrl, password } from './api-test-client.mjs';
 
 // Chạy với API PHP + MySQL đã áp baseline, migration 010 và seed demo. Test tạo tài khoản mới mỗi lần chạy:
 // chỉ dùng database thử nghiệm, không chạy trên dữ liệu thật.
@@ -184,8 +184,10 @@ test('Đổi email cần mật khẩu + mã một lần; ảnh đại diện ch�
   assert.equal((await client.request('/api/uploads/images', 'POST', form('products'))).status, 403);
   const avatar = await client.request('/api/uploads/images', 'POST', form('avatars'));
   assert.equal(avatar.status, 201);
-  const avatarUrl = `http://127.0.0.1${avatar.json.data.image_url}`;
+  // URL ảnh do client ghép từ API_URL; cùng đường dẫn nhưng ở site khác thì bị từ chối.
+  const avatarUrl = `${baseUrl}${avatar.json.data.image_url}`;
   assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl: 'https://evil.test/a.png' })).status, 422);
+  assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl: `https://evil.test${avatar.json.data.image_url}` })).status, 422);
   assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl })).json.data.avatarUrl, avatarUrl);
   assert.equal((await client.request('/users/me', 'PATCH', { avatarUrl: '' })).json.data.avatarUrl, '');
 });
@@ -290,3 +292,50 @@ test('Mã OTP giới hạn theo tài khoản dù mở phiên mới; không đăn
   const details = JSON.stringify(Object.values(actions));
   assert.doesNotMatch(details, new RegExp(`${challenge.json.data.previewCode}|DatLaiMatKhau|DoiMatKhau|resetToken`));
 });
+
+test('CSRF đổi sau đăng nhập; nhân viên không tự đổi email; tối đa 20 địa chỉ; 405 kèm Allow', async () => {
+  // Token lấy trước khi đăng nhập (có thể đã lộ) không dùng được sau khi đăng nhập.
+  const customer = new Client();
+  await customer.init();
+  const before = customer.token;
+  const email = `limit${unique}@gmail.com`;
+  assert.equal((await customer.register(email)).status, 201);
+  assert.notEqual(customer.token, before, 'token CSRF phải đổi khi đăng nhập/đăng ký');
+  const stale = await customer.request('/users/me', 'PATCH', { fullName: 'Khách cũ' }, { 'X-CSRF-Token': before });
+  assert.equal(stale.status, 403);
+  assert.equal((await customer.request('/users/me', 'PATCH', { fullName: 'Khách mới' })).status, 200);
+
+  const staffLogin = new Client();
+  await staffLogin.init();
+  const staffBefore = staffLogin.token;
+  assert.equal((await staffLogin.request('/auth/staff/login', 'POST', { identifier: 'sales.homecare@gmail.com', password })).status, 200);
+  assert.notEqual(staffLogin.token, staffBefore);
+  // Email nhân viên do ADMIN quản lý; API cũng chặn, không chỉ giao diện.
+  assert.equal((await staffLogin.request('/auth/email-change/request', 'POST', { newEmail: `sales${unique}@gmail.com`, currentPassword: password })).status, 403);
+
+  const address = { recipientName: 'Khách test', phone: '0901111111', addressLine: '1 Đường demo', province: 'Hà Nội' };
+  for (let index = 0; index < 20; index += 1) {
+    assert.equal((await customer.request('/users/me/addresses', 'POST', { ...address, addressLine: `${index + 1} Đường demo` })).status, 201);
+  }
+  const full = await customer.request('/users/me/addresses', 'POST', address);
+  assert.equal(full.status, 422);
+  assert.match(full.json.message, /tối đa 20 địa chỉ/);
+  const kept = (await customer.request('/users/me/addresses')).json.data;
+  assert.equal(kept.length, 20);
+  // Sửa địa chỉ đã có vẫn được khi đã đủ 20.
+  assert.equal((await customer.request(`/users/me/addresses/${kept[1].id}`, 'PATCH', { addressLine: 'Đã sửa' })).status, 200);
+
+  // RFC 9110: 405 phải cho biết phương thức hợp lệ.
+  for (const [client, path, method, allow] of [
+    [customer, '/users/me', 'DELETE', 'GET, PATCH'],
+    [customer, '/users/me/addresses', 'PUT', 'GET, POST'],
+    [customer, `/users/me/addresses/${kept[1].id}`, 'GET', 'PATCH, DELETE'],
+    [staffLogin, '/admin/users', 'DELETE', 'GET, POST'],
+    [staffLogin, '/admin/users/1/status', 'POST', 'PATCH'],
+  ]) {
+    const response = await fetch(baseUrl + path, { method, headers: { Cookie: Object.entries(client.cookies).map(([name, value]) => `${name}=${value}`).join('; '), 'X-CSRF-Token': client.token } });
+    assert.equal(response.status, 405, `${method} ${path}`);
+    assert.equal(response.headers.get('allow'), allow, `${method} ${path}`);
+  }
+});
+

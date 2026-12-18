@@ -8,6 +8,10 @@ Ngày 16/10/2026, Tuấn Vũ. Bổ sung lên API catalog của Lan Chi (PR #9). 
 - Sửa của Lan Chi: `routes/inventory-routes.php`, `routes/inventory-movement-routes.php`, `controllers/inventory-movement-controller.php` (người thực hiện, lý do bắt buộc, quyền WAREHOUSE), `controllers/product-controller.php` (tồn ban đầu = 0), `models/product-model.php` (`primary_image`, sửa placeholder trùng).
 - Client: `services/catalog-service.js`; `pages/admin/CatalogAdminPage.jsx` (tab Sản phẩm & SKU / Danh mục / Thương hiệu / Banner), `components/admin/{ProductAdmin,SimpleCrud}.jsx`; `pages/warehouse/{InventoryPage,InventoryHistoryPage}.jsx`.
 
+## Phương thức sai
+
+Đường dẫn `/api/*` có thật nhưng sai phương thức trả **405** kèm header `Allow` (trước đây 404). Danh sách phương thức nằm ở `server/routes/api-allowed-methods.php`; thêm route `/api` mới thì thêm dòng ở đó. `php server/tests/api-allowed-methods.test.php` báo thiếu nếu route chưa có trong bảng, `scripts/http-method-api.test.mjs` kiểm bảng với router thật qua HTTP.
+
 ## Quyền
 
 | Endpoint | ADMIN | WAREHOUSE | Khác |

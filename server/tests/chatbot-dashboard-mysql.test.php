@@ -87,6 +87,12 @@ ensureBot($active['status'] === 'ACTIVE' && $active['version'] === 2 && $active[
 $faqAnswer = $chatbot->reply(['message' => 'Chính sách đổi trả thế nào?']);
 ensureBot($faqAnswer['intent'] === 'FAQ' && $faqAnswer['reply'] === 'Nội dung đã duyệt.' && $faqAnswer['faq']['id'] === $faq['id'], 'ACTIVE FAQ answered verbatim');
 ensureBot($chatbot->quickQuestions()['items'][0]['question'] === 'Chính sách đổi trả?', 'ACTIVE FAQ becomes a quick question');
+// Câu có con số nhưng không nhắc nhóm hàng vẫn tìm FAQ; ngân sách chỉ dùng khi không có FAQ khớp.
+$fee = $chatbot->createFaq(['question' => 'Phí lắp đặt?', 'answer' => 'Lắp đặt miễn phí nội thành.', 'keywords' => 'phí lắp đặt, lắp đặt', 'status' => 'ACTIVE', 'sortOrder' => 2], 4);
+$feeAnswer = $chatbot->reply(['message' => 'Phí lắp đặt 500k phải không?']);
+ensureBot($feeAnswer['intent'] === 'FAQ' && $feeAnswer['faq']['id'] === $fee['id'], 'amount in an FAQ question does not hide the FAQ');
+ensureBot($chatbot->reply(['message' => 'dưới 5 triệu'])['state'] === 'NEEDS_CLARIFICATION', 'budget-only question without FAQ still asks for a category');
+ensureBot($chatbot->reply(['message' => 'đơn HC2026110003 lắp đặt chưa'])['intent'] === 'FAQ', 'order code is not read as a budget');
 rejectedWith(fn () => $chatbot->updateFaq((int) $faq['id'], ['question' => 'Q', 'answer' => 'A', 'keywords' => 'ab', 'status' => 'INACTIVE', 'sortOrder' => 0, 'expectedVersion' => 1], 4), 409);
 rejectedWith(fn () => $chatbot->createFaq(['question' => '', 'answer' => 'A', 'keywords' => 'ab', 'status' => 'LIVE'], 4), 422);
 rejectedWith(fn () => $chatbot->updateFaq(999999, ['question' => 'Q', 'answer' => 'A', 'keywords' => 'ab', 'status' => 'ACTIVE', 'sortOrder' => 0, 'expectedVersion' => 1], 4), 404);
