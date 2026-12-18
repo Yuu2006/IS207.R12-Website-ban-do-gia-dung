@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addressErrors, emailChangeErrors, emailError, normalizeContact, passwordError, phoneError, profileErrors, registerErrors, roleReturnPath, safeReturnPath } from '../src/utils/account-validation.js';
+import { addressErrors, emailChangeErrors, emailError, normalizeContact, passwordError, phoneError, postLoginPath, profileErrors, registerErrors, roleReturnPath, safeReturnPath } from '../src/utils/account-validation.js';
 
 const address = { recipientName: 'Khách demo', phone: '+84 901 234 567', addressLine: '12 Đường thử nghiệm', province: 'TP. Hồ Chí Minh', district: '', ward: '', isDefault: false };
 
@@ -78,4 +78,18 @@ test('roleReturnPath prevents redirecting into another role workspace after logi
   assert.equal(roleReturnPath('ADMIN', '/admin/care-rules', '/admin'), '/admin/care-rules');
   assert.equal(roleReturnPath('CUSTOMER', '/admin/users', '/account'), '/account');
   assert.equal(roleReturnPath('CUSTOMER', '/orders', '/account'), '/orders');
+});
+
+test('postLoginPath: trang đăng nhập khi đã có phiên đưa về đúng nơi như sau khi đăng nhập', () => {
+  const home = { CUSTOMER: '/account', ADMIN: '/admin', SALES: '/sales', WAREHOUSE: '/warehouse', TECHNICIAN: '/technician' };
+  assert.equal(postLoginPath('SALES', home, {}), '/sales');
+  assert.equal(postLoginPath('SALES', home, { state: { from: '/sales/returns' } }), '/sales/returns');
+  assert.equal(postLoginPath('WAREHOUSE', home, { state: { from: '/admin/users' } }), '/warehouse');
+  assert.equal(postLoginPath('CUSTOMER', home, { search: '' }), '/account');
+  assert.equal(postLoginPath('CUSTOMER', home, { search: '?redirect=/account/orders' }), '/account/orders');
+  assert.equal(postLoginPath('CUSTOMER', home, { search: '?redirect=https://evil.example' }), '/account');
+  assert.equal(postLoginPath('CUSTOMER', home, { search: '?redirect=//evil.example' }), '/account');
+  assert.equal(postLoginPath('CUSTOMER', home, { state: { returnTo: '/checkout' } }), '/checkout');
+  assert.equal(postLoginPath('CUSTOMER', home, { state: { returnTo: '/admin/users' } }), '/orders');
+  assert.equal(postLoginPath('ADMIN', home, { search: '?redirect=/account/orders' }), '/admin');
 });

@@ -1,3 +1,5 @@
+import { customerReturnPath } from './customer-session.js';
+
 // Kiểm tra form tài khoản phía giao diện; backend luôn kiểm tra lại cùng quy tắc.
 export function normalizeContact(value) {
   const contact = String(value ?? '').trim();
@@ -114,4 +116,13 @@ export function roleReturnPath(role, path, fallback) {
     return allowed ? target : fallback;
   }
   return /^\/(admin|sales|warehouse|technician)(\/|$)/.test(target) ? fallback : target;
+}
+
+// Đích sau khi đăng nhập; LoginForm và GuestRoute dùng chung để không điều hướng hai nơi khác nhau.
+// home: bản đồ trang chủ theo vai trò; location: { state: { returnTo, from }, search } của trang /login.
+export function postLoginPath(role, home, location = {}) {
+  const { returnTo, from } = location.state || {};
+  if (role && role !== 'CUSTOMER') return roleReturnPath(role, from, home[role] || '/');
+  const redirect = new URLSearchParams(location.search || '').get('redirect');
+  return returnTo ? customerReturnPath(returnTo) : roleReturnPath('CUSTOMER', from || redirect, home.CUSTOMER);
 }

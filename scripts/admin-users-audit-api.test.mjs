@@ -244,3 +244,22 @@ test('Ô tìm kiếm ở kho và cho thuê coi % và _ là ký tự thường', 
     }
   }
 });
+
+test('FAQ chatbot: tạo và sửa đều ghi audit, sửa trên bản cũ bị 409 và không ghi thêm', async () => {
+  const admin = await session('admin.homecare@gmail.com');
+  const base = { question: `Câu hỏi kiểm thử audit ${unique()}`, answer: 'Trả lời kiểm thử audit FAQ.', keywords: 'kiemthuaudit, faqaudit', sortOrder: 0 };
+  const created = await admin.request('/api/admin/chatbot/faqs', 'POST', { ...base, status: 'DRAFT' });
+  assert.equal(created.status, 201);
+  const faq = created.json.data;
+  const rowsFor = async action => (await admin.request(`/admin/audit-logs?action=${action}&entityType=chatbot_faq&pageSize=100`)).json.data.items.filter(row => String(row.entityId) === String(faq.id));
+  assert.equal((await rowsFor('CHATBOT_FAQ_CREATED')).length, 1);
+  const updated = await admin.request(`/api/admin/chatbot/faqs/${faq.id}`, 'PATCH', { ...base, status: 'INACTIVE', expectedVersion: faq.version });
+  assert.equal(updated.status, 200);
+  assert.equal((await admin.request(`/api/admin/chatbot/faqs/${faq.id}`, 'PATCH', { ...base, status: 'ACTIVE', expectedVersion: faq.version })).status, 409);
+  const rows = await rowsFor('CHATBOT_FAQ_UPDATED');
+  assert.equal(rows.length, 1, 'bản cũ bị từ chối không ghi audit');
+  assert.equal(rows[0].actorRole, 'ADMIN');
+  assert.deepEqual(rows[0].details.changedFields, ['status']);
+  assert.equal(rows[0].details.status, 'INACTIVE');
+});
+
