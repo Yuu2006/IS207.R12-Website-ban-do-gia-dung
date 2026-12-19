@@ -26,6 +26,7 @@ export function AdminField({ field, value, onChange, error, disabled }) {
       : field.type === 'textarea' ? <textarea {...common} rows={3} value={value ?? ''} onChange={event => onChange(event.target.value)} maxLength={field.maxLength} />
       : <input {...common} type={field.type === 'image' ? 'url' : field.type || 'text'} value={value ?? ''} onChange={event => onChange(event.target.value)} maxLength={field.maxLength} inputMode={field.inputMode} />}
     {field.type === 'image' && <><input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Tải ảnh cho ${field.label}`} disabled={disabled || uploading} onChange={event => upload(event.target.files?.[0])} />{uploading && <span className="hc-muted" role="status">Đang tải ảnh…</span>}{uploadError && <span className="hc-field-error" role="alert">{uploadError}</span>}{value && <img className="hc-thumb" src={value} alt="" />}</>}
+    {field.hint && !error && <small className="hc-field-hint">{field.hint}</small>}
     {error && <p className="hc-field-error" id={`${id}-error`}>{error}</p>}
   </div>;
 }

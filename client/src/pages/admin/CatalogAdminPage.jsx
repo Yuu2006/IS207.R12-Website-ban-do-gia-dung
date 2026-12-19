@@ -10,7 +10,7 @@ const active = item => Number(item.is_active) ? <span className="hc-badge hc-bad
 const nullable = value => value === '' ? null : value;
 // datetime-local 'YYYY-MM-DDTHH:MM' → 'YYYY-MM-DD HH:MM:SS' theo validation banner của PHP.
 const toSql = value => value ? `${value.replace('T', ' ')}:00`.slice(0, 19) : null;
-const sortField = { name: 'sort_order', label: 'Thứ tự hiển thị (nhỏ đứng trước)', type: 'number', inputMode: 'numeric' };
+const sortField = { name: 'sort_order', label: 'Thứ tự hiển thị', hint: 'Số nhỏ đứng trước.', type: 'number', inputMode: 'numeric' };
 const sortValue = value => Number(value) || 0;
 const tabs = [['products', 'Sản phẩm & SKU'], ['categories', 'Danh mục'], ['brands', 'Thương hiệu'], ['banners', 'Banner']];
 const addLabels = { products: 'Thêm sản phẩm', categories: 'Thêm danh mục', brands: 'Thêm thương hiệu', banners: 'Thêm banner' };
@@ -39,7 +39,7 @@ export default function CatalogAdminPage() {
     <div id="catalog-panel" key={tab} className="ad-panel hc-tab-content" role="tabpanel" aria-labelledby={`catalog-tab-${tab}`}>
       {tab === 'products' && <ProductsTab categoryOptions={options.categories} brandOptions={options.brands} adding={adding} />}
       {tab === 'categories' && <SimpleCrud title="Danh mục" service={categories} empty="Chưa có danh mục." adding={adding}
-        fields={[{ name: 'name', label: 'Tên danh mục', required: true, maxLength: 150 }, { name: 'slug', label: 'Slug (vd: tu-lanh)', required: true, maxLength: 180 }, { name: 'parent_id', label: 'Danh mục cha (chỉ chọn danh mục gốc — tối đa 2 cấp)', type: 'select', options: options.rootCategories, placeholder: 'Không có' }, sortField, { name: 'is_active', label: 'Đang dùng', type: 'checkbox' }]}
+        fields={[{ name: 'name', label: 'Tên danh mục', required: true, maxLength: 150 }, { name: 'slug', label: 'Slug (vd: tu-lanh)', required: true, maxLength: 180 }, { name: 'parent_id', label: 'Danh mục cha', hint: 'Chỉ chọn danh mục gốc (tối đa 2 cấp).', type: 'select', options: options.rootCategories, placeholder: 'Không có' }, sortField, { name: 'is_active', label: 'Đang dùng', type: 'checkbox' }]}
         columns={[['name', 'Tên'], ['slug', 'Slug'], ['parent_id', 'Danh mục cha', item => options.categories.find(([id]) => id === String(item.parent_id))?.[1] || '—'], ['sort_order', 'Thứ tự'], ['is_active', 'Trạng thái', active]]}
         toPayload={values => ({ ...values, parent_id: nullable(values.parent_id), sort_order: sortValue(values.sort_order), is_active: values.is_active ? 1 : 0 })} />}
       {tab === 'brands' && <SimpleCrud title="Thương hiệu" service={brands} empty="Chưa có thương hiệu." adding={adding}
