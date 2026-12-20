@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Star, Shield, Truck, Headphones, Award, ArrowLeftRight } from "lucide-react";
+import { Star, Shield, Truck, Headphones, Award } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { listProducts, getProduct, categories as categoryApi } from "../../services/catalog-service.js";
+import { getActivePromotion } from "../../services/promotion-service.js";
 import { API_URL } from "../../services/http-client.js";
 import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import ProductCard from "../../components/ProductCard";
@@ -45,8 +46,9 @@ export default function HomePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const orderService = useOrderService();
-  const [products, setProducts] = useState([]);
-  const [catalogLoading, setCatalogLoading] = useState(true);
+  const [activePromotion, setActivePromotion] = useState(null);
+  const [festiveProducts, setFestiveProducts] = useState([]);
+  const [festiveLoading, setFestiveLoading] = useState(true);
   const [cartMessage, setCartMessage] = useState("");
   const [cartError, setCartError] = useState(false);
   const [addingProductId, setAddingProductId] = useState("");
@@ -61,28 +63,54 @@ export default function HomePage() {
 
   useEffect(() => {
     let active = true;
-    listProducts({ is_active: 1 })
-      .then((result) => {
-        if (!Array.isArray(result)) throw new Error("Danh sách sản phẩm không đúng định dạng.");
-        if (active) setProducts(result.filter((item) => Number(item.variant_count) > 0).map((item) => ({
-          ...item,
-          id: String(item.id),
-          brand: item.brand_name,
-          image: !item.primary_image ? "" : /^https?:\/\//i.test(item.primary_image) ? item.primary_image : `${API_URL}${item.primary_image.startsWith("/") ? item.primary_image : `/${item.primary_image}`}`,
-          price: Number(item.min_price),
-          rating: null,
-          reviews: 0,
-          inStock: Number(item.total_stock) > 0,
-          variant_count: Number(item.variant_count),
-        })));
+    setFestiveLoading(true);
+    getActivePromotion()
+      .then(async (promo) => {
+        if (!active) return;
+        setActivePromotion(promo || null);
+        if (!promo?.slug) {
+          setFestiveProducts([]);
+          return;
+        }
+        const result = await listProducts({ is_active: 1, promotion: promo.slug });
+        if (!active) return;
+        if (!Array.isArray(result)) throw new Error("Danh sách sản phẩm khuyến mãi không đúng định dạng.");
+        setFestiveProducts(
+          result
+            .filter((item) => Number(item.variant_count) > 0)
+            .slice(0, 4)
+            .map((item) => {
+              const effectivePrice = Number(item.min_price);
+              const rawOriginal = item.original_price != null ? Number(item.original_price) : null;
+              const rawSale = item.sale_price != null ? Number(item.sale_price) : null;
+              const hasSale = rawSale !== null && rawOriginal !== null && rawSale < rawOriginal;
+              return {
+                ...item,
+                id: String(item.id),
+                brand: item.brand_name,
+                image: !item.primary_image ? "" : /^https?:\/\//i.test(item.primary_image) ? item.primary_image : `${API_URL}${item.primary_image.startsWith("/") ? item.primary_image : `/${item.primary_image}`}`,
+                price: effectivePrice,
+                originalPrice: hasSale ? rawOriginal : effectivePrice,
+                salePrice: hasSale ? rawSale : null,
+                discount: hasSale ? Math.max(1, Math.round(Number(item.discount_percent ?? (((rawOriginal - rawSale) * 100) / rawOriginal)))) : 0,
+                rating: null,
+                reviews: 0,
+                inStock: Number(item.total_stock) > 0,
+                variant_count: Number(item.variant_count),
+              };
+            }),
+        );
       })
-      .catch((error) => { if (active) setCartMessage(error.message || "Không thể tải sản phẩm."); })
-      .finally(() => { if (active) setCatalogLoading(false); });
+      .catch(() => {
+        if (active) {
+          setActivePromotion(null);
+          setFestiveProducts([]);
+        }
+      })
+      .finally(() => { if (active) setFestiveLoading(false); });
     return () => { active = false; };
   }, []);
 
-  const featured = products.slice(0, 4);
-  const bestsellers = products.slice(4, 8);
   const featuredCategories = FEATURED
     .map((slug) => ({ category: allCategories.find((item) => item.slug === slug) }))
     .filter((item) => item.category);
@@ -120,10 +148,6 @@ export default function HomePage() {
     }
   };
 
-  const categoryLink = (slug) => {
-    const found = allCategories.find((item) => item.slug === slug);
-    return found ? `/products?category=${found.id}` : "/products";
-  };
   const container = "mx-auto max-w-page px-gutter-md lg:px-page-margin";
   const sectionTitle = "font-display text-headline-md text-light-on-surface";
   const viewAll = "text-label-lg text-light-primary hover:underline";
@@ -143,29 +167,34 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen bg-light-surface">
-      {/* ================= HERO + PROMO STRIP + SERVICES ================= */}
+      {/* ================= HERO ================= */}
       <section className={`${container} pt-gutter-lg`}>
         <HomeHero />
+      </section>
 
-        <div className="grid grid-cols-2 gap-gutter-lg pt-gutter-lg lg:grid-cols-4">
-          {[
-            ["Tủ lạnh", "tu-lanh"],
-            ["Máy giặt", "may-giat"],
-            ["Máy lạnh", "may-lanh"],
-          ].map(([label, slug]) => (
-            <Link key={slug} to={categoryLink(slug)} className="group flex flex-col gap-gutter-sm">
-              <HomeCategoryImage slug={slug} />
-              <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">{label}</span>
-            </Link>
-          ))}
-          <Link to="/compare" className="group flex flex-col gap-gutter-sm">
-            <div className="aspect-[16/10] overflow-hidden rounded-sm bg-light-surface-low">
-              <img src="/homecare-compare-hero.jpg" alt="Các thiết bị giặt sấy trong gia đình" loading="lazy" decoding="async" className="h-full w-full object-cover object-[center_65%] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
+      {/* ================= FESTIVE PROMOTION ================= */}
+      {(festiveLoading || (activePromotion && festiveProducts.length > 0)) && (
+        <section className={`${container} pt-section`}>
+          <div className="mb-gutter-lg flex items-center justify-between gap-gutter-md">
+            <div>
+              <h2 className={sectionTitle}>Mùa lễ hội</h2>
+              <p className="mt-gutter-xs text-body-md text-light-on-surface-variant">
+                {activePromotion?.name || "Ưu đãi cuối năm cho các thiết bị gia dụng chính hãng"}
+              </p>
             </div>
-            <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">So sánh sản phẩm</span>
-          </Link>
-        </div>
+            <Link to="/sale" className={viewAll}>Xem tất cả</Link>
+          </div>
 
+          {festiveLoading ? (
+            <p className="py-10 text-center text-body-md text-light-on-surface-variant" role="status">Đang tải ưu đãi Mùa lễ hội…</p>
+          ) : (
+            productGrid(festiveProducts)
+          )}
+        </section>
+      )}
+
+      {/* ================= SERVICE COMMITMENTS ================= */}
+      <section className={`${container}`}>
         <div className="grid grid-cols-2 gap-gutter-lg border-b border-light-outline-variant py-gutter-xl lg:grid-cols-4">
           {[
             [<Truck key="t" size={28} />, "Giao hàng miễn phí", "Đơn từ 500.000₫"],
@@ -182,21 +211,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ================= FEATURED PRODUCTS ================= */}
-      <section className={`${container} py-section`}>
-        <div className="mb-gutter-lg flex items-center justify-between">
-          <div>
-            <h2 className={sectionTitle}>Sản phẩm mới</h2>
-            <p className="mt-gutter-xs text-body-md text-light-on-surface-variant">Sản phẩm hiện đang được niêm yết</p>
-          </div>
-          <Link to="/products" className={viewAll}>Xem tất cả</Link>
-        </div>
-
-        {catalogLoading ? <p className="py-10 text-center text-body-md text-light-on-surface-variant" role="status">Đang tải sản phẩm…</p> : featured.length ? productGrid(featured) : <p className="py-10 text-center text-body-md text-light-on-surface-variant">Chưa có sản phẩm đang bán.</p>}
-      </section>
-
       {/* ================= CATEGORIES ================= */}
-      <section className={`${container} pb-section`}>
+      <section className={`${container} py-section`}>
         <h2 className={`${sectionTitle} mb-gutter-lg`}>Danh mục</h2>
 
         <div className="grid grid-cols-2 gap-gutter-lg sm:grid-cols-3">
@@ -232,46 +248,50 @@ export default function HomePage() {
         )}
       </section>
 
-      {/* ================= MORE PRODUCTS ================= */}
-      {(catalogLoading || bestsellers.length > 0) && <section className={`${container} pb-section`}>
-        <div className="mb-gutter-lg flex items-center justify-between">
-          <div>
-            <h2 className={sectionTitle}>Thêm lựa chọn</h2>
-            <p className="mt-gutter-xs text-body-md text-light-on-surface-variant">Một số sản phẩm khác đang được niêm yết</p>
-          </div>
-          <Link to="/products" className={viewAll}>Xem tất cả</Link>
-        </div>
-        {catalogLoading ? <p className="py-10 text-center text-body-md text-light-on-surface-variant" role="status">Đang tải sản phẩm…</p> : productGrid(bestsellers)}
-      </section>}
-
-      {/* ================= EDITORIAL: COMPARE + WARRANTY ================= */}
+      {/* ================= EDITORIAL: COMPARE + WARRANTY + FITCHECK ================= */}
       <section className={`${container} pb-section`}>
         <h2 className={`${sectionTitle} mb-gutter-lg`}>Cùng HomeCare</h2>
-        <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-gutter-lg md:grid-cols-3">
           {[
             {
-              Icon: ArrowLeftRight,
+              src: "/home/compare.jpg",
+              alt: "Khách hàng đang xem và chọn thiết bị gia dụng trong cửa hàng",
               title: "So sánh trước khi chọn mua",
-              text: "Chọn hai sản phẩm cùng loại để xem giá, hãng và các thông số cạnh nhau.",
+              text: "Chọn hai đến bốn sản phẩm cùng loại để xem giá, hãng và các thông số cạnh nhau.",
               to: "/compare",
               cta: "Bắt đầu so sánh",
             },
             {
-              Icon: Shield,
+              src: "/home/warranty.jpg",
+              alt: "Kỹ thuật viên đang kiểm tra và sửa chữa thiết bị gia dụng",
               title: "Bảo hành tự động, hỗ trợ tận tâm",
               text: "Mọi sản phẩm mua tại HomeCare đều được đăng ký bảo hành tự động. Tra cứu tình trạng bảo hành bất cứ lúc nào.",
               to: "/warranty",
               cta: "Tra cứu bảo hành",
             },
+            {
+              src: "/home/fitcheck.jpg",
+              alt: "Kỹ thuật viên mở kiểm tra kích thước và lắp đặt thiết bị gia dụng",
+              title: "FitCheck – vừa nhà rồi mới mua",
+              text: "Kiểm tra kích thước, khoảng hở lắp đặt, điện nước so với hồ sơ không gian, trả về 3 mức Phù hợp / Cần kiểm tra thêm / Không phù hợp kèm giải thích.",
+              to: "/account/profile#fitcheck",
+              cta: "Kiểm tra ngay",
+            },
           ].map((item) => (
             <article key={item.to} className="flex flex-col gap-gutter-md">
-              <div className="flex aspect-[16/10] items-center justify-center bg-light-surface-low text-light-primary">
-                <item.Icon size={72} strokeWidth={1.25} />
+              <div className="aspect-[16/10] overflow-hidden rounded-sm bg-light-surface-low">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none"
+                />
               </div>
-              <div className="flex flex-col items-start gap-gutter-sm">
+              <div className="flex flex-1 flex-col items-start gap-gutter-sm">
                 <h3 className="text-title-lg text-light-on-surface">{item.title}</h3>
                 <p className="text-pretty text-body-md text-light-on-surface-variant">{item.text}</p>
-                <Link to={item.to} className="inline-flex items-center justify-center rounded-sm border border-light-outline-variant bg-light-surface-lowest px-gutter-lg py-gutter-sm text-label-md text-light-on-surface transition-colors duration-120 hover:bg-light-surface-low">{item.cta}</Link>
+                <Link to={item.to} className="mt-auto inline-flex items-center justify-center rounded-sm border border-light-outline-variant bg-light-surface-lowest px-gutter-lg py-gutter-sm text-label-md text-light-on-surface transition-colors duration-120 hover:bg-light-surface-low">{item.cta}</Link>
               </div>
             </article>
           ))}

@@ -6,6 +6,16 @@ import './HomeHero.css';
 
 export const HOME_HERO_SLIDES = [
   {
+    id: 'festive',
+    src: '/home/festive-hero.jpg',
+    alt: 'Không gian gia đình ấm cúng với ánh đèn trang trí mùa lễ hội và thiết bị gia dụng hiện đại',
+    position: 'center 55%',
+    eyebrow: 'Mùa lễ hội',
+    title: 'Khuyến mãi cuối năm – giảm đến 50%',
+    description: 'Sắm tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp chính hãng với ưu đãi lớn nhất năm để đón Tết trọn vẹn.',
+    action: 'Săn deal ngay', href: '/sale',
+  },
+  {
     id: 'shopping',
     src: '/homecare-hero.jpg',
     alt: 'Căn bếp hiện đại với tủ lạnh, lò nướng và lò vi sóng',

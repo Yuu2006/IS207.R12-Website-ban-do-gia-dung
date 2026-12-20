@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   getWishlist,
   addWishlist,
   removeWishlist,
 } from "../../services/wishlist-service.js";
 import { useOrderAction, useOrderQuery } from "../../hooks/use-order-api.js";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Flame, Search, Sparkles, Star } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Clock, Flame, Search, Sparkles, Star, Tag } from "lucide-react";
 import { useProductList } from "../../hooks/use-product-list";
 import { getProduct, listProducts } from "../../services/catalog-service.js";
+import { getActivePromotion } from "../../services/promotion-service.js";
 import { loadRentableProductIds } from "../../services/rental-service.js";
 import { buildCategoryFacets } from "../../utils/category-facets.js";
 import { countActiveFilters } from "../../utils/filter-popover-state.js";
@@ -37,14 +38,74 @@ const filterChip = (active) =>
       : "border-[#E2E8F0] text-[#1F2937] hover:border-[#022448]"
   }`;
 
-export default function ProductListPage() {
+// Định dạng thời gian còn lại của chương trình khuyến mãi từ UTC DATETIME.
+function formatRemainingTime(endsAtUtc) {
+  if (!endsAtUtc) return "";
+  const endMs = new Date(`${String(endsAtUtc).replace(" ", "T")}Z`).getTime();
+  if (Number.isNaN(endMs)) return "";
+  const diffMs = endMs - Date.now();
+  if (diffMs <= 0) return "Đã kết thúc";
+  const totalMinutes = Math.floor(diffMs / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  if (days > 0) return `Còn ${days} ngày ${hours} giờ`;
+  if (hours > 0) return `Còn ${hours} giờ ${minutes} phút`;
+  return `Còn ${Math.max(1, minutes)} phút`;
+}
+
+export default function ProductListPage({ promotionMode = false }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { slug: routePromoSlug } = useParams();
   // Danh mục nằm trên URL (?category=<id>) để trang chủ trỏ thẳng tới và nút Back hoạt động.
   const [params, setParams] = useSearchParams();
+  const queryPromotion = params.get("promotion") ?? "";
+  const [promotionState, setPromotionState] = useState(() => ({
+    loading: promotionMode,
+    data: null,
+    error: "",
+  }));
+  const [remainingText, setRemainingText] = useState("");
+
+  useEffect(() => {
+    if (!promotionMode) {
+      setPromotionState({ loading: false, data: null, error: "" });
+      return undefined;
+    }
+    let live = true;
+    setPromotionState({ loading: true, data: null, error: "" });
+    getActivePromotion(routePromoSlug || queryPromotion)
+      .then((promo) => {
+        if (live) setPromotionState({ loading: false, data: promo || null, error: "" });
+      })
+      .catch((err) => {
+        if (live) setPromotionState({ loading: false, data: null, error: err.message || "Không tải được chương trình khuyến mãi." });
+      });
+    return () => { live = false; };
+  }, [promotionMode, routePromoSlug, queryPromotion]);
+
+  useEffect(() => {
+    if (!promotionMode || !promotionState.data?.ends_at) {
+      setRemainingText("");
+      return undefined;
+    }
+    const update = () => setRemainingText(formatRemainingTime(promotionState.data.ends_at));
+    update();
+    const timer = window.setInterval(update, 60000);
+    return () => window.clearInterval(timer);
+  }, [promotionMode, promotionState.data?.ends_at]);
+
+  const activePromotion = promotionState.data;
+  const effectivePromotionSlug = promotionMode ? (activePromotion?.slug || "") : queryPromotion;
+  const saleUnavailable = promotionMode && !promotionState.loading && !activePromotion;
+
   const selectedCat = params.get("category") ?? "";
   const setSelectedCat = (id) => {
-    setParams(id ? { category: String(id) } : {});
+    const next = {};
+    if (id) next.category = String(id);
+    if (!promotionMode && queryPromotion) next.promotion = queryPromotion;
+    setParams(next);
   };
   const [priceRange, setPriceRange] = useState(ALL_PRICES);
   const [selectedWarranty, setSelectedWarranty] = useState([]);
@@ -156,13 +217,14 @@ export default function ProductListPage() {
     warranty_months: selectedWarranty
       .map((item) => item.replace(" tháng", ""))
       .join(","),
+    promotion: effectivePromotionSlug,
     sort: sortMapping[sort],
     page,
     page_size: 15,
   };
 
   const { products, categories, brands, pagination, loading, error } =
-    useProductList(filters);
+    useProductList(filters, { enabled: !promotionMode || Boolean(activePromotion) });
 
   const toggleWarranty = (warranty) => {
     setSelectedWarranty((prev) =>
@@ -255,25 +317,79 @@ export default function ProductListPage() {
 
             <span aria-hidden="true">/</span>
 
-            <span className="font-medium text-[#1F2937]" aria-current="page">Sản phẩm</span>
+            <span className="font-medium text-[#1F2937]" aria-current="page">
+              {promotionMode ? "Mùa lễ hội" : "Sản phẩm"}
+            </span>
           </nav>
 
-          <h1
-            className="text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
-            style={{
-              fontFamily: "var(--font-body)",
-            }}
-          >
-            Sản phẩm
-          </h1>
+          {promotionMode ? (
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-sm bg-accent-sale/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-accent-sale">
+                  <Tag size={14} aria-hidden="true" />
+                  Mùa lễ hội
+                  {activePromotion?.max_discount_percent > 0 && ` · Giảm đến ${Math.round(activePromotion.max_discount_percent)}%`}
+                </span>
+                <h1
+                  className="mt-2 text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
+                  style={{ fontFamily: "var(--font-body)" }}
+                >
+                  {activePromotion ? activePromotion.name : "Chương trình khuyến mãi Mùa lễ hội"}
+                </h1>
+                <p className="mt-2 max-w-2xl text-sm text-[#64748B]">
+                  {activePromotion?.description || "Săn ưu đãi chính hãng cho tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp."}
+                </p>
+              </div>
+              {remainingText && (
+                <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-accent-sale/30 bg-accent-sale/5 px-3.5 py-2 text-sm font-semibold text-accent-sale sm:self-auto">
+                  <Clock size={16} aria-hidden="true" />
+                  <span>{remainingText}</span>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <h1
+                className="text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
+                style={{
+                  fontFamily: "var(--font-body)",
+                }}
+              >
+                Sản phẩm
+              </h1>
 
-          <p className="mt-2 text-sm text-[#64748B]">
-            Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng
-            đầu.
-          </p>
+              <p className="mt-2 text-sm text-[#64748B]">
+                Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng
+                đầu.
+              </p>
+            </>
+          )}
         </div>
       </section>
 
+      {promotionMode && promotionState.loading ? (
+        <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-[#64748B]" role="status">
+          Đang tải chương trình khuyến mãi…
+        </div>
+      ) : saleUnavailable ? (
+        <div className="mx-auto max-w-7xl px-4 py-16">
+          <div className="mx-auto max-w-lg rounded-2xl border border-[#E2E8F0] bg-white p-8 text-center">
+            <Tag size={36} className="mx-auto text-accent-sale" aria-hidden="true" />
+            <h2 className="mt-3 text-xl font-bold text-[#1F2937]">
+              {promotionState.error ? "Không thể tải chương trình khuyến mãi" : "Hiện chưa có chương trình khuyến mãi đang diễn ra"}
+            </h2>
+            <p className="mt-2 text-sm text-[#64748B]">
+              {promotionState.error || "Chương trình ưu đãi đã kết thúc hoặc sắp được cập nhật. Bạn vẫn có thể xem toàn bộ sản phẩm chính hãng tại HomeCare."}
+            </p>
+            <Link
+              to="/products"
+              className="mt-5 inline-flex items-center justify-center rounded-lg bg-[#022448] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#011830]"
+            >
+              Xem tất cả sản phẩm
+            </Link>
+          </div>
+        </div>
+      ) : (
       <div className="mx-auto max-w-7xl px-4 py-6">
         {/* TOP BAR + FILTER POPOVER: mặc định đóng, mở khi hover hoặc chọn (RENT-UI-04) */}
         <FilterPopover
@@ -518,6 +634,7 @@ export default function ProductListPage() {
           </div>
         </div>
       </div>
+      )}
     </main>
   );
 }

@@ -48,8 +48,12 @@ export default function ProductCard({
 }) {
   if (mode === "admin") return <AdminProductCard product={product} onEdit={onEdit} onToggleActive={onToggleActive} busy={busy} />;
   const unavailable = adding || !product.inStock;
+  const originalPrice = Number(product.originalPrice ?? product.price);
+  const hasSale = originalPrice > Number(product.price) && Number(product.discount) > 0;
+  const discountPercent = hasSale ? Math.round(Number(product.discount)) : 0;
   // Keep long formatted prices on one line in narrow two-column product grids.
   const priceLabel = formatPrice(product.price);
+  const originalPriceLabel = hasSale ? formatPrice(originalPrice) : "";
   return (
     <article className={`${css.customer} group flex h-full flex-col border border-light-outline-variant bg-light-surface-lowest p-gutter-sm transition-colors duration-120 hover:border-light-primary`}>
         {/* IMAGE */}
@@ -63,10 +67,19 @@ export default function ProductCard({
             /> : <span className="flex h-full items-center justify-center text-body-sm text-light-on-surface-variant">Chưa có hình ảnh</span>}
           </button>
 
-          {rentable && (
-            <span className="pointer-events-none absolute left-2 top-2 rounded-sm bg-light-primary px-gutter-sm py-gutter-xs text-label-sm uppercase tracking-wide text-light-on-primary shadow-sm">
-              Cho thuê
-            </span>
+          {(hasSale || rentable) && (
+            <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1">
+              {hasSale && (
+                <span className="rounded-sm bg-accent-sale px-gutter-sm py-gutter-xs text-label-sm font-bold tracking-wide text-white shadow-sm tabular-nums">
+                  -{discountPercent}%
+                </span>
+              )}
+              {rentable && (
+                <span className="rounded-sm bg-light-primary px-gutter-sm py-gutter-xs text-label-sm uppercase tracking-wide text-light-on-primary shadow-sm">
+                  Cho thuê
+                </span>
+              )}
+            </div>
           )}
 
           {/* Wishlist heart sits beside (not inside) the image button; shown only where the page wires CUS-11. */}
@@ -108,7 +121,10 @@ export default function ProductCard({
         </div>
 
       <footer className={css.customerFooter}>
-        <span className={`${css.customerPrice} ${priceLabel.length > 11 ? css.customerPriceLong : ""} tabular-nums`}>{priceLabel}</span>
+        <div className={css.customerPriceRow}>
+          <span className={`${css.customerPrice} ${hasSale ? css.customerPriceSale : ""} ${priceLabel.length > 11 ? css.customerPriceLong : ""} tabular-nums`}>{priceLabel}</span>
+          {hasSale && <span className={`${css.customerOriginalPrice} tabular-nums`}>{originalPriceLabel}</span>}
+        </div>
         <span className={`${css.customerStock} flex items-center gap-gutter-xs`}>
           <span className={`h-2 w-2 rounded-full ${product.inStock ? "bg-light-primary" : "bg-accent-sale"}`} />
           {product.inStock ? "Còn hàng" : "Hết hàng"}

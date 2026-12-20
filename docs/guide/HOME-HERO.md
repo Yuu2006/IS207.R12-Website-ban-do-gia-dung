@@ -4,6 +4,7 @@
 
 | Mục | Nút | Đường dẫn | Hình |
 | --- | --- | --- | --- |
+| Mùa lễ hội | Săn deal ngay | `/sale` | `/home/festive-hero.jpg` |
 | Mua sắm cho tổ ấm | Mua ngay | `/products` | `/homecare-hero.jpg` |
 | Linh hoạt theo nhu cầu | Thuê ngay | `/rentals` | `client/src/assets/login-kitchen.jpg` |
 | Hiểu rõ trước khi chọn | So sánh ngay | `/compare` | `/homecare-compare-hero.jpg` |
@@ -19,3 +20,5 @@ Mỗi slide có `id`, `src`, `alt`, `position`, `eyebrow`, `title`, `description
 Kiểm tra thủ công: lần lượt chọn ba chấm, kiểm tra tiêu đề/mô tả/nút đổi đồng bộ và link đúng; thử mũi tên ở hai cạnh, rê chuột không phóng ảnh và tạm dừng tự chuyển, focus/pause, vòng 3 → 1 và màn hình hẹp. Kiểm tra qua terminal không thay cho xác minh chuyển động thực tế trên trình duyệt.
 
 Ảnh slide so sánh: [Curtis Adams — Front Load Washing Machine Beside White Window Blinds, Pexels](https://www.pexels.com/photo/front-load-washing-machine-beside-white-window-blinds-3935334/), theo [Pexels License](https://www.pexels.com/license/). Trang nguồn ghi nhận chụp ngày 10/03/2020 bằng Nikon D5600. Bản JPEG 2400 × 1600 lưu tại `client/public/homecare-compare-hero.jpg` để không phụ thuộc đường dẫn ảnh bên ngoài khi chạy. Ảnh dùng làm bối cảnh giới thiệu, không đại diện cho một SKU trong catalog; không chèn thông số hay so sánh hiệu năng của các thiết bị trong ảnh.
+
+Ảnh slide Mùa lễ hội (`client/public/home/festive-hero.jpg`): [Michelle Davis — Cozy Christmas Living Room with Tree and Fireplace, Pexels](https://www.pexels.com/photo/cozy-christmas-living-room-with-tree-and-fireplace-35280357/), theo [Pexels License](https://www.pexels.com/license/). Ảnh chụp thật (Sony ILCE-7M3), tải về và lưu cục bộ nén ≤ 300 KB, không hotlink.
