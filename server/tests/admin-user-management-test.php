@@ -3,6 +3,7 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../services/admin-user-service.php';
 
+const ADMIN_PASSWORD = 'AdminPass123';
 $checks = 0;
 function checkAdmin(bool $condition, string $message): void
 {
@@ -71,6 +72,7 @@ function fixture(): array
         2 => ['id' => 2, 'full_name' => 'Admin Hai', 'email' => 'admin2@example.test', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
         3 => ['id' => 3, 'full_name' => 'Khách', 'email' => 'customer.homecare@gmail.com', 'phone' => '0901234567', 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
     ];
+    foreach ([1, 2] as $adminId) $model->users[$adminId]['password_hash'] = hashAccountPassword(ADMIN_PASSWORD);
     $model->activeAdminIds = [1, 2];
     return [$model, new AdminUserService($model)];
 }
@@ -112,19 +114,29 @@ checkAdmin($model->audits[0]['action'] === 'USER_UPDATE', 'Update should be audi
 rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '99999999999999999999', ['fullName' => 'A']), 404);
 
 [$model, $service] = fixture();
-rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'DISABLED', 'reason' => 'x']), 422);
-rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '1', ['status' => 'DISABLED', 'reason' => 'Self lock']), 409);
-$disabled = $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'DISABLED', 'reason' => 'Vi phạm chính sách']);
+$lock = ['status' => 'DISABLED', 'reason' => 'Vi phạm chính sách', 'adminPassword' => ADMIN_PASSWORD];
+rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'DISABLED', 'reason' => 'Thiếu mật khẩu']), 422);
+rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '3', ['adminPassword' => 'WrongPass123'] + $lock), 403);
+rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '1', $lock), 409);
+checkAdmin($model->users[3]['status'] === 'ACTIVE' && $model->audits === [], 'Rejected locks must not change or audit anything');
+$disabled = $service->changeStatus(adminPrincipal('1'), '3', $lock);
 checkAdmin($disabled['status'] === 'DISABLED' && $disabled['lockReason'] === 'Vi phạm chính sách', 'Disable should persist a reason');
 checkAdmin($model->audits[0]['action'] === 'USER_DISABLE', 'Disable should be audited');
-rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'DISABLED', 'reason' => 'Lặp lại']), 409);
-$enabled = $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'ACTIVE', 'reason' => 'Đã xác minh lại']);
-checkAdmin($enabled['status'] === 'ACTIVE' && $enabled['lockReason'] === '', 'Enable should clear current lock metadata');
+rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('1'), '3', $lock), 409);
+$enabled = $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'ACTIVE']);
+checkAdmin($enabled['status'] === 'ACTIVE' && $enabled['lockReason'] === '', 'Enable needs no password or reason and clears lock metadata');
 checkAdmin($model->audits[1]['action'] === 'USER_ENABLE', 'Enable should be audited');
+
+// Long admin passwords are stored pre-hashed on builds without Argon2id; confirmation must accept that format.
+[$model, $service] = fixture();
+$longAdminPassword = 'aA1' . str_repeat('x', 80);
+$model->users[1]['password_hash'] = 'homecare-sha256:' . password_hash(hash('sha256', $longAdminPassword), PASSWORD_DEFAULT);
+$disabled = $service->changeStatus(adminPrincipal('1'), '3', ['status' => 'DISABLED', 'adminPassword' => $longAdminPassword]);
+checkAdmin($disabled['status'] === 'DISABLED', 'Pre-hashed admin password should confirm a lock');
 
 [$model, $service] = fixture();
 $model->activeAdminIds = [1];
-rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('2'), '1', ['status' => 'DISABLED', 'reason' => 'Kiểm tra cuối admin']), 409);
+rejectsAdmin(fn () => $service->changeStatus(adminPrincipal('2'), '1', $lock), 409);
 rejectsAdmin(fn () => $service->update(adminPrincipal('2'), '1', ['role' => 'SALES']), 409);
 
 echo "PASS: $checks admin user-management policy checks\n";

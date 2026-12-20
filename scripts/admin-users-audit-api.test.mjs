@@ -94,20 +94,22 @@ test('Đổi vai trò khi người đó đang đăng nhập: phiên cũ mất hi
   assert.equal((await again.request('/sales/orders')).status, 403, 'quyền mới là CUSTOMER');
 });
 
-test('Khóa/mở tài khoản: lý do bắt buộc, phiên bị khóa mất quyền, không đăng nhập hay đặt lại mật khẩu được', async () => {
+test('Khóa/mở tài khoản: khóa cần mật khẩu quản trị viên, phiên bị khóa mất quyền, không đăng nhập hay đặt lại mật khẩu được', async () => {
   const client = await admin();
   const { response, body } = await createUser(client, 'CUSTOMER');
   const id = response.json.data.id;
   const target = await session(body.email);
-  for (const reason of ['', '   ', 'ab', 'x'.repeat(256)]) {
-    assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason })).status, 422, `lý do ${JSON.stringify(reason.slice(0, 5))}`);
+  for (const adminPassword of [undefined, '', '   ']) {
+    assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', adminPassword })).status, 422, `mật khẩu ${JSON.stringify(adminPassword)}`);
   }
+  assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', adminPassword: `${password}x` })).status, 403, 'sai mật khẩu quản trị viên');
+  assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', adminPassword: password, reason: 'x'.repeat(256) })).status, 422, 'lý do quá 255 ký tự');
   assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'LOCKED', reason: 'Kiểm thử QA' })).status, 422);
-  const locked = await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Kiểm thử QA khóa' });
+  const locked = await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Kiểm thử QA khóa', adminPassword: password });
   assert.equal(locked.status, 200);
   assert.equal(locked.json.data.status, 'DISABLED');
   assert.equal(locked.json.data.lockReason, 'Kiểm thử QA khóa');
-  assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Khóa lần hai' })).status, 409);
+  assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Khóa lần hai', adminPassword: password })).status, 409);
   assert.equal((await target.request('/users/me')).status, 401, 'phiên đang mở mất quyền');
   const relogin = new Client();
   await relogin.init();
@@ -121,7 +123,7 @@ test('Khóa/mở tài khoản: lý do bắt buộc, phiên bị khóa mất quy�
   const reset = new Client();
   await reset.init();
   assert.equal((await reset.request('/auth/password-reset/request', 'POST', { contact: body.email })).status, 404, 'không đặt lại mật khẩu khi bị khóa');
-  assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'ACTIVE', reason: 'Mở lại sau kiểm thử' })).status, 200);
+  assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'ACTIVE' })).status, 200);
   assert.equal((await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'ACTIVE', reason: 'Mở lần hai' })).status, 409);
   await session(body.email);
 });
@@ -129,7 +131,7 @@ test('Khóa/mở tài khoản: lý do bắt buộc, phiên bị khóa mất quy�
 test('ADMIN không tự khóa, không tự hạ quyền chính mình', async () => {
   const client = await admin();
   const me = (await client.request('/auth/me')).json.data.user;
-  assert.equal((await client.request(`/admin/users/${me.id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Tự khóa thử' })).status, 409);
+  assert.equal((await client.request(`/admin/users/${me.id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Tự khóa thử', adminPassword: password })).status, 409);
   assert.equal((await client.request(`/admin/users/${me.id}`, 'PATCH', { role: 'SALES' })).status, 409);
 });
 
@@ -160,7 +162,7 @@ test('Audit: mỗi thao tác quản trị có một dòng, không lộ mật kh�
   const { response } = await createUser(client, 'SALES');
   const id = response.json.data.id;
   await client.request(`/admin/users/${id}`, 'PATCH', { fullName: 'QA audit đổi tên' });
-  await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Audit QA khóa' });
+  await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'DISABLED', reason: 'Audit QA khóa', adminPassword: password });
   await client.request(`/admin/users/${id}/status`, 'PATCH', { status: 'ACTIVE', reason: 'Audit QA mở' });
   const today = vnToday();
   const logs = await client.request(`/admin/audit-logs?entityType=user&from=${today}&to=${today}&pageSize=100`);

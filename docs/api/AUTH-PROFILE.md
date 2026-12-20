@@ -93,7 +93,7 @@ Chỉ `ADMIN` được gọi. Bốn role cố định là `CUSTOMER`, `ADMIN`, `
 | GET `/admin/users?q=&role=&status=&page=1&perPage=10` | ADMIN | `q` tên/email/điện thoại (≤100, tìm chứa chuỗi, `%` và `_` là ký tự thường); role/status tùy chọn; page ≥1; perPage 1–50 | `{ items: UserAdmin[], pagination: { page, perPage, total, totalPages } }` |
 | POST `/admin/users` | ADMIN | `{ fullName, email, phone?, role, password }` | HTTP 201, UserAdmin |
 | PATCH `/admin/users/{id}` | ADMIN | Một hoặc nhiều trường `{ fullName?, email?, phone?, role? }` | UserAdmin sau cập nhật |
-| PATCH `/admin/users/{id}/status` | ADMIN | `{ status: "ACTIVE" | "DISABLED", reason }` (lý do 3–255 ký tự) | UserAdmin sau thay đổi |
+| PATCH `/admin/users/{id}/status` | ADMIN | `{ status: "ACTIVE" \| "DISABLED", adminPassword?, reason? }` (khóa bắt buộc `adminPassword` của quản trị viên đang thao tác: thiếu 422, sai 403; `reason` tùy chọn, ≤255 ký tự) | UserAdmin sau thay đổi |
 
 UserAdmin không chứa mật khẩu/hash. Ví dụ POST: `{ "fullName": "Nhân viên mới", "email": "staff@gmail.com", "phone": "0901234567", "role": "SALES", "password": "TempPass123" }`. Ví dụ danh sách trả một user với `id` dạng chuỗi, `fullName`, `email`, `phone`, `role`, `status`, `createdAt`, `lastLoginAt`, `lockedUntil`, `adminLockedAt`, `lockReason`.
 
