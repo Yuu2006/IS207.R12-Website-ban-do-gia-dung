@@ -5,6 +5,7 @@ import ProductQuickViewModal from '../../components/admin/ProductQuickViewModal.
 import StockSheetDialog from '../../components/admin/StockSheetDialog.jsx';
 import { Chips, DataTable, EmptyCard, KpiCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import { listInventory } from '../../services/catalog-service.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 import { formatPrice } from '../../data.js';
 
 const statusBadges = {
@@ -387,7 +388,7 @@ export default function InventoryPage() {
           <DataTable
             label="Tồn kho theo SKU"
             cols={columns}
-            rows={rows}
+            rows={sortByCodeThenName(rows, keyword, item => [item.sku, item.product_code, item.variant_id], item => [item.product_name, item.variant_name])}
             rowKey={item => item.variant_id}
           />
 

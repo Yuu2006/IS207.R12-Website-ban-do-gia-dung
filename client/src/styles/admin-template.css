@@ -2614,3 +2614,37 @@
   min-width: 0;
   white-space: normal;
 }
+
+/* Apache ECharts dashboard cards & isolated preview mode */
+.ad-echart { width: 100%; min-width: 0; }
+.ad-chart-empty { display: grid; place-items: center; min-height: 180px; margin: 0; color: var(--hc-text-muted); font-size: 13px; text-align: center; }
+.ad-chart-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; margin-top: 8px; padding-top: 10px; border-top: 1px dashed #e5e7eb; color: var(--hc-text-muted); font-size: 12px; }
+.ad-chart-meta b { color: var(--hc-text); }
+.ad-preview-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 14px; padding: 11px 16px; border: 1px solid #f5d08a; border-radius: 10px; background: #fffbeb; color: #92400e; font-size: 13px; line-height: 1.5; }
+.ad-stock-meter { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ad-stock-track { flex: 1; min-width: 44px; height: 6px; border-radius: 999px; background: #edf2f7; overflow: hidden; }
+.ad-stock-track span { display: block; height: 100%; border-radius: 999px; }
+.ad-stock-track span.is-low { background: #d97706; }
+.ad-stock-track span.is-out { background: #dc2626; }
+
+/* Report filter bar */
+.ad-report-filter { display: grid; gap: 14px; margin: 14px 0; padding: 16px 18px; }
+.ad-report-filter-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ad-report-filter-top .ad-chips { margin: 0; }
+.ad-report-filter-title { display: inline-flex; align-items: center; gap: 7px; color: var(--text); font-size: 13.5px; font-weight: 700; }
+.ad-report-reset { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+.ad-report-custom-range { padding-top: 12px; border-top: 1px solid var(--border); }
+.ad-report-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(160px, 1fr)) minmax(220px, 1.35fr); gap: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.ad-report-filter-grid .hc-field { margin: 0; }
+.ad-report-search { position: relative; display: flex; align-items: center; }
+.ad-report-search-icon { position: absolute; left: 12px; color: var(--text-muted); pointer-events: none; }
+.ad-report-search input { width: 100%; padding-left: 36px !important; padding-right: 34px !important; }
+.ad-report-search-clear { position: absolute; right: 8px; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 0; border-radius: 999px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.ad-report-search-clear:hover { background: var(--bg-page); color: var(--text); }
+@media (max-width: 960px) {
+  .ad-report-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .ad-report-filter-grid { grid-template-columns: 1fr; }
+  .ad-report-reset { margin-left: 0; }
+}

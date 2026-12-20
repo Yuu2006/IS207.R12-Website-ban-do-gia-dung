@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Chips, DataTable, EmptyCard, KpiCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import Modal from '../../components/admin/Modal.jsx';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 import {
   calculatePreviewSettlement,
   formatDate,
@@ -320,7 +321,7 @@ export default function WarehouseRentalsPage() {
       ) : data.items.length === 0 ? (
         <EmptyCard>Không có đơn thuê nào cần xử lý theo bộ lọc hiện tại.</EmptyCard>
       ) : (
-        <DataTable label="Bảng giao và thu hồi thiết bị thuê" cols={columns} rows={data.items} rowKey={r => r.id} />
+        <DataTable label="Bảng giao và thu hồi thiết bị thuê" cols={columns} rows={sortByCodeThenName(data.items, search, row => [row.code, row.sku, row.id], row => [row.recipientName, row.productName, row.recipientPhone])} rowKey={r => r.id} />
       )}
 
       {selected && (

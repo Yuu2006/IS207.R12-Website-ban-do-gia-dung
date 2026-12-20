@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import ProductQuickViewModal from '../../components/admin/ProductQuickViewModal.jsx';
 import { Chips, DataTable, EmptyCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import { listMovements } from '../../services/catalog-service.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 
 // WH-04: nhật ký kho kiểu audit log — ai, lúc nào, nhập/xuất gì, tồn trước/sau, chứng từ và lý do.
 const actions = {
@@ -102,7 +103,7 @@ export default function InventoryHistoryPage() {
     <Chips label="Lọc theo hành động" options={typeOptions} value={filters.movement_type} onChange={movement_type => filter('movement_type', movement_type)} />
     {error && <p className="hc-error" role="alert">{error} <button className="hc-text-button" type="button" onClick={() => setVersion(current => current + 1)}>Thử lại</button></p>}
     {!items ? !error && <p role="status" className="hc-muted">Đang tải nhật ký…</p> : items.length === 0 ? <EmptyCard>Chưa có bản ghi phù hợp.</EmptyCard>
-      : <DataTable label="Nhật ký nhập xuất kho" cols={columns} rows={items} rowKey={item => item.id} nowrap minCol={90} />}
+      : <DataTable label="Nhật ký nhập xuất kho" cols={columns} rows={sortByCodeThenName(items, keyword, item => [item.sku, item.reference_code, item.id], item => [item.product_name, item.variant_name])} rowKey={item => item.id} nowrap minCol={90} />}
     {pagination?.totalPages > 1 && <nav className="hc-pagination" aria-label="Phân trang nhật ký kho"><button className="hc-button hc-button--outline" type="button" disabled={page <= 1 || !items} onClick={() => setPage(current => current - 1)}>Trước</button><span>Trang {pagination.page}/{pagination.totalPages} · {pagination.totalItems} bản ghi</span><button className="hc-button hc-button--outline" type="button" disabled={page >= pagination.totalPages || !items} onClick={() => setPage(current => current + 1)}>Sau</button></nav>}
     {selected && (
       <ProductQuickViewModal

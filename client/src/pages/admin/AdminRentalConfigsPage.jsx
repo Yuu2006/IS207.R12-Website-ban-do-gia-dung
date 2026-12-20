@@ -6,6 +6,7 @@ import {
   listAdminRentalConfigs,
   saveAdminRentalConfig,
 } from '../../services/rental-service.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 
 const ENABLED_CHIPS = [
   ['', 'Tất cả SKU'],
@@ -212,7 +213,7 @@ export default function AdminRentalConfigsPage() {
       ) : data.items.length === 0 ? (
         <EmptyCard>Không tìm thấy SKU phù hợp.</EmptyCard>
       ) : (
-        <DataTable label="Bảng cấu hình cho thuê theo SKU" cols={columns} rows={data.items} rowKey={r => r.variantId} />
+        <DataTable label="Bảng cấu hình cho thuê theo SKU" cols={columns} rows={sortByCodeThenName(data.items, search, row => [row.sku, row.variantId], row => [row.productName, row.variantName])} rowKey={r => r.variantId} />
       )}
 
       {data.pagination?.totalPages > 1 && (

@@ -8,6 +8,7 @@ import { workspaceMenus } from '../../layouts/AppShell.jsx';
 import { createManagedUser, deleteManagedUser, listManagedUsers, setManagedUserStatus, updateManagedUser } from '../../services/admin-user-service.js';
 import { roleLabels } from '../../context/auth-context.js';
 import { registerErrors } from '../../utils/account-validation.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 
 const blank = { fullName: '', email: '', phone: '', role: 'SALES' };
 const roleOptions = Object.entries(roleLabels);
@@ -186,13 +187,13 @@ export default function UserAdminPage() {
     {notice && <p className="hc-success" role="status">{notice}</p>}
     {error && !dialog && <p className="hc-error" role="alert">{error} <button className="hc-button hc-button--outline ad-sm" type="button" onClick={() => setReload(value => value + 1)}>Thử lại</button></p>}
     <div className="ad-filters" role="search">
-      <SearchBox label="Tìm người dùng" placeholder="Tìm theo tên, email hoặc số điện thoại" value={search} onChange={setSearch} />
+      <SearchBox label="Tìm người dùng theo mã ID hoặc tên" placeholder="Tìm theo mã ID, tên, email hoặc số điện thoại" value={search} onChange={setSearch} />
       <select className="ad-select" aria-label="Trạng thái tài khoản" value={status} onChange={event => { setStatus(event.target.value); setPage(1); }}>
         <option value="">Mọi trạng thái</option><option value="ACTIVE">Hoạt động</option><option value="DISABLED">Đã khóa</option>
       </select>
     </div>
     <Chips label="Lọc theo vai trò" options={[[ '', 'Tất cả' ], ...roleOptions]} value={role} onChange={value => { setRole(value); setPage(1); }} />
-    <DataTable label="Danh sách người dùng" cols={columns} rows={result?.items || []} rowKey={user => user.id} empty={result ? 'Không tìm thấy tài khoản phù hợp.' : error ? 'Không tải được danh sách tài khoản.' : 'Đang tải danh sách tài khoản…'} />
+    <DataTable label="Danh sách người dùng" cols={columns} rows={sortByCodeThenName(result?.items || [], search, user => [user.id], user => [user.fullName, user.email, user.phone])} rowKey={user => user.id} empty={result ? 'Không tìm thấy tài khoản phù hợp.' : error ? 'Không tải được danh sách tài khoản.' : 'Đang tải danh sách tài khoản…'} />
     {result && result.pagination.total > 0 && <footer className="ad-foot ad-users-pagination"><span>{result.pagination.total} tài khoản · Trang {page}/{Math.max(result.pagination.totalPages, 1)}</span><span className="hc-actions"><button className="hc-button hc-button--outline ad-sm" type="button" disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Trước</button><button className="hc-button hc-button--outline ad-sm" type="button" disabled={page >= result.pagination.totalPages} onClick={() => setPage(value => value + 1)}>Sau</button></span></footer>}
 
     {(dialog === 'add' || edit) && <Modal wide title={edit ? 'Sửa người dùng' : 'Thêm người dùng'} description={edit ? 'Cập nhật thông tin và vai trò của tài khoản.' : 'Tạo tài khoản nhân viên nội bộ; hệ thống sẽ tự sinh mật khẩu tạm và gửi qua email.'} onClose={closeDialog}>
