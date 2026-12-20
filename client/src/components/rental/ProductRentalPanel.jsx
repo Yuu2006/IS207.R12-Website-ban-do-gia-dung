@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, CalendarRange, CheckCircle2, Info, Minus, Plus } from 'lucide-react';
 import { useCustomerAuth } from '../../context/CustomerAuthContext.jsx';
+import DateField from '../common/DateField.jsx';
 import {
   addDaysString,
   checkRentalAvailability,
@@ -143,23 +144,21 @@ export default function ProductRentalPanel({ rentalConfig, productId }) {
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-[#1A1C1E]">
           <span>Ngày nhận máy</span>
-          <input
-            type="date"
+          <DateField
             min={today}
             value={startDate}
-            onChange={e => handleStartDateChange(e.target.value)}
+            onChange={handleStartDateChange}
             className="rounded-xl border border-[#C4C6CF] bg-white px-3 py-2 text-sm font-normal text-[#1A1C1E] outline-none focus:border-[#022448]"
           />
         </label>
 
         <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-[#1A1C1E]">
           <span>Ngày trả máy</span>
-          <input
-            type="date"
+          <DateField
             min={minAllowedEnd}
             max={maxAllowedEnd}
             value={endDate}
-            onChange={e => setEndDate(e.target.value)}
+            onChange={setEndDate}
             className="rounded-xl border border-[#C4C6CF] bg-white px-3 py-2 text-sm font-normal text-[#1A1C1E] outline-none focus:border-[#022448]"
           />
         </label>

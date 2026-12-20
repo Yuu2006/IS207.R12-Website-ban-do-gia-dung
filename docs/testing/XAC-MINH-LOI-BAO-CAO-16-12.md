@@ -45,7 +45,7 @@ Ngày 17/12/2026, chạy trên `develop` (cộng các thay đổi chưa commit �
 3. **Thêm giỏ khi chưa đăng nhập** (Trung bình): 401 thì chuyển tới `/login` với `returnTo`; mở rộng `customerReturnPath` cho `/products/<id>`; gom ba chỗ xử lý thành một hàm.
 4. **Form FitCheck** (Nhẹ): đưa form lên trên danh sách và cuộn tới khi mở.
 5. **Validate boolean `is_active`** ở `product-controller.php` (Nhẹ).
-6. **Ngày giờ** (Nhẹ): hiển thị ô `datetime-local` theo dd/mm/yyyy (cần thay bằng ô nhập tự dựng, hoặc ghi chú định dạng bên cạnh).
+6. **Ngày giờ** (Nhẹ): ~~hiển thị ô `datetime-local` theo dd/mm/yyyy~~ — **đã xử lý** trên nhánh `fix/login-lockout-shared-network-dates`: mọi ô ngày/giờ dùng `DateField` (dd/mm/yyyy, HH:mm), không phụ thuộc locale trình duyệt.
 7. Nhánh Tấn Vĩ: thêm `MAIL_*` vào danh sách cho phép của `start-api.ps1`; ghi audit và gửi cảnh báo email cũ khi đổi email.
 
 ## 5. Dữ liệu tôi làm thay đổi
