@@ -104,6 +104,10 @@ export default function LoginForm({ initialScreen = 'login' }) {
   async function finish() {
     // ?redirect= do khu /account/* đặt; vẫn chỉ nhận đường dẫn nội bộ (xem postLoginPath).
     const session = await refreshSession();
+    if (session?.user?.role && session.user.role !== 'CUSTOMER' && session.user.status === 'DISABLED') {
+      navigate('/profile', { replace: true });
+      return;
+    }
     navigate(postLoginPath(session?.user?.role, roleHome, location), { replace: true });
   }
 
@@ -168,7 +172,7 @@ export default function LoginForm({ initialScreen = 'login' }) {
           <form noValidate onSubmit={event => submit(event, 'login')}>
             <Field id="identifier" label="Email hoặc số điện thoại" icon="mail" placeholder="vd: ten@gmail.com hoặc 09xxxxxxxx" value={values.identifier} onChange={value => change('identifier', value)} error={errors.identifier} autoComplete="username" />
             <Field id="password" label="Mật khẩu" icon="lock" type="password" placeholder="Nhập mật khẩu" value={values.password} onChange={value => change('password', value)} error={errors.password} autoComplete="current-password" maxLength={200} />
-            <div className="login-actions-row"><Link to="/forgot-password" className="text-button">Quên mật khẩu?</Link></div>
+            <div className="login-actions-row"><Link to="/forgot-password" state={location.state} className="text-button">Quên mật khẩu?</Link></div>
             {screen === 'login' && serverError && <p className="form-error" role="alert">{serverError}</p>}
             <button className="primary" type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'} <span aria-hidden="true">→</span></button>
           </form>

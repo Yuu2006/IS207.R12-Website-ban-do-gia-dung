@@ -1,7 +1,8 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Bell, Boxes, ChevronDown, CalendarClock, ChartColumn, ClipboardList, CreditCard, FileClock, Heart, History, House, LayoutDashboard, LogOut, MapPin, Menu, MessageCircleQuestion, Package, PackageCheck, ReceiptText, Ruler, ShieldCheck, Store, Ticket, Undo2, UserRound, Users, Warehouse, Wrench, X } from 'lucide-react';
 import Header from '../components/Header.jsx';
+import { RouteTransition } from '../routes/route-transition.jsx';
 import { roleLabels, useAuth } from '../context/auth-context.js';
 import { getNotifications } from '../services/notification-service.js';
 
@@ -48,6 +49,7 @@ export default function AppShell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const staff = user.role !== 'CUSTOMER';
+  const isLockedStaff = staff && user.status === 'DISABLED';
   const RoleIcon = roleIcons[user.role];
 
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -58,6 +60,7 @@ export default function AppShell() {
   }, [pathname, user.role]);
   useEffect(() => { try { window.localStorage.setItem(`hc.nav.${user.role}`, JSON.stringify(openGroups)); } catch { /* Bỏ qua khi trình duyệt chặn localStorage. */ } }, [openGroups, user.role]);
   useEffect(() => {
+    if (isLockedStaff) { setUnreadCount(0); return undefined; }
     let active = true;
     const refresh = async () => {
       try {
@@ -72,7 +75,7 @@ export default function AppShell() {
     window.addEventListener('focus', onFocus);
     window.addEventListener('hc:notifications-updated', onUpdated);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener('focus', onFocus); window.removeEventListener('hc:notifications-updated', onUpdated); };
-  }, [user.id]);
+  }, [user.id, isLockedStaff]);
 
   async function handleLogout() {
     if (busy) return;
@@ -82,9 +85,11 @@ export default function AppShell() {
     finally { setBusy(false); }
   }
 
-  const menu = workspaceMenus[user.role] || [];
-  const groups = staff ? staffMenuGroups[user.role] : null;
-  const renderLink = ([path, title]) => { const Icon = staff && pathIcons[path]; return <NavLink key={path} end={overviewPaths.includes(path)} to={path}>{Icon && <Icon size={20} aria-hidden="true" />}<span>{title}</span>{path === '/notifications' && unreadCount > 0 && <span className="hc-notification-count" aria-label={`${unreadCount} chưa đọc`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}</NavLink>; };
+  const menu = isLockedStaff
+    ? [['/profile', 'Hồ sơ của tôi'], ['/', 'Trang cửa hàng']]
+    : (workspaceMenus[user.role] || []);
+  const groups = staff && !isLockedStaff ? staffMenuGroups[user.role] : null;
+  const renderLink = ([path, title]) => { const Icon = staff && (path === '/' ? Store : pathIcons[path]); return <NavLink key={path} end={path === '/' || overviewPaths.includes(path)} to={path}>{Icon && <Icon size={20} aria-hidden="true" />}<span>{title}</span>{path === '/notifications' && unreadCount > 0 && <span className="hc-notification-count" aria-label={`${unreadCount} chưa đọc`}>{unreadCount > 99 ? '99+' : unreadCount}</span>}</NavLink>; };
   const toggleGroup = key => setOpenGroups(current => (current.includes(key) ? [] : [key]));
   const groupedPaths = new Set((groups || []).flatMap(group => group.paths));
   const nav = <nav id="hc-side-nav" aria-label={`Menu ${roleLabels[user.role]}`}>{groups
@@ -96,7 +101,7 @@ export default function AppShell() {
     : menu.map(renderLink)}</nav>;
   const logoutButton = <div className={staff ? 'ad-logout' : undefined}><button className="hc-logout" type="button" disabled={busy} onClick={handleLogout}><LogOut size={staff ? 20 : 17} aria-hidden="true" />{busy ? 'Đang đăng xuất…' : 'Đăng xuất'}</button></div>;
   // Dùng dashboard đầu tiên trong menu làm đích Home, không phụ thuộc export roleHome bên auth-context.
-  const dashboardPath = workspaceMenus[user.role]?.[0]?.[0] || '/';
+  const dashboardPath = isLockedStaff ? '/profile' : (workspaceMenus[user.role]?.[0]?.[0] || '/');
 
   return <div className={`hc-app${staff ? ' hc-app--staff' : ''}`}>{!staff && <Header />}<div className="hc-app-body">
     <aside className={`hc-sidebar${open ? ' is-open' : ''}`}>{staff
@@ -110,9 +115,9 @@ export default function AppShell() {
         <span className="ad-topbar-kicker">HomeCare · {roleLabels[user.role]} / {getWorkspaceTitle(pathname, user.role)}</span>
       </div>
       <div className="ad-topbar-actions">
-        <NavLink to="/notifications" className="ad-topbar-icon" aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}><Bell size={19} />{unreadCount > 0 && <span className="ad-topbar-dot" />}</NavLink>
+        {!isLockedStaff && <NavLink to="/notifications" className="ad-topbar-icon" aria-label={unreadCount > 0 ? `Thông báo, ${unreadCount} chưa đọc` : 'Thông báo'}><Bell size={19} />{unreadCount > 0 && <span className="ad-topbar-dot" />}</NavLink>}
         <div className="ad-user-chip"><span className="ad-user-avatar" aria-hidden="true">{RoleIcon && <RoleIcon size={17} strokeWidth={2.1} />}</span><span className="ad-user-meta"><strong>{user.fullName || user.name || roleLabels[user.role]}</strong></span></div>
       </div>
-    </header>}<Outlet /></main>
+    </header>}{isLockedStaff && <p className="hc-error" role="status" style={{ marginBottom: 16 }}>Tài khoản nhân viên đang bị khóa quyền vận hành. Các chức năng quản trị đã bị ẩn — bạn chỉ có thể xem thông tin cá nhân và duyệt trang cửa hàng.</p>}<RouteTransition /></main>
   </div></div>;
 }
