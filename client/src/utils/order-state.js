@@ -23,6 +23,7 @@ export function validateOrderTransition(order, request) {
       !Array.isArray(order.history) || !paymentStatuses.includes(order.payment) || typeof order.method !== 'string' || !['COD', 'VNPAY', 'BANK_TRANSFER'].includes(order.method.toUpperCase())) {
     return failure('INVALID_INPUT', 'Trạng thái đơn hoặc phương thức thanh toán không hợp lệ.');
   }
+  if (request.toStatus !== 'cancelled' && order.deposit?.required && order.deposit.status !== 'paid') return failure('DEPOSIT_NOT_PAID', 'Cần xác nhận đủ cọc trước khi xử lý đơn.');
   const { actor, toStatus, expectedVersion, reason, codCollected } = request;
   if (!hasId(actor?.id) || !['CUSTOMER', ...staffRoles].includes(actor?.role)) {
     return failure('FORBIDDEN', 'Bạn không có quyền thực hiện thao tác này.');
