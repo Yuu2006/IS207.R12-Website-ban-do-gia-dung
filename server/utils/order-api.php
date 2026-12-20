@@ -8,6 +8,8 @@ require_once __DIR__ . '/../middleware/auth-middleware.php';
 require_once __DIR__ . '/../middleware/role-middleware.php';
 require_once __DIR__ . '/../middleware/validation-middleware.php';
 require_once __DIR__ . '/order-domain.php';
+require_once __DIR__ . '/../config/cod-deposit-policy.php';
+require_once __DIR__ . '/../models/cod-deposit-model.php';
 require_once __DIR__ . '/../models/order-model.php';
 require_once __DIR__ . '/../models/audit-model.php';
 require_once __DIR__ . '/../models/notification-model.php';

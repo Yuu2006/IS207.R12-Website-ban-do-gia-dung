@@ -160,7 +160,7 @@ export default function Header() {
         <div className="flex items-center gap-gutter-md xl:gap-gutter-xl">
           <Link to="/" aria-label="HomeCare - Trang chủ" className="flex shrink-0 items-center gap-gutter-sm">
             <img src="/logo-mark.svg" alt="" className="h-9 w-9" />
-            <span className="hidden font-display text-title-lg tracking-tight text-light-primary min-[400px]:inline">HomeCare</span>
+            <span className="hidden font-display text-title-lg font-bold tracking-tight text-light-primary min-[400px]:inline">HomeCare</span>
           </Link>
 
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-gutter-md lg:flex xl:gap-gutter-xl">

@@ -107,14 +107,19 @@ final class OrderService implements OrderServiceInterface
             $payments = new PaymentModel($model->pdo);
             $lockedPayments = $payments->lock($id);
             $decision = orderTransition($order, $principal, $input);
+            if ($input['toStatus'] !== 'cancelled' && orderMoney($order['deposit_amount'] ?? 0) > 0) {
+                if (count($lockedPayments) !== 1) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản thu không hợp lệ.');
+                (new CodDepositModel($model->pdo))->assertReceived($order, $lockedPayments[0]);
+            }
             if ($order['payment_status'] === 'PAID') $payments->assertSettled($order, $lockedPayments);
             if ($decision['to'] === 'cancelled') {
                 if ($order['inventory_state'] !== 'RESERVED') throw new ApiException(409, 'INVENTORY_UNTRACKED', 'Không có reservation hợp lệ để hoàn kho.');
                 $this->dependencies->release($model->pdo, $principal, $order, $model->itemsFor([$id])[$id] ?? []);
+                (new CodDepositModel($model->pdo))->cancelUnpaid($order);
             }
             if ($decision['to'] === 'delivered' && $order['payment_method'] === 'COD') {
                 $payments->collectCod($order, $lockedPayments);
-                $payments->audit($lockedPayments[0], $principal, 'COD_COLLECTED', 'COD:' . $order['order_code'], 'Xác nhận giao hàng và thu đủ tiền COD.');
+                $payments->audit($lockedPayments[0], $principal, 'COD_COLLECTED', 'COD:' . $order['order_code'], 'Xác nhận giao hàng và thu đủ số tiền COD còn lại.', orderMoney($order['total_amount']) - orderMoney($order['deposit_amount'] ?? 0));
             }
             $model->transition($order, $principal, $input, $decision);
             if ($decision['to'] === 'completed') $this->completion->createDevicesAndCare($model->pdo, $principal, $model->find($id, null), $model->itemsFor([$id])[$id] ?? []);

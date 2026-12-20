@@ -48,10 +48,12 @@ export default function ProductCard({
 }) {
   if (mode === "admin") return <AdminProductCard product={product} onEdit={onEdit} onToggleActive={onToggleActive} busy={busy} />;
   const unavailable = adding || !product.inStock;
+  // Keep long formatted prices on one line in narrow two-column product grids.
+  const priceLabel = formatPrice(product.price);
   return (
-    <article className="group flex h-full flex-col rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-sm transition-colors duration-120 hover:border-light-primary">
+    <article className={`${css.customer} group flex h-full flex-col border border-light-outline-variant bg-light-surface-lowest p-gutter-sm transition-colors duration-120 hover:border-light-primary`}>
         {/* IMAGE */}
-        <div className="relative aspect-square overflow-hidden rounded-xl bg-light-surface-low">
+        <div className={`${css.customerMedia} relative aspect-square overflow-hidden bg-light-surface-low`}>
           <button type="button" onClick={() => navigate(product.id)} aria-label={`Xem ${product.name}`} className="block h-full w-full">
             {product.image ? <img
               src={product.image}
@@ -93,23 +95,21 @@ export default function ProductCard({
         </div>
 
         {/* CONTENT: khối chữ bo tròn, nổi lên đè nhẹ lên ảnh */}
-        <div className="relative z-10 -mt-gutter-md flex flex-1 flex-col justify-between gap-gutter-sm rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-md shadow-md">
-        <div className="flex flex-col gap-gutter-xs">
+        <div className={`${css.customerContent} relative z-10 -mt-gutter-md flex flex-1 flex-col justify-between border border-light-outline-variant bg-light-surface-lowest shadow-md`}>
+        <div className={css.customerDetails}>
+          {product.brand && <p className={css.customerBrand} title={product.brand}>{product.brand}</p>}
           <button type="button" onClick={() => navigate(product.id)} className="text-left">
-            <h3 className="line-clamp-2 min-h-10 text-title-sm text-light-on-surface transition-colors hover:text-light-primary">{product.name}</h3>
+            <h3 className={css.customerName} title={product.name}>{product.name}</h3>
           </button>
-          {Number.isFinite(Number(product.rating)) && product.rating !== null ? <div className="flex items-center gap-gutter-xs">
+          {Number.isFinite(Number(product.rating)) && product.rating !== null ? <div className={`${css.customerRating} flex items-center gap-gutter-xs`}>
             <Star size={14} className="fill-light-tertiary text-light-tertiary" />
-            <span className="text-label-sm tabular-nums text-light-on-surface">{product.rating} ({product.reviews})</span>
-          </div> : <p className="text-label-sm text-light-on-surface-variant">Chưa có đánh giá</p>}
+            <span className="tabular-nums">{product.rating} ({product.reviews})</span>
+          </div> : <p className={css.customerRating}>Chưa có đánh giá</p>}
         </div>
 
-      <footer className="flex flex-col gap-gutter-xs">
-        <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-gutter-xs">
-          <span className="text-title-lg tabular-nums text-light-on-surface">{formatPrice(product.price)}</span>
-          {product.brand && <span title={product.brand} className="ml-auto max-w-full truncate rounded-sm bg-light-primary px-gutter-sm py-gutter-xs text-label-md uppercase tracking-wide text-light-on-primary">{product.brand}</span>}
-        </div>
-        <span className="flex items-center gap-gutter-xs text-body-sm text-light-on-surface-variant">
+      <footer className={css.customerFooter}>
+        <span className={`${css.customerPrice} ${priceLabel.length > 11 ? css.customerPriceLong : ""} tabular-nums`}>{priceLabel}</span>
+        <span className={`${css.customerStock} flex items-center gap-gutter-xs`}>
           <span className={`h-2 w-2 rounded-full ${product.inStock ? "bg-light-primary" : "bg-accent-sale"}`} />
           {product.inStock ? "Còn hàng" : "Hết hàng"}
         </span>

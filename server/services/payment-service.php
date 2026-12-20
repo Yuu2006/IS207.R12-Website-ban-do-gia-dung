@@ -14,7 +14,7 @@ final class PaymentService
         $bank = $vnpay = false;
         try { bankTransferConfig(); $bank = true; } catch (ApiException) {}
         try { vnpayConfig(); $vnpay = true; } catch (ApiException) {}
-        return ['COD' => true, 'BANK_TRANSFER' => $bank, 'VNPAY' => $vnpay];
+        return ['COD' => true, 'BANK_TRANSFER' => $bank, 'VNPAY' => $vnpay] + (getenv('BANK_TRANSFER_DEMO') === '1' ? ['BANK_TRANSFER_DEMO' => true] : []);
     }
 
     private function scoped(array $actor, string $id, bool $staff, bool $lock = false): array
@@ -41,6 +41,20 @@ final class PaymentService
             if (!isset($bank['bankBin'], $bank['accountNo'], $bank['accountName'])) throw new ApiException(409, 'BANK_SNAPSHOT_MISSING', 'Thiếu snapshot tài khoản nhận của giao dịch.');
             $result['bank'] = $bank + ['content' => $payment['payment_code'], 'qrUrl' => 'https://img.vietqr.io/image/' . rawurlencode($bank['bankBin']) . '-' . rawurlencode($bank['accountNo']) . '-compact2.png?' . http_build_query(['amount' => $result['amount'], 'addInfo' => $payment['payment_code'], 'accountName' => $bank['accountName']], '', '&', PHP_QUERY_RFC3986)];
         }
+        if ($deposit = codDepositSummary($order)) {
+            $result['deposit'] = $deposit;
+            $result['amountReceived'] = $payment['status'] === 'PAID' ? $result['amount'] : ($deposit['paidAt'] ? $deposit['amount'] : 0);
+            $result['amountDue'] = $order['order_status'] === 'CANCELLED' ? 0 : $result['amount'] - $result['amountReceived'];
+            $result['canSimulateRefund'] = $staff && $actor['role'] === 'ADMIN' && $order['order_status'] === 'CANCELLED' && $deposit['status'] === 'paid';
+            $result['canConfirmDeposit'] = $staff && $order['order_status'] === 'PENDING' && $deposit['status'] === 'pending' && strtotime($order['deposit_expires_at'] . ' UTC') > time();
+            $result['refundAmount'] = $deposit['amount'];
+            if ($deposit['status'] === 'pending' && $order['order_status'] === 'PENDING') {
+                $bank = json_decode($payment['metadata_json'] ?? '{}', true, 16, JSON_THROW_ON_ERROR);
+                if (!isset($bank['bankBin'], $bank['accountNo'], $bank['accountName'])) throw new ApiException(409, 'BANK_SNAPSHOT_MISSING', 'Thiếu snapshot tài khoản nhận cọc.');
+                $result['bank'] = $bank + ['content' => $payment['payment_code'], 'qrUrl' => !empty($bank['demo']) ? null : 'https://img.vietqr.io/image/' . rawurlencode($bank['bankBin']) . '-' . rawurlencode($bank['accountNo']) . '-compact2.png?' . http_build_query(['amount' => $deposit['amount'], 'addInfo' => $payment['payment_code'], 'accountName' => $bank['accountName']], '', '&', PHP_QUERY_RFC3986)];
+            }
+        }
+        if (!empty($result['bank']['demo'])) $result['bank']['qrUrl'] = null;
         if ($staff) $result['audit'] = (new PaymentModel($this->orders->pdo))->events($id);
         return $result;
     }
@@ -105,6 +119,29 @@ final class PaymentService
         return $count;
     }
 
+    // Dedicated worker: no callbacks, receipts, voucher release or stock release can happen twice.
+    public function expirePendingCodDeposits(): int
+    {
+        $pdo = $this->orders->pdo; $deposits = new CodDepositModel($pdo); $deposits->assertReady(); $count = 0;
+        foreach ($deposits->expiringIds() as $id) {
+            $pdo->beginTransaction();
+            try {
+                $order = $this->orders->find((string) $id, null, true);
+                $payments = (new PaymentModel($pdo))->lock((string) $id);
+                if ($order['order_status'] !== 'PENDING' || $order['deposit_status'] !== 'PENDING' || $order['inventory_state'] !== 'RESERVED' || strtotime($order['deposit_expires_at'] . ' UTC') > time()) { $pdo->commit(); continue; }
+                if (count($payments) !== 1 || $payments[0]['status'] !== 'UNPAID' || orderMoney($payments[0]['amount']) !== orderMoney($order['total_amount'])) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản thu cọc không hợp lệ.');
+                $actor = ['id' => null, 'role' => 'SYSTEM'];
+                $this->checkout->release($pdo, $actor, $order, $this->orders->itemsFor([(string) $id])[(string) $id] ?? []);
+                $deposits->cancelUnpaid($order, true);
+                $this->orders->transition($order, $actor, ['expectedVersion' => (int) $order['version'], 'reason' => 'Hết hạn đặt cọc 24 giờ.'], ['from' => 'pending', 'to' => 'cancelled', 'payment' => 'unpaid', 'refundRequired' => false]);
+                (new PaymentModel($pdo))->audit($payments[0], $actor, 'DEPOSIT_EXPIRED', null, 'Hết hạn cọc; hoàn tồn và lượt voucher đúng một lần.', 0);
+                (new \NotificationModel($pdo))->create((int) $order['customer_id'], 'deposit:' . $id . ':expired', 'ORDER', 'Đơn hết hạn đặt cọc', 'Đơn #' . $order['order_code'] . ' đã hủy do quá hạn cọc 24 giờ.', '/orders/' . $id);
+                $pdo->commit(); $count++;
+            } catch (\Throwable $error) { if ($pdo->inTransaction()) $pdo->rollBack(); throw $error; }
+        }
+        return $count;
+    }
+
     // Staff must check bank evidence; customer screenshots and a QR render are never payment confirmation.
     public function confirmTransfer(array $actor, string $id, array $input, string $key): array
     {
@@ -120,6 +157,13 @@ final class PaymentService
             $model = new PaymentModel($this->orders->pdo);
             $payments = $model->lock($id);
             if ((int) $order['version'] !== $version) throw new ApiException(409, 'ORDER_VERSION_CONFLICT', 'Đơn đã thay đổi. Hãy tải lại.');
+            if (orderMoney($order['deposit_amount'] ?? 0) > 0) {
+                if (count($payments) !== 1 || $order['payment_method'] !== 'COD' || $order['payment_status'] !== 'UNPAID' || $payments[0]['status'] !== 'UNPAID' || $payments[0]['payment_method'] !== 'COD' || orderMoney($payments[0]['amount']) !== orderMoney($order['total_amount'])) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản cọc không khớp đơn COD.');
+                if ($amount !== orderMoney($order['deposit_amount'])) throw new ApiException(422, 'AMOUNT_MISMATCH', 'Tiền thực nhận phải bằng đúng cọc 20% của đơn.');
+                try { (new CodDepositModel($this->orders->pdo))->receive($order, $payments[0], $actor, 'BANK:' . $reference, $reason); }
+                catch (\PDOException $error) { if ((int) ($error->errorInfo[1] ?? 0) === 1062) throw new ApiException(409, 'REFERENCE_ALREADY_USED', 'Giao dịch ngân hàng đã được ghi nhận.'); throw $error; }
+                return $this->status($actor, $id, true);
+            }
             if (count($payments) !== 1 || $order['payment_method'] !== 'BANK_TRANSFER' || $order['payment_status'] !== 'PENDING' || $payments[0]['payment_method'] !== 'BANK_TRANSFER' || $payments[0]['status'] !== 'PENDING') throw new ApiException(409, 'PAYMENT_CONFLICT', 'Giao dịch không còn chờ xác nhận chuyển khoản.');
             if ($amount !== orderMoney($order['total_amount']) || $amount !== orderMoney($payments[0]['amount'])) throw new ApiException(422, 'AMOUNT_MISMATCH', 'Tiền thực nhận chưa khớp tổng đơn. Cần đối soát trước khi xác nhận.');
             try { $model->settle($order, $payments[0], $actor, 'BANK:' . $reference, $reason); }
@@ -140,6 +184,11 @@ final class PaymentService
             $model = new PaymentModel($this->orders->pdo);
             $rows = $model->lock($id);
             if ((int) $order['version'] !== $version) throw new ApiException(409, 'ORDER_VERSION_CONFLICT', 'Đơn đã thay đổi. Hãy tải lại.');
+            if ($order['order_status'] === 'CANCELLED' && ($order['deposit_status'] ?? '') === 'PAID' && $order['payment_status'] === 'UNPAID') {
+                if (count($rows) !== 1 || $rows[0]['status'] !== 'UNPAID' || $rows[0]['payment_method'] !== 'COD' || orderMoney($rows[0]['amount']) !== orderMoney($order['total_amount'])) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản cọc không khớp snapshot.');
+                (new CodDepositModel($this->orders->pdo))->refund($order, $rows[0], $actor, $reason);
+                return $this->status($actor, $id, true);
+            }
             if ($order['order_status'] !== 'CANCELLED' || $order['payment_status'] !== 'PAID' || orderMoney($order['total_amount']) <= 0) throw new ApiException(409, 'REFUND_NOT_ALLOWED', 'Chỉ hoàn toàn bộ tiền mô phỏng cho đơn đã hủy và đã thu đủ tiền.');
             $model->assertSettled($order, $rows);
             $model->simulateRefund($order, $rows[0], $actor, $reason);
@@ -214,6 +263,7 @@ final class PaymentService
                 $snapshot = ['merchant' => json_decode($order['merchant_snapshot'], true, 16, JSON_THROW_ON_ERROR),
                     'orderCode' => $order['order_code'], 'orderedAt' => $detail['createdAt'], 'customer' => $detail['shippingAddress'],
                     'items' => $detail['items'], 'totals' => $detail['totals'], 'paymentMethod' => $order['payment_method'], 'paidAt' => orderIsoDate($rows[0]['paid_at']), 'currency' => 'VND'];
+                if ($deposit = codDepositSummary($order)) $snapshot['deposit'] = $deposit;
                 // Reuse the first sale snapshot so internal/customer copies cannot diverge after catalog edits.
                 $other = $model->document($id, $type === 'CUSTOMER' ? 'INTERNAL' : 'CUSTOMER');
                 if ($other) $snapshot = $other['snapshot'];
