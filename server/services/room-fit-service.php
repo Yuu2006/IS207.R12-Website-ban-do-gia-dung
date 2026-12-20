@@ -58,7 +58,7 @@ class RoomFitService
         $categoryId = $this->model->activeProductCategory($productId);
         if ($categoryId === null) throw new ApiException('Không tìm thấy sản phẩm đang bán.', 404);
         $room = $this->ownedRoom($roomId, $userId);
-        $result = self::evaluate($this->model->activeRules($productId, $categoryId), $room, $this->fitAttributes($productId));
+        $result = self::evaluate($this->model->activeRules($productId, $categoryId), $room, self::attributesFromRows($this->model->attributeValues($productId)));
         $this->model->recordFitCheck(strtolower($requestKey), $userId, $result['result'], $productId, $roomId);
         return ['productId' => $productId, 'roomProfileId' => $roomId] + $result + ['evaluatedAt' => gmdate('Y-m-d\TH:i:s\Z')];
     }
@@ -75,6 +75,40 @@ class RoomFitService
         $blocked = array_filter($checks, static fn (array $check): bool => $check['status'] === 'FAIL' && $check['severity'] === 'BLOCK');
         $result = $blocked ? 'NOT_FIT' : (!$checks || in_array('MISSING', $statuses, true) || in_array('FAIL', $statuses, true) ? 'NEEDS_CHECK' : 'FIT');
         return ['result' => $result, 'label' => self::LABELS[$result], 'checks' => $checks];
+    }
+
+    // Lọc trang sản phẩm: bỏ NOT_FIT và sản phẩm chưa có tiêu chí nào đạt nhờ chính thông số của nó.
+    public static function passesFilter(array $rules, array $room, array $attributes): bool
+    {
+        $result = self::evaluate($rules, $room, $attributes);
+        if ($result['result'] === 'NOT_FIT') return false;
+        $productRuleIds = [];
+        foreach ($rules as $rule) {
+            if (in_array('PRODUCT_ATTRIBUTE', [$rule['left_source'], $rule['right_source']], true)) $productRuleIds[(int) $rule['id']] = true;
+        }
+        foreach ($result['checks'] as $check) {
+            if ($check['status'] === 'PASS' && isset($productRuleIds[$check['ruleId']])) return true;
+        }
+        return false;
+    }
+
+    // Hồ sơ không phải của khách trả 404. Sản phẩm không có thông số nào thì không thể vừa nên không cần xét.
+    public function matchingProductIds(int $userId, int $roomId, ?int $categoryId): array
+    {
+        $room = $this->ownedRoom($roomId, $userId);
+        $categoryRules = $productRules = [];
+        foreach ($this->model->allActiveRules() as $rule) {
+            if ($rule['product_id'] === null) $categoryRules[$rule['category_id']][] = $rule;
+            else $productRules[$rule['product_id']][] = $rule;
+        }
+        $rows = [];
+        foreach ($this->model->filterAttributeValues($categoryId) as $row) $rows[$row['product_id']][] = $row;
+        $ids = [];
+        foreach ($rows as $productId => $productRows) {
+            $rules = array_merge($categoryRules[$productRows[0]['category_id']] ?? [], $productRules[$productId] ?? []);
+            if (self::passesFilter($rules, $room, self::attributesFromRows($productRows))) $ids[] = (int) $productId;
+        }
+        return $ids;
     }
 
     private static function evaluateRule(array $rule, array $room, array $attributes): array
@@ -112,11 +146,11 @@ class RoomFitService
     }
 
     // Chỉ đọc thuộc tính khớp đúng kiểu/đơn vị trong bảng chuẩn; lệch metadata thì coi như thiếu.
-    private function fitAttributes(int $productId): array
+    private static function attributesFromRows(array $rows): array
     {
         $map = specFieldMap();
         $values = [];
-        foreach ($this->model->attributeValues($productId) as $row) {
+        foreach ($rows as $row) {
             $spec = $map[$row['attribute_key']] ?? null;
             if (!$spec || !$spec['fit'] || $row['data_type'] !== $spec['type'] || $row['unit'] !== $spec['catalogUnit']) continue;
             $values[$row['attribute_key']] = $spec['type'] === 'boolean' ? $row['value_boolean'] : $row['value_number'];

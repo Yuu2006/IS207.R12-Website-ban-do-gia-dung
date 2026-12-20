@@ -83,6 +83,10 @@ Ví dụ tạo quy tắc chiều rộng (chỉ khi catalog danh mục 2 có `wid
 
 Kiểm thử độc lập từ gốc repo: `powershell -NoProfile -ExecutionPolicy Bypass -File server/tests/run-fit-rule-mysql.ps1` sau khi có Docker và image PHP `is207r12-website-ban-do-gia-dung-api:latest`. Runner tạo MySQL 8.4 tạm không mở cổng, áp baseline/migration trên `fit_rule_isolated`, kiểm tra CRUD, audit, bản cũ bất biến, version cũ 409, role 403, field sai đơn vị 422 và metadata seed của TV4; sau đó xóa đúng container tạm. Không chạy 012/013 trên DB chung chỉ để thử form.
 
+### Lọc trang sản phẩm theo hồ sơ (21/12/2026)
+
+`GET /api/products/search?room_profile_id={id}` kết hợp được với các bộ lọc và phân trang sẵn có. Chỉ CUSTOMER chủ hồ sơ: chưa đăng nhập 401, sai role 403, hồ sơ không tồn tại/của người khác 404; không có tham số thì endpoint vẫn công khai như cũ. Server chấm từng sản phẩm đang bán bằng đúng quy tắc FitCheck và chỉ giữ sản phẩm có kết quả khác `NOT_FIT` **và** ít nhất một tiêu chí `PASS` dùng thông số sản phẩm (đạt riêng điện/nước không đủ). Sản phẩm thiếu thông số, loại chưa có quy tắc, hoặc hồ sơ chưa nhập số đo liên quan đều bị loại. Lọc không ghi `decision_events`. Kích thước mô phỏng cho 10 loại: seed `019_product_dimensions`.
+
 ## 4. TCO (`POST /api/tco/calculate`)
 
 Route công khai (guest hoặc tài khoản đăng nhập), không tạo đơn và không thay đổi tồn kho. Phép tính **stateless**; chỉ ghi một sự kiện `decision_events` để thống kê. Chỉ nhận 2–4 sản phẩm không trùng, cùng danh mục, đang hoạt động và mỗi sản phẩm phải đi cùng một SKU đang bán. Giá mua được đọc từ SKU trên server; nếu sale có hiệu lực, dùng giá sale. Giá và tổng tiền trả dạng chuỗi DECIMAL, không nhận giá sản phẩm từ client.

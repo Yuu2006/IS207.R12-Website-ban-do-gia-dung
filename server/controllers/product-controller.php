@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../models/product-model.php';
 require_once __DIR__ . '/../services/catalog-admin-service.php';
 require_once __DIR__ . '/../utils/catalog-audit.php';
+require_once __DIR__ . '/../services/room-fit-service.php';
 
 function isAdminRequest(): bool
 {
@@ -36,8 +37,19 @@ function listProducts(): void
         ], JSON_UNESCAPED_UNICODE);
     }
 }
+// Lọc theo hồ sơ FitCheck (FIT-01): chỉ CUSTOMER chủ hồ sơ; null khi không lọc. Để ngoài try để 401/403/404 không thành 500.
+function fitProfileProductIds(): ?array
+{
+    if (($_GET['room_profile_id'] ?? '') === '') return null;
+    $actor = requireSessionRole(['CUSTOMER']);
+    $roomId = (int) filter_var($_GET['room_profile_id'], FILTER_VALIDATE_INT);
+    $categoryId = (int) ($_GET['category_id'] ?? 0);
+    return (new RoomFitService(new RoomFitModel(db())))->matchingProductIds((int) $actor['id'], $roomId, $categoryId ?: null);
+}
+
 function searchProducts(): void
 {
+    $fitIds = fitProfileProductIds();
     try {
         $filters = [
             'keyword' => trim($_GET['keyword'] ?? ''),
@@ -49,6 +61,7 @@ function searchProducts(): void
             'sort' => $_GET['sort'] ?? 'newest',
             'page' => $_GET['page'] ?? 1,
             'page_size' => $_GET['page_size'] ?? 12,
+            'ids' => $fitIds,
         ];
 
         $result = getProductsPaginated($filters, true);
