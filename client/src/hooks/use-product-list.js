@@ -54,6 +54,7 @@ export function useProductList(filters) {
     filters.min_price,
     filters.max_price,
     filters.warranty_months,
+    filters.room_profile_id,
     filters.sort,
     filters.page,
     filters.page_size,
