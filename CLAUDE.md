@@ -147,3 +147,5 @@ node server/tests/run-warranty-mysql-tests.mjs # bảo hành/sửa chữa: cần
 - Tiền, tồn kho, quyền, idempotency: ưu tiên test hồi quy. Báo cáo rõ cái gì đã chạy, chưa chạy, bị chặn bởi môi trường; scaffold/mock không tính là hoàn thành.
 - Commit tiếng Việt `type(scope): mô tả ngắn`; không push trực tiếp `main`/`develop`, PR vào `develop`.
 - Thay đổi API/schema → cập nhật `docs/api/`, `docs/database/` và `server/db/README.md`.
+- Ô ngày: không dùng `input type="date"`/`datetime-local` (trình duyệt tiếng Anh hiện mm/dd/yyyy). Dùng `components/common/DateField.jsx` (hiển thị và nhập dd/mm/yyyy, giá trị vẫn ISO) hoặc `FormField`/`AdminField` với `type: 'date'`.
+- Khóa đăng nhập: chỉ theo tài khoản và theo IP khi nhiều tài khoản khác nhau cùng bị sai; đừng chặn theo IP đơn thuần vì nhiều máy có thể dùng chung một IP (Wi-Fi/NAT).

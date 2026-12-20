@@ -127,6 +127,12 @@ test('Sai mật khẩu 5 lần khóa tài khoản; đổi mật khẩu hủy phi
   await attacker.init();
   for (let attempt = 0; attempt < 5; attempt += 1) assert.equal((await attacker.request('/auth/login', 'POST', { identifier: email, password: 'Wrong12345' })).status, 401);
   assert.equal((await attacker.request('/auth/login', 'POST', { identifier: email, password: 'NewPass2026' })).status, 429);
+  // Cùng IP (cùng Wi-Fi) nhưng tài khoản khác vẫn đăng nhập được: khóa chỉ áp cho tài khoản bị dò.
+  const neighbourEmail = `neighbour${unique}@gmail.com`;
+  await new Client().register(neighbourEmail);
+  const neighbour = new Client();
+  await neighbour.init();
+  assert.equal((await neighbour.request('/auth/login', 'POST', { identifier: neighbourEmail, password })).status, 200);
 
   const reset = new Client();
   await reset.init();

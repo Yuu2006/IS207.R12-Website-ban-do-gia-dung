@@ -39,7 +39,7 @@ Terminal khác: `php server/tests/auth-profile-test.php`, `node --test scripts/a
 
 ## Bổ sung 16/10/2026 (chiều) — hoàn thiện task 9 và 12
 
-- Task 9: đổi email đăng nhập bằng mật khẩu + mã một lần (CUS-04), ảnh đại diện (upload `type=avatars`), ghi lịch sử đăng nhập và chặn IP sai ≥ 30 lần/15 phút (`auth_login_attempts`, migration 011).
+- Task 9: đổi email đăng nhập bằng mật khẩu + mã một lần (CUS-04), ảnh đại diện (upload `type=avatars`), ghi lịch sử đăng nhập và chặn IP sai ≥ 30 lần/15 phút (`auth_login_attempts`, migration 011). *Cập nhật: ngưỡng IP nay đếm số tài khoản khác nhau bị sai, không đếm lượt sai trên một tài khoản — xem `docs/api/AUTH-PROFILE.md`.*
 - Task 12: thư viện tối đa 10 ảnh/sản phẩm (chọn ảnh đại diện, thứ tự, xóa mềm), thứ tự + giới hạn 2 cấp cho danh mục, mô tả thương hiệu, thứ tự banner, phân trang lịch sử kho. Chi tiết: `docs/api/CATALOG-ADMIN-INVENTORY.md`.
 - Kiểm chứng: `auth-profile-test.php` 48 pass; HTTP + MySQL `auth-profile-api` + `catalog-inventory-api` 9/9; order API 21/21, 8/8; client 48/48, build pass; thao tác thật trên trình duyệt (ảnh đại diện, đổi email, đổi ảnh đại diện sản phẩm, danh mục, phân trang lịch sử) — ảnh chụp trong `outputs/ui-20261016/` (không commit).
 

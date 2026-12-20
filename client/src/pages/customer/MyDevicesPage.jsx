@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Archive, CalendarClock, Check, ChevronDown, ChevronLeft, ChevronRight, Package, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AnimatedTabs from '../../components/common/AnimatedTabs.jsx';
+import DateField from '../../components/common/DateField.jsx';
 import { careService } from '../../services/care-service.js';
 import './care-pages.css';
 import AccountSection from '../../components/account/AccountSection.jsx';
@@ -51,7 +52,7 @@ function TaskCard({ task, onComplete, onPostpone, busy, canModify = true }) {
       <button type="button" className="care-button care-button--quiet" disabled={busy} onClick={() => setShowPostpone(value => !value)}><ChevronDown size={16} aria-hidden="true" /> Hoãn lịch</button>
     </div>}
     {showPostpone && <form className="care-postpone" onSubmit={submitPostpone}>
-      <div className="hc-form-grid"><div className="hc-field"><label htmlFor={`care-date-${task.id}`}>Ngày mới</label><input id={`care-date-${task.id}`} type="date" min={tomorrow} value={newDueDate} onChange={event => setNewDueDate(event.target.value)} required /></div>
+      <div className="hc-form-grid"><div className="hc-field"><label htmlFor={`care-date-${task.id}`}>Ngày mới</label><DateField id={`care-date-${task.id}`} min={tomorrow} value={newDueDate} onChange={setNewDueDate} required /></div>
         <div className="hc-field"><label htmlFor={`care-reason-${task.id}`}>Lý do hoãn</label><input id={`care-reason-${task.id}`} value={reason} onChange={event => setReason(event.target.value)} maxLength={255} required /></div></div>
       <button type="submit" className="care-button" disabled={busy}>Lưu lịch mới</button>
     </form>}

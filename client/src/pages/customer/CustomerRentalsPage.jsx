@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { roleLabels } from '../../context/auth-context.js';
+import DateField from '../../components/common/DateField.jsx';
 import { AlertTriangle, ArrowLeft, CalendarPlus, CheckCircle2, Clock, Package, ShieldCheck, XCircle } from 'lucide-react';
 import {
   addDaysString,
@@ -276,13 +277,12 @@ function CustomerRentalDetailView({ rentalId }) {
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <label className="block text-xs font-semibold text-[#1A1C1E]">
                 Ngày kết thúc mới *
-                <input
-                  type="date"
+                <DateField
                   required
                   min={minExtendDate}
                   max={maxExtendDate}
                   value={newEndDate}
-                  onChange={e => setNewEndDate(e.target.value)}
+                  onChange={setNewEndDate}
                   className="mt-1 w-full rounded-xl border border-[#C4C6CF] bg-white px-3 py-2 text-sm font-normal"
                 />
               </label>

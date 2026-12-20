@@ -70,18 +70,19 @@ class UserModel
         $this->pdo->prepare('INSERT INTO auth_login_attempts (ip_address, user_id, succeeded, created_at) VALUES (?, ?, ?, UTC_TIMESTAMP())')->execute([$ip, $userId, (int) $succeeded]);
     }
 
-    // Số lần đăng nhập sai từ một IP trong 15 phút, dùng index (ip_address, created_at).
+    // Số tài khoản khác nhau bị đăng nhập sai từ một IP trong 15 phút, cộng số lần sai không khớp tài khoản nào.
+    // Đếm theo tài khoản chứ không theo lượt: nhiều máy cùng Wi-Fi (chung IP) không chặn nhau khi mỗi người sai trên tài khoản của mình.
     public function recentFailedLogins(string $ip): int
     {
-        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM auth_login_attempts WHERE ip_address = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 15 MINUTE AND succeeded = 0');
+        $stmt = $this->pdo->prepare('SELECT COUNT(DISTINCT user_id) + COALESCE(SUM(user_id IS NULL), 0) FROM auth_login_attempts WHERE ip_address = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 15 MINUTE AND succeeded = 0');
         $stmt->execute([$ip]);
         return (int) $stmt->fetchColumn();
     }
 
-    // Số yêu cầu mã OTP từ một IP trong 1 giờ, tính cả yêu cầu cho tài khoản không tồn tại.
+    // Số tài khoản khác nhau được yêu cầu mã OTP từ một IP trong 1 giờ, cộng số yêu cầu cho email/SĐT không tồn tại.
     public function recentOtpRequestsByIp(string $ip): int
     {
-        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM auth_otp_requests WHERE ip_address = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
+        $stmt = $this->pdo->prepare('SELECT COUNT(DISTINCT user_id) + COALESCE(SUM(user_id IS NULL), 0) FROM auth_otp_requests WHERE ip_address = ? AND created_at > UTC_TIMESTAMP() - INTERVAL 1 HOUR');
         $stmt->execute([$ip]);
         return (int) $stmt->fetchColumn();
     }

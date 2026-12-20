@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileClock, Search } from 'lucide-react';
 import { getAuditLogs } from '../../services/audit-service.js';
+import DateField from '../../components/common/DateField.jsx';
 import '../../styles/notification-audit.css';
 
 const emptyFilters = { action: '', entityType: '', actorId: '', from: '', to: '' };
@@ -93,8 +94,8 @@ export default function AuditLogPage() {
       <label className="hc-field"><span>Thao tác</span><input list="hc-audit-actions" value={filters.action} onChange={event => setFilters(value => ({ ...value, action: event.target.value }))} maxLength={80} placeholder="Ví dụ: USER_DISABLE" /></label>
       <label className="hc-field"><span>Loại dữ liệu</span><input list="hc-audit-entities" value={filters.entityType} onChange={event => setFilters(value => ({ ...value, entityType: event.target.value }))} maxLength={80} placeholder="Ví dụ: order" /></label>
       <label className="hc-field"><span>ID người thực hiện</span><input inputMode="numeric" value={filters.actorId} onChange={event => setFilters(value => ({ ...value, actorId: event.target.value }))} placeholder="ID tài khoản" /></label>
-      <label className="hc-field"><span>Từ ngày</span><input type="date" value={filters.from} onChange={event => setFilters(value => ({ ...value, from: event.target.value }))} /></label>
-      <label className="hc-field"><span>Đến ngày</span><input type="date" value={filters.to} onChange={event => setFilters(value => ({ ...value, to: event.target.value }))} /></label>
+      <label className="hc-field"><span>Từ ngày</span><DateField value={filters.from} onChange={value => setFilters(current => ({ ...current, from: value }))} /></label>
+      <label className="hc-field"><span>Đến ngày</span><DateField value={filters.to} onChange={value => setFilters(current => ({ ...current, to: value }))} /></label>
       <div className="hc-audit-filter-actions"><button className="hc-button" type="submit" disabled={loading}><Search size={16} aria-hidden="true" />Lọc nhật ký</button><button className="hc-button hc-button--outline" type="button" disabled={loading} onClick={() => { setFilters(emptyFilters); setApplied(emptyFilters); setPage(1); void load(1, emptyFilters); }}>Xóa lọc</button></div>
       <datalist id="hc-audit-actions">{suggestedActions.map(action => <option key={action} value={action} />)}</datalist>
       <datalist id="hc-audit-entities">{suggestedEntityTypes.map(entity => <option key={entity} value={entity} />)}</datalist>

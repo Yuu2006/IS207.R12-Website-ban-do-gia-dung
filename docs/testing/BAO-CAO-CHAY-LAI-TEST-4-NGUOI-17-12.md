@@ -41,7 +41,7 @@ B20 (sửa URL `/compare`), VNPay Sandbox thật (C20–C22; phần chữ ký IP
 ## 6. Việc còn mở (đã biết, chưa sửa)
 
 - "Ngày bắt đầu chưa được xác nhận" ở trang thiết bị trong khi phiếu bảo hành có ngày bắt đầu.
-- `datetime-local` hiện `mm/dd/yyyy` theo locale trình duyệt.
+- ~~`datetime-local` hiện `mm/dd/yyyy` theo locale trình duyệt.~~ **Đã xử lý** (nhánh `fix/login-lockout-shared-network-dates`): ô ngày dùng `DateField` nhập/hiển thị `dd/mm/yyyy`, không phụ thuộc locale. Quy ước ghi ở `CLAUDE.md` §6.
 - Thông báo lỗi của các module khác ngoài đánh giá/bảo trì còn lộ tên trường tiếng Anh.
-- Khóa đăng nhập theo IP chung (nhiều máy cùng Wi-Fi có thể chặn nhau).
+- ~~Khóa đăng nhập theo IP chung (nhiều máy cùng Wi-Fi có thể chặn nhau).~~ **Đã xử lý** (cùng nhánh): IP chỉ bị chặn khi nhiều tài khoản khác nhau cùng bị sai; sai trên một tài khoản chỉ khóa tài khoản đó. Chi tiết ở `docs/api/AUTH-PROFILE.md`.
 - Đổi email chưa hủy các phiên đăng nhập khác.

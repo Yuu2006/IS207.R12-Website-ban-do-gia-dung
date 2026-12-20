@@ -2,6 +2,7 @@ import { Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { uploadImage } from '../../services/catalog-service.js';
 import { formatMoneyInput, parseMoneyInput } from '../../utils/money-input.js';
+import DateField from '../common/DateField.jsx';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Modal from './Modal.jsx';
 import { DataTable, EmptyCard } from './ui.jsx';
@@ -24,6 +25,7 @@ export function AdminField({ field, value, onChange, error, disabled }) {
     {field.type === 'select' ? <select {...common} value={value ?? ''} onChange={event => onChange(event.target.value)}>{!field.hidePlaceholder && <option value="">{field.placeholder || '— Chọn —'}</option>}{field.options.map(([optionValue, label]) => <option key={optionValue} value={optionValue}>{label}</option>)}</select>
       : field.type === 'money' ? <span className="hc-sufw"><input {...common} type="text" inputMode="decimal" autoComplete="off" maxLength={18} value={formatMoneyInput(value)} onChange={event => onChange(parseMoneyInput(event.target.value))} /><span aria-hidden="true">₫</span></span>
       : field.type === 'textarea' ? <textarea {...common} rows={3} value={value ?? ''} onChange={event => onChange(event.target.value)} maxLength={field.maxLength} />
+      : field.type === 'date' || field.type === 'datetime-local' ? <DateField {...common} withTime={field.type === 'datetime-local'} min={field.min} max={field.max} value={value ?? ''} onChange={onChange} />
       : <input {...common} type={field.type === 'image' ? 'url' : field.type || 'text'} value={value ?? ''} onChange={event => onChange(event.target.value)} maxLength={field.maxLength} inputMode={field.inputMode} />}
     {field.type === 'image' && <><input type="file" accept="image/jpeg,image/png,image/webp" aria-label={`Tải ảnh cho ${field.label}`} disabled={disabled || uploading} onChange={event => upload(event.target.files?.[0])} />{uploading && <span className="hc-muted" role="status">Đang tải ảnh…</span>}{uploadError && <span className="hc-field-error" role="alert">{uploadError}</span>}{value && <img className="hc-thumb" src={value} alt="" />}</>}
     {field.hint && !error && <small className="hc-field-hint">{field.hint}</small>}
