@@ -174,10 +174,10 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 | B20 | Sửa URL `/compare` thêm sản phẩm khác danh mục / trùng | Bị bỏ qua, không trộn danh mục | |
 | B21 | TCO 3 năm: 5 lần/tuần, 1,5 giờ, điện 3000, nước 25000 | Với `MG-002` (2325W, 87L/lần): điện **8.160.750đ**, nước **1.696.500đ**. Máy khác: điện = W/1000×giờ×lần×52×năm×giá | |
 | B22 | Để trống vật tư/bảo trì, rồi nhập 0 | Trống → "Chưa đủ dữ liệu" ở tổng; 0 → ra tổng | |
-| B23 | Đăng nhập `hung.le`, `/customer/decision-tools`: thêm, sửa, xóa hồ sơ phòng | Lưu đúng; ô trống là "Chưa có", không thành 0 | |
+| B23 | Đăng nhập `hung.le`, `/account/fitcheck`: thêm, sửa, xóa hồ sơ FitCheck | Lưu đúng; ô trống là "Chưa có", không thành 0 | |
 | B24 | FitCheck tủ lạnh với "Phòng chưa đo đạc" | "Cần kiểm tra thêm", nêu rõ thiếu gì | |
-| B25 | FitCheck tủ lạnh với phòng rất nhỏ (tự tạo 300×300×1000 mm) | "Không phù hợp", giải thích từng quy tắc | |
-| B26 | FitCheck với phòng đủ rộng (2000×2000×2500, đủ điện nước), sản phẩm đủ kích thước | "Phù hợp", mọi quy tắc đạt | |
+| B25 | FitCheck tủ lạnh với phòng rất nhỏ (tự tạo 0,30 × 0,30 × 1,00 m) | "Không phù hợp", giải thích từng quy tắc | |
+| B26 | FitCheck với phòng đủ rộng (2,00 × 2,00 × 2,50 m, đủ điện nước), sản phẩm đủ kích thước | "Phù hợp", mọi quy tắc đạt | |
 | B27 | ADMIN `/admin/fit-rules`: tạo, sửa, tắt quy tắc; xem lịch sử | Version tăng; FitCheck dùng quy tắc mới; tắt thì không áp dụng | |
 | B28 | Checklist giao lắp: tick 2 mục, lưu, F5; tick đủ 4, lưu | Tiến độ và lịch sử còn; chỉ đủ 4 mới là hoàn tất | |
 | B29 | Chatbot: "máy giặt dưới 20 triệu tiết kiệm điện" | 3–5 gợi ý đúng loại, ≤ 20 triệu, có lý do, đánh đổi, câu hỏi tiếp; nút Xem/So sánh chạy đúng | |
