@@ -11,7 +11,7 @@ export async function requestApi(path, { method = 'GET', body, headers = {}, ret
   const abort = () => controller.abort();
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) controller.abort();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  const timeout = setTimeout(() => controller.abort(), isForm ? 60000 : 15000);
   let response;
   try {
     response = await fetch(`${API_URL}${path}`, {
@@ -45,4 +45,13 @@ export async function uploadImage(file, type) {
   form.append('type', type);
   const data = await requestApi('/api/uploads/images', { method: 'POST', body: form });
   return `${API_URL}${data.image_url}`;
+}
+
+// Upload video minh chứng đánh giá sản phẩm (MP4/WebM/MOV, tối đa 20 MB) và trả URL tuyệt đối.
+export async function uploadVideo(file, type = 'reviews') {
+  const form = new FormData();
+  form.append('video', file);
+  form.append('type', type);
+  const data = await requestApi('/api/uploads/videos', { method: 'POST', body: form });
+  return `${API_URL}${data.media_url}`;
 }

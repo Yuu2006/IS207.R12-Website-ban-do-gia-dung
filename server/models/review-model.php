@@ -66,6 +66,50 @@ class ReviewModel
         return $items;
     }
 
+    // Trả toàn bộ dòng sản phẩm trong một đơn hàng đã hoàn thành của khách để đánh giá ngay từ /account/orders.
+    public function eligibleOrderItems(int $customerId, int $orderId): array
+    {
+        $stmt = $this->pdo->prepare("SELECT oi.id AS order_item_id, oi.product_name, oi.variant_name, oi.sku, o.order_code,
+                pv.product_id, pr.id AS review_id, pr.rating AS review_rating,
+                (SELECT pi.image_url FROM product_images pi WHERE pi.product_id = pv.product_id AND pi.is_primary = 1 AND pi.is_deleted = 0 ORDER BY pi.id DESC LIMIT 1) AS primary_image,
+                (SELECT MIN(h.changed_at) FROM order_status_history h WHERE h.order_id = o.id AND h.status = 'COMPLETED' AND h.is_deleted = 0) AS completed_at,
+                (SELECT TIMESTAMPDIFF(DAY, MIN(h.changed_at), UTC_TIMESTAMP()) FROM order_status_history h WHERE h.order_id = o.id AND h.status = 'COMPLETED' AND h.is_deleted = 0) AS days_since_completed
+            FROM order_items oi
+            JOIN orders o ON o.id = oi.order_id
+            JOIN product_variants pv ON pv.id = oi.variant_id
+            LEFT JOIN product_reviews pr ON pr.order_item_id = oi.id AND pr.is_deleted = 0
+            WHERE o.customer_id = ? AND o.id = ? AND o.order_status = 'COMPLETED' AND o.is_deleted = 0 AND oi.is_deleted = 0
+            ORDER BY oi.id ASC");
+        $stmt->execute([$customerId, $orderId]);
+        $items = $stmt->fetchAll();
+        $reviewIds = array_values(array_filter(array_map(static fn(array $item): ?int => $item['review_id'] === null ? null : (int) $item['review_id'], $items)));
+        if ($reviewIds) {
+            $marks = implode(',', array_fill(0, count($reviewIds), '?'));
+            $followups = $this->pdo->prepare("SELECT review_id, milestone_days FROM product_review_followups WHERE review_id IN ({$marks})");
+            $followups->execute($reviewIds);
+            $done = [];
+            foreach ($followups->fetchAll() as $row) $done[(int) $row['review_id']][] = (int) $row['milestone_days'];
+        } else $done = [];
+        foreach ($items as &$item) {
+            $item['orderItemId'] = (int) $item['order_item_id'];
+            $item['productId'] = (int) $item['product_id'];
+            $item['reviewId'] = $item['review_id'] === null ? null : (int) $item['review_id'];
+            $item['reviewRating'] = $item['review_rating'] === null ? null : (int) $item['review_rating'];
+            $item['primaryImage'] = $item['primary_image'];
+            $item['completedAt'] = $item['completed_at'];
+            $item['followupDays'] = [];
+            if ($item['reviewId'] !== null) {
+                $age = $item['days_since_completed'] === null ? -1 : max(0, (int) $item['days_since_completed']);
+                foreach ([30, 90] as $milestone) {
+                    $windowOpen = $milestone === 30 ? $age >= 30 && $age < 90 : $age >= 90;
+                    if ($windowOpen && !in_array($milestone, $done[$item['reviewId']] ?? [], true)) $item['followupDays'][] = $milestone;
+                }
+            }
+            unset($item['order_item_id'], $item['product_id'], $item['review_id'], $item['review_rating'], $item['primary_image'], $item['completed_at'], $item['days_since_completed']);
+        }
+        return $items;
+    }
+
     // The transaction locks the order line before checking eligibility and inserts the immutable first review.
     public function createReview(int $customerId, array $review, array $photos): array
     {

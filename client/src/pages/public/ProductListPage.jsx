@@ -314,7 +314,8 @@ export default function ProductListPage({ promotionMode = false }) {
           ? (activePromotion?.description || "Săn ưu đãi chính hãng cho tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp.")
           : "Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng đầu."}
         breadcrumb={promotionMode ? "Mùa lễ hội" : "Sản phẩm"}
-        image="/categories/tu-lanh.jpg"
+        image={promotionMode ? "/home/festive-hero.jpg" : "/homecare-hero.jpg"}
+        imagePosition={promotionMode ? "center 55%" : "center 62%"}
       />
 
       {promotionMode && activePromotion && (
