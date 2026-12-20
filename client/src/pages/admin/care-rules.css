@@ -1,0 +1,30 @@
+/* Admin care rules use the full workspace; customer device pages keep their layout. */
+.hc-app--staff .care-rules-page { width: 100%; max-width: none; min-width: 0; }
+.hc-app--staff .care-rules-page .care-admin-layout { grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 24px; }
+.hc-app--staff .care-rules-page .care-admin-form { min-width: 0; padding: 24px; gap: 18px; }
+.hc-app--staff .care-rules-page .hc-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
+.hc-app--staff .care-rules-page .hc-field { min-width: 0; align-content: start; }
+.hc-app--staff .care-rules-page .hc-field label { display: block; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.hc-app--staff .care-rules-page .hc-field :is(input, select, textarea) { width: 100%; min-width: 0; box-sizing: border-box; }
+.hc-app--staff .care-rules-page .hc-field small { color: var(--color-light-on-surface-variant); line-height: 1.5; }
+.hc-app--staff .care-rules-page .care-rule-list { min-width: 0; gap: 16px; }
+.hc-app--staff .care-rules-page .care-toolbar { margin: 0; min-height: 44px; }
+.hc-app--staff .care-rules-page .care-rule { min-width: 0; padding: 20px; border-radius: 16px; border-color: var(--color-light-outline-variant); background: var(--color-light-surface-lowest); }
+.hc-app--staff .care-rules-page .care-rule__head { flex-wrap: wrap; gap: 12px; }
+.hc-app--staff .care-rules-page .care-rule__head > div { flex: 1 1 240px; min-width: 0; }
+.hc-app--staff .care-rules-page .care-rule p { overflow-wrap: anywhere; color: var(--color-light-on-surface-variant); line-height: 1.6; }
+.hc-app--staff .care-rules-page .care-rule__supplies { margin: 12px 0; font-size: 12px; color: var(--color-light-on-surface-variant); overflow-wrap: anywhere; }
+#root .hc-app--staff .care-rules-page .care-rule__status { display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 6px 12px; box-sizing: border-box; font-size: 14px; font-weight: var(--weight-medium); line-height: 20px; border-radius: 6px; background: var(--color-status-done); color: var(--color-status-on-done); }
+#root .hc-app--staff .care-rules-page .care-rule__status--inactive { background: var(--color-light-surface-container); color: var(--color-light-on-surface-variant); }
+.hc-app--staff .care-rules-page .care-button { min-height: 42px; background: var(--color-light-primary); border-color: var(--color-light-primary); color: var(--color-light-on-primary); }
+.hc-app--staff .care-rules-page .care-button:hover:not(:disabled) { background: var(--color-light-primary-container); }
+.hc-app--staff .care-rules-page .care-button--quiet { background: var(--color-light-surface-lowest); border-color: var(--color-light-outline-variant); color: var(--color-light-on-surface); }
+.hc-app--staff .care-rules-page .care-button--quiet:hover:not(:disabled) { background: var(--color-light-surface-low); }
+@media (max-width: 1100px) {
+  .hc-app--staff .care-rules-page .care-admin-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .hc-app--staff .care-rules-page .care-admin-form, .hc-app--staff .care-rules-page .care-rule { padding: 16px; }
+  .hc-app--staff .care-rules-page .hc-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .hc-app--staff .care-rules-page .care-rule__head > div { flex-basis: auto; }
+}

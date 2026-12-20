@@ -5,6 +5,7 @@ import { categories, listProducts } from '../../services/catalog-service.js';
 import { careService } from '../../services/care-service.js';
 import { sortByCodeThenName } from '../../utils/search-priority.js';
 import '../customer/care-pages.css';
+import './care-rules.css';
 
 const emptyForm = () => ({ scope: 'category', categoryId: '', productId: '', ruleKey: '', title: '', instructions: '', firstDueDays: '30', intervalDays: '180', status: 'ACTIVE', supplyVariantIds: [] });
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -102,7 +103,7 @@ export default function CareRulesPage() {
 
   const selectedSupplies = form.supplyVariantIds.map(id => supplies.find(item => item.variantId === id)).filter(Boolean);
 
-  return <section className="dt-page care-page">
+  return <section className="dt-page care-page care-rules-page">
     <PageHead title="Chu kỳ bảo trì" subtitle="Quản lý lịch áp dụng cho thiết bị được tạo khi đơn hàng hoàn tất. Quy tắc mới chỉ ảnh hưởng các đơn hoàn tất sau khi lưu." />
     {notice && <p className="care-notice" role="status">{notice}</p>}
     {error && <div className="care-error" role="alert"><span>{error}</span><button type="button" onClick={loadPage}>Thử lại</button></div>}
@@ -118,8 +119,8 @@ export default function CareRulesPage() {
         </div>
         <div className="hc-field"><label htmlFor="care-rule-instructions">Hướng dẫn *</label><textarea id="care-rule-instructions" value={form.instructions} onChange={event => updateField('instructions', event.target.value)} maxLength={10000} required /></div>
         <div className="hc-form-grid">
-          <div className="hc-field"><label htmlFor="care-rule-first">Lịch đầu tiên sau khi hoàn tất đơn (ngày) *</label><input id="care-rule-first" type="number" min="1" max="3650" value={form.firstDueDays} onChange={event => updateField('firstDueDays', event.target.value)} required /></div>
-          <div className="hc-field"><label htmlFor="care-rule-interval">Khoảng cách chu kỳ (ngày) *</label><input id="care-rule-interval" type="number" min="1" max="3650" value={form.intervalDays} onChange={event => updateField('intervalDays', event.target.value)} required /></div>
+          <div className="hc-field"><label htmlFor="care-rule-first">Lịch đầu tiên (ngày) *</label><input id="care-rule-first" type="number" min="1" max="3650" value={form.firstDueDays} onChange={event => updateField('firstDueDays', event.target.value)} aria-describedby="care-rule-first-hint" required /><small id="care-rule-first-hint">Tính từ khi đơn hàng hoàn tất.</small></div>
+          <div className="hc-field"><label htmlFor="care-rule-interval">Lặp lại sau (ngày) *</label><input id="care-rule-interval" type="number" min="1" max="3650" value={form.intervalDays} onChange={event => updateField('intervalDays', event.target.value)} required /></div>
         </div>
         <div className="hc-field"><label htmlFor="care-rule-status">Trạng thái</label><select id="care-rule-status" value={form.status} onChange={event => updateField('status', event.target.value)}><option value="ACTIVE">Đang áp dụng</option><option value="INACTIVE">Tạm ngưng</option></select></div>
         <div className="hc-field"><label htmlFor="care-supply-search">SKU vật tư gợi ý (tối đa 10)</label><input id="care-supply-search" type="search" value={supplySearch} onChange={event => setSupplySearch(event.target.value)} placeholder="Tìm theo mã SKU hoặc tên sản phẩm" /></div>
