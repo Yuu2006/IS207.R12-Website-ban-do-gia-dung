@@ -60,7 +60,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid #7fb8d7; outline-
 .toggle-password { display: grid; place-items: center; width: 42px; height: 42px; margin-right: 4px; border: 0; border-radius: 8px; background: transparent; color: #647b8c; transition: background-color 150ms ease, color 150ms ease; }
 .toggle-password:hover { background: #f2f6f9; color: var(--hc-primary); }
 .login-actions-row { display: flex; justify-content: flex-end; margin: -6px 0 0; }
-.footer-links { padding-top: 18px; border-top: 1px solid rgba(132,157,175,.18); }
+.footer-links { padding-top: 8px; border-top: 1px solid rgba(132,157,175,.18); }
+.auth-home-link { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; border-radius: 6px; }
+.auth-home-link:hover { background: var(--color-light-surface-low); color: var(--hc-primary); }
+.auth-home-link:focus-visible { outline: 2px solid var(--hc-primary); outline-offset: 2px; }
 .field-hint, .field-error { margin: 0; font-size: .77rem; line-height: 1.5; }
 .field-hint { color: var(--hc-text-muted); }
 .field-error { color: #a82932; }
