@@ -7,7 +7,7 @@ namespace {
 final class NotificationModel
 {
     private const ALLOWED_TYPES = ['ORDER', 'RETURN', 'CARE', 'WARRANTY', 'ACCOUNT', 'SYSTEM', 'RENTAL'];
-    private const ALLOWED_TARGETS = ['/orders', '/customer/devices', '/sales/orders', '/sales/returns', '/warehouse/returns', '/notifications', '/customer/rentals', '/sales/rentals', '/warehouse/rentals', '/account/warranty', '/sales/warranty', '/admin/warranty', '/technician', '/warehouse/warranty'];
+    private const ALLOWED_TARGETS = ['/orders', '/customer/devices', '/sales/orders', '/sales/returns', '/warehouse/returns', '/notifications', '/customer/rentals', '/account/rentals', '/sales/rentals', '/warehouse/rentals', '/account/warranty', '/sales/warranty', '/admin/warranty', '/technician', '/warehouse/warranty'];
 
     public function __construct(private PDO $pdo) {}
 
@@ -15,7 +15,7 @@ final class NotificationModel
     public static function isAllowedTarget(string $targetUrl): bool
     {
         return in_array($targetUrl, self::ALLOWED_TARGETS, true)
-            || preg_match('#^/(orders|customer/rentals|account/warranty)/[1-9][0-9]{0,18}$#D', $targetUrl) === 1;
+            || preg_match('#^/(orders|customer/rentals|account/rentals|account/warranty)/[1-9][0-9]{0,18}$#D', $targetUrl) === 1;
     }
 
     // Validate the persisted notification before it becomes a clickable inbox item.

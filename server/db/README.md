@@ -71,12 +71,21 @@ Script dùng đúng thứ tự này; khi áp thủ công (Workbench, `mysql < fi
 | 21 | `migrations/026_installation_checklist_reference_photo.sql` | Ảnh tham khảo tùy chọn cho checklist FIT-02 |
 | 22 | `migrations/027_rental_system.sql` | Cho thuê ngắn hạn: `rental_configs`, `rental_orders`, items/history/inspections/extensions; thêm `payments.rental_order_id`, `payment_purpose`. Xem [RENTAL](../../docs/api/RENTAL.md) |
 | 23 | `migrations/028_warranty_repair.sql` | Bảo hành/sửa chữa WAR-01..08: phiếu gắn thiết bị (`generation`), yêu cầu có `version`/idempotency/một yêu cầu mở, nhật ký, giới hạn tra cứu IP; tạo phiếu bù cho thiết bị đã có. Xem [WARRANTY-REPAIR](../../docs/database/WARRANTY-REPAIR.md) |
+| 24 | `migrations/029_auth_otp_requests.sql` | Giới hạn gửi mã OTP quên mật khẩu/đổi email theo tài khoản và IP, dù mở phiên mới. Xem [AUTH-PROFILE](../../docs/api/AUTH-PROFILE.md) |
 
-Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Seed `013_catalog_expansion_images` (chạy sau 012) thêm URL ảnh sản phẩm thật cùng loại từ Điện Máy Xanh cho các sản phẩm của 012 chưa có ảnh (chỉ cho demo; không ghi đè ảnh đã có; 5 danh mục chưa tìm được ảnh phù hợp). Seed `017_warranty_repair` (tài khoản kỹ thuật viên demo, phiếu bảo hành và 3 yêu cầu mẫu; cần migration 028 và seed 010). Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
+Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Seed `013_catalog_expansion_images` (chạy sau 012) thêm URL ảnh sản phẩm thật cùng loại từ Điện Máy Xanh cho các sản phẩm của 012 chưa có ảnh (chỉ cho demo; không ghi đè ảnh đã có; 5 danh mục chưa tìm được ảnh phù hợp). Seed `017_warranty_repair` (tài khoản kỹ thuật viên demo, phiếu bảo hành và 3 yêu cầu mẫu; cần migration 028 và seed 010). Seed `018_seed_consistency` (chạy cuối, chạy lại vẫn an toàn) bổ sung `voucher_usages` cho các đơn seed dùng voucher và đưa `HC2026110003` về `PAID` (yêu cầu trả hàng đã duyệt, chờ kho nhận) vì trước đó đơn ghi REFUNDED mà không có dòng hoàn tiền. DB đã nạp seed cũ chạy `seed --backup-confirmed` để nhận 018. Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
 
-`seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer@`, `admin@`, `sales@`, `warehouse@example.test`, mật khẩu `Demo@1234567890!`); seed `013` thêm `technician@example.test` (cùng mật khẩu). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
+`seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`); seed `017` thêm `technician.homecare@gmail.com` (cùng mật khẩu). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
 
-Seed `015_rentals_demo` (sau 013/014 tùy chọn) bật cho thuê 3 SKU demo (`ML-005-01`, `TL-002-01`, `MG-002-01`), chuyển máy từ tồn bán sang kho thuê có log và tạo 2 đơn thuê mẫu cho `customer@example.test`.
+Đổi email demo: luật đăng ký chỉ nhận `@gmail.com`/`@gm.uit.edu.vn`, nên 12 tài khoản demo đổi từ `<tên>@example.test` sang `<tên>.homecare@gmail.com`. DB dựng mới từ seed đã đúng. DB **đã seed trước đó** vẫn giữ email cũ (đăng nhập bằng email mới trả 401) và các seed sau tra cứu theo email sẽ không thấy; vá bằng `server/db/patches/001_demo_emails_gmail.sql` (sao lưu trước; chạy lại nhiều lần vẫn an toàn, chỉ đổi đúng 12 tài khoản demo, không đụng tài khoản khác):
+
+```powershell
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" household_ecommerce < /docker-entrypoint-initdb.d/patches/001_demo_emails_gmail.sql'
+```
+
+Hoặc dựng lại DB mới. `server/tests/db-setup.test.php` kiểm tra câu vá khớp đúng các tài khoản mà seed tạo.
+
+Seed `015_rentals_demo` (sau 013/014 tùy chọn) bật cho thuê 3 SKU demo (`ML-005-01`, `TL-002-01`, `MG-002-01`), chuyển máy từ tồn bán sang kho thuê có log và tạo 2 đơn thuê mẫu cho `customer.homecare@gmail.com`.
 
 Seed `016_rentals_catalog` (chạy sau 015, idempotent) bật cho thuê thêm tối đa 3 SKU ở mỗi loại trong 13 danh mục đồ dùng ngắn hạn (`tu-lanh`, `may-giat`, `may-lanh`, `tu-dong`, `tivi`, `loa-dan-am-thanh`, `micro`, `may-hut-bui`, `robot-hut-bui`, `may-loc-khong-khi`, `quat-dieu-hoa`, `may-hut-am`, `ghe-massage`, không gồm đồ vệ sinh cá nhân/chăm sóc da): chọn SKU đang bán chưa có `rental_configs` với `stock_quantity >= 3` (ưu tiên tồn cao rồi `sku` tăng dần), chuyển 2 máy sang kho thuê (`RENTAL_POOL_IN`), giữ ít nhất 1 máy để bán, tính giá ngày/tháng/cọc/phí trễ từ `price` với kỳ thuê 2–60 ngày.
 
@@ -121,6 +130,11 @@ Kiểm tra `http://localhost:8080/auth/me`: trả 200 với `user:null` khi chư
 - Database từng áp `013_checkout_runtime`/`014_vnpay_runtime` của nhánh `users/le-tan-vi` (đã bỏ khi tích hợp) sẽ lỗi trùng cột khi áp 014 hiện tại: sao lưu rồi dựng lại database phát triển đó.
 - Trả hàng: SALES từ chối mức `MINOR`, chỉ `MAJOR`/`CRITICAL` chuyển ADMIN duyệt; WAREHOUSE kiểm hàng xong ghi một khoản hoàn tiền mô phỏng cho cả đơn. Không tự nhập lại kho, không gọi ngân hàng.
 - VNPay: chỉ dùng thông tin Sandbox; IPN `https://<public-api-host>/payments/vnpay/ipn` đăng ký trong cổng merchant, không đặt trong `.env`. Khi bật VNPay, chạy `php server/commands/expire-vnpay-payments.php` mỗi phút để giải phóng tồn/voucher của phiên thanh toán quá 15 phút. Xem [hướng dẫn thanh toán](../../docs/api/PAYMENT-LEDGER.md).
+- Seed `008_orders_payments` trước đây tạo sổ COD của 13 đơn đang mở (HC2026110032-34, 37-41, 44-48) ở trạng thái `PENDING` trong khi đơn là `UNPAID`, nên giao đơn trả 409 `PAYMENT_CONFLICT`. Seed đã sửa thành `UNPAID`; database đã dựng từ seed cũ vá bằng câu sau (chạy lại nhiều lần vẫn an toàn):
+
+  ```sql
+  UPDATE payments p JOIN orders o ON o.id = p.order_id SET p.status = 'UNPAID' WHERE p.payment_method = 'COD' AND p.status = 'PENDING' AND o.payment_status = 'UNPAID';
+  ```
 - Compose mount `server/db` vào `/docker-entrypoint-initdb.d`, nhưng MySQL chỉ chạy file `.sql` ở cấp trên cùng khi volume còn trống, nên migration/seed trong thư mục con **không** tự chạy. Dùng `setup.php`; không xóa volume để ép chạy init.
 
 ## Kiểm thử cô lập

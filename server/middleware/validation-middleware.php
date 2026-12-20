@@ -348,6 +348,14 @@ function normalizeContact(string $value): string
     return preg_replace('/^\+84/', '0', preg_replace('/[\s.\-]/', '', $value));
 }
 
+// Che email trả cho người chưa đăng nhập: chỉ giữ ký tự đầu của phần local (c***@gmail.com).
+function maskEmail(string $email): string
+{
+    $at = strrpos($email, '@');
+    if ($at === false || $at === 0) return '***';
+    return substr($email, 0, 1) . '***' . substr($email, $at);
+}
+
 // Đếm ký tự UTF-8 theo schema VARCHAR, không cần extension bổ sung.
 function textValue(mixed $value, string $field, int $max, bool $required, array &$errors): string
 {
@@ -361,20 +369,94 @@ function textValue(mixed $value, string $field, int $max, bool $required, array 
     return $value;
 }
 
-// Độ mạnh tối thiểu CUS-01: 8–200 ký tự, có chữ và số.
+// Độ mạnh tối thiểu CUS-01: 8–200 byte UTF-8, có chữ và số.
 function passwordValue(mixed $value, string $field, array &$errors): string
 {
     if (!is_string($value) || strlen($value) < 8 || strlen($value) > 200 || !preg_match('/\pL/u', $value) || !preg_match('/\d/', $value)) {
-        $errors[$field] = 'Mật khẩu cần 8–200 ký tự, gồm cả chữ và số.';
+        $errors[$field] = 'Mật khẩu cần 8–200 byte UTF-8, gồm cả chữ và số.';
         return '';
     }
     return $value;
 }
 
+// Kiểm tra email chi tiết; chỉ chấp nhận @gmail.com và @gm.uit.edu.vn.
+function emailValue(mixed $value, string $field, array &$errors): string
+{
+    if (!is_string($value)) {
+        $errors[$field] = 'Email phải là chuỗi.';
+        return '';
+    }
+    $raw = trim($value);
+    if ($raw === '') {
+        $errors[$field] = 'Vui lòng nhập email.';
+        return '';
+    }
+    if (strlen($raw) > 255) {
+        $errors[$field] = 'Email vượt quá 255 ký tự.';
+        return '';
+    }
+    if (preg_match('/\s/', $raw) === 1) {
+        $errors[$field] = 'Email không được chứa khoảng trắng.';
+        return '';
+    }
+    $parts = explode('@', $raw);
+    if (count($parts) !== 2) {
+        $errors[$field] = 'Email phải chứa đúng một ký tự @.';
+        return '';
+    }
+    [$local, $domain] = $parts;
+    if ($local === '') {
+        $errors[$field] = 'Thiếu tên tài khoản trước ký tự @.';
+        return '';
+    }
+    if ($domain === '') {
+        $errors[$field] = 'Thiếu tên miền sau ký tự @.';
+        return '';
+    }
+    if (strlen($local) > 64) {
+        $errors[$field] = 'Tên email trước @ tối đa 64 ký tự.';
+        return '';
+    }
+    if (str_starts_with($local, '.') || str_ends_with($local, '.') || str_contains($local, '..')) {
+        $errors[$field] = 'Tên email trước @ không được bắt đầu/kết thúc bằng dấu chấm hoặc có hai dấu chấm liên tiếp.';
+        return '';
+    }
+    if (preg_match('/^[a-zA-Z0-9._+-]+$/', $local) !== 1) {
+        $errors[$field] = 'Tên email trước @ chỉ được dùng chữ không dấu, số và các ký tự . _ + -.';
+        return '';
+    }
+    $normalizedDomain = strtolower($domain);
+    if (!in_array($normalizedDomain, ['gmail.com', 'gm.uit.edu.vn'], true)) {
+        $errors[$field] = 'Email chỉ chấp nhận định dạng @gmail.com hoặc @gm.uit.edu.vn.';
+        return '';
+    }
+    return strtolower($local) . '@' . $normalizedDomain;
+}
+
+// Kiểm tra số điện thoại di động Việt Nam chi tiết theo từng lỗi.
 function phoneValue(mixed $value, string $field, bool $required, array &$errors): string
 {
-    $phone = normalizeContact(textValue($value, $field, 20, $required, $errors));
-    if (($phone !== '' || $required) && !preg_match('/^0\d{9}$/', $phone)) $errors[$field] = 'Số điện thoại chưa hợp lệ.';
+    if (!is_string($value)) {
+        $errors[$field] = 'Số điện thoại phải là chuỗi.';
+        return '';
+    }
+    $raw = trim($value);
+    if ($raw === '') {
+        if ($required) $errors[$field] = 'Vui lòng nhập số điện thoại.';
+        return '';
+    }
+    $phone = normalizeContact($raw);
+    if (preg_match('/^\d+$/', $phone) !== 1) {
+        $errors[$field] = 'Số điện thoại chỉ được chứa chữ số.';
+    } elseif (!str_starts_with($phone, '0')) {
+        $errors[$field] = 'Số điện thoại phải bắt đầu bằng số 0.';
+    } elseif (strlen($phone) < 10) {
+        $errors[$field] = 'Số điện thoại chưa đủ 10 chữ số (cần đúng 10 chữ số).';
+    } elseif (strlen($phone) > 10) {
+        $errors[$field] = 'Số điện thoại vượt quá 10 chữ số (cần đúng 10 chữ số).';
+    } elseif (preg_match('/^(03[2-9]|05[25689]|07[06-9]|08[1-9]|09[0-9])\d{7}$/', $phone) !== 1) {
+        $errors[$field] = 'Đầu số không đúng định dạng di động Việt Nam (chỉ hỗ trợ 03, 05, 07, 08, 09 hợp lệ).';
+    }
     return $phone;
 }
 
@@ -384,11 +466,10 @@ function validateRegistration(array $input): array
     $errors = [];
     $result = [
         'fullName' => textValue($input['fullName'] ?? '', 'fullName', 150, true, $errors),
-        'email' => normalizeContact(textValue($input['email'] ?? '', 'email', 255, true, $errors)),
+        'email' => emailValue($input['email'] ?? '', 'email', $errors),
         'phone' => phoneValue($input['phone'] ?? '', 'phone', false, $errors),
         'password' => passwordValue($input['password'] ?? null, 'password', $errors),
     ];
-    if (!isset($errors['email']) && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $result['email'])) $errors['email'] = 'Email chưa hợp lệ.';
     if ($errors) throw new ApiException('Hãy kiểm tra thông tin đăng ký.', 422, $errors);
     return $result;
 }
@@ -406,7 +487,8 @@ function validateProfile(array $input, array $current): array
         'avatarUrl' => textValue($values['avatarUrl'] ?? '', 'avatarUrl', 500, false, $errors),
     ];
     // Ảnh đại diện chỉ nhận file do /api/uploads/images (type=avatars) sinh ra, không nhận URL ngoài.
-    if ($result['avatarUrl'] !== '' && !uploadedImageUrl($result['avatarUrl'], 'avatars')) $errors['avatarUrl'] = 'Ảnh đại diện phải được tải lên qua hệ thống.';
+    // Giữ nguyên ảnh đang có (kể cả lưu trước khi kiểm host) để sửa tên/SĐT không bị chặn.
+    if ($result['avatarUrl'] !== '' && $result['avatarUrl'] !== ($current['avatarUrl'] ?? '') && !uploadedImageUrl($result['avatarUrl'], 'avatars')) $errors['avatarUrl'] = 'Ảnh đại diện phải được tải lên qua hệ thống.';
     if ($result['birthDate'] !== '') {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $result['birthDate']);
         if (!$date || $date->format('Y-m-d') !== $result['birthDate'] || $date > new DateTimeImmutable('today') || $date->format('Y') < 1900) $errors['birthDate'] = 'Ngày sinh chưa hợp lệ.';
@@ -416,9 +498,15 @@ function validateProfile(array $input, array $current): array
 }
 
 // URL http(s) trỏ tới ảnh tên ngẫu nhiên trong uploads/<folder>, đúng định dạng upload-controller tạo ra.
+// URL tuyệt đối do client ghép từ API_URL + image_url của /api/uploads/images: phải trỏ về chính máy chủ API
+// đang nhận request (host:port), không nhận ảnh ở site khác dù đường dẫn giống /uploads/....
 function uploadedImageUrl(mixed $url, string $folder): bool
 {
     if (!is_string($url) || strlen($url) > 500 || !in_array(parse_url($url, PHP_URL_SCHEME), ['http', 'https'], true)) return false;
+    if (parse_url($url, PHP_URL_USER) !== null || !is_string($_SERVER['HTTP_HOST'] ?? null)) return false;
+    $port = parse_url($url, PHP_URL_PORT);
+    $authority = strtolower((string) parse_url($url, PHP_URL_HOST)) . ($port !== null ? ':' . $port : '');
+    if ($authority !== strtolower($_SERVER['HTTP_HOST'])) return false;
     return (bool) preg_match('#^/uploads/' . $folder . '/[a-f0-9]{32}\.(jpg|png|webp)$#', (string) parse_url($url, PHP_URL_PATH));
 }
 

@@ -13,6 +13,7 @@ require_once __DIR__ . '/routes/audit-routes.php';
 require_once __DIR__ . '/routes/auth-routes.php';
 require_once __DIR__ . '/routes/user-routes.php';
 require_once __DIR__ . '/routes/admin-user-routes.php';
+require_once __DIR__ . '/routes/api-allowed-methods.php';
 
 use HomeCare\OrderApi\ApiException as OrderApiException;
 use function HomeCare\OrderApi\apiFailure;
@@ -49,6 +50,10 @@ try {
     $method = $_SERVER['REQUEST_METHOD'];
     if ($method === 'OPTIONS') { http_response_code(204); exit; }
     $path = rtrim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/', '/') ?: '/';
+
+    // Vượt post_max_size thì PHP bỏ cả $_POST/$_FILES; báo rõ thay vì để request đi tiếp với body rỗng.
+    $postMax = ini_parse_quantity((string) ini_get('post_max_size'));
+    if ($postMax > 0 && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > $postMax) throw new ApiException('Ảnh tối đa 5 MB.', 413);
 
     startAppSession();
     $readOnly = in_array($method, ['GET', 'HEAD'], true);
@@ -116,6 +121,8 @@ try {
             require_once __DIR__ . "/routes/{$file}-routes.php";
             if ($handler($method, $path)) exit;
         }
+        // Đường dẫn có thật nhưng sai phương thức: 405 kèm Allow thay vì 404.
+        if (apiAllowedMethods($path) !== null) throw new ApiException('HTTP method không được hỗ trợ.', 405);
         throw new ApiException('Endpoint chưa tồn tại.', 404);
     }
 
@@ -135,6 +142,11 @@ try {
     echo json_encode($response['body'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 } catch (ApiException $error) {
     http_response_code($error->status);
+    // RFC 9110: 405 phải kèm Allow; router /api nào tự ném 405 mà chưa đặt thì lấy từ bảng chung.
+    if ($error->status === 405 && !preg_grep('/^Allow:/i', headers_list())) {
+        $allowed = apiAllowedMethods($path ?? '');
+        if ($allowed !== null) header('Allow: ' . $allowed);
+    }
     echo json_encode(['success' => false, 'message' => $error->getMessage(), 'errors' => (object) $error->errors], JSON_UNESCAPED_UNICODE);
 } catch (PDOException $error) {
     error_log('API database failed: ' . $error->getCode());

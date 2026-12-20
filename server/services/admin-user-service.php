@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../models/admin-user-model.php';
 require_once __DIR__ . '/../middleware/role-middleware.php';
 require_once __DIR__ . '/../middleware/validation-middleware.php';
+require_once __DIR__ . '/../utils/account-password.php';
 
 // USR-01: staff account management; all authorization and invariants are enforced here, not in React.
 class AdminUserService
@@ -79,13 +80,14 @@ class AdminUserService
 
         $values = array_merge($current, $input);
         $errors = [];
+        $keepExistingEmail = !$creating && is_string($values['email'] ?? null)
+            && normalizeContact($values['email']) === strtolower((string) ($current['email'] ?? ''));
         $result = [
             'fullName' => textValue($values['fullName'] ?? null, 'fullName', 150, true, $errors),
-            'email' => normalizeContact(textValue($values['email'] ?? null, 'email', 255, true, $errors)),
+            'email' => $keepExistingEmail ? strtolower((string) $current['email']) : emailValue($values['email'] ?? null, 'email', $errors),
             'phone' => phoneValue($values['phone'] ?? '', 'phone', false, $errors),
             'role' => textValue($values['role'] ?? null, 'role', 20, true, $errors),
         ];
-        if (!isset($errors['email']) && !preg_match('/^[^\s@]+@[^\s@]+\.[^\s@]+$/', $result['email'])) $errors['email'] = 'Email chưa hợp lệ.';
         if (!in_array($result['role'], self::ROLES, true)) $errors['role'] = 'Vai trò không hợp lệ.';
         if ($creating) $result['password'] = passwordValue($input['password'] ?? null, 'password', $errors);
         if ($errors) throw new ApiException('Hãy kiểm tra thông tin tài khoản.', 422, $errors);
@@ -104,10 +106,13 @@ class AdminUserService
     {
         $actor = $this->actor($principal);
         $values = $this->fields($input, [], true);
+        if ($values['role'] === 'ADMIN') {
+            throw new ApiException('Quản trị viên chỉ được cấp vai trò dưới Quản trị viên.', 403, ['role' => 'Không thể cấp vai trò Quản trị viên.']);
+        }
         try {
             $id = $this->model->transaction(function () use ($actor, $values) {
                 $this->activeActor((int) $actor['id']);
-                $id = $this->model->create($values, password_hash($values['password'], PASSWORD_DEFAULT));
+                $id = $this->model->create($values, hashAccountPassword($values['password']));
                 $this->model->audit((int) $actor['id'], $actor['role'], 'USER_CREATE', $id, ['role' => $values['role']]);
                 return $id;
             });
@@ -133,6 +138,9 @@ class AdminUserService
                     'fullName' => $current['full_name'], 'email' => $current['email'],
                     'phone' => $current['phone'] ?? '', 'role' => $current['role'],
                 ]);
+                if ($current['role'] !== 'ADMIN' && $values['role'] === 'ADMIN') {
+                    throw new ApiException('Quản trị viên chỉ được phân quyền dưới Quản trị viên.', 403, ['role' => 'Không thể nâng lên vai trò Quản trị viên.']);
+                }
                 if ($targetId === (int) $actor['id'] && $values['role'] !== 'ADMIN') {
                     throw new ApiException('Không thể tự hạ quyền tài khoản quản trị đang sử dụng.', 409);
                 }
@@ -141,7 +149,8 @@ class AdminUserService
                 }
                 $changed = [];
                 foreach (['fullName' => 'full_name', 'email' => 'email', 'phone' => 'phone', 'role' => 'role'] as $key => $column) {
-                    if (($current[$column] ?? '') !== ($values[$key] ?: null)) $changed[] = $key;
+                    // NULL phone and '' are the same value; comparing them strictly would log a phantom change.
+                    if ((string) ($current[$column] ?? '') !== (string) $values[$key]) $changed[] = $key;
                 }
                 if (!$changed) return;
                 $this->model->update($targetId, $values);

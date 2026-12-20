@@ -65,12 +65,12 @@ final class CareService
         $this->model->requireActor($principal, ['CUSTOMER']);
         $this->onlyKeys($input, ['newDueDate', 'reason']);
         $date = $input['newDueDate'] ?? null;
-        if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) throw new ApiException('Ngày hoãn phải có định dạng YYYY-MM-DD.', 422);
+        if (!is_string($date) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) throw new ApiException('Ngày hoãn phải có định dạng YYYY-MM-DD.', 422, ['newDueDate' => 'Ngày hoãn phải có định dạng YYYY-MM-DD.']);
         $localZone = new DateTimeZone('Asia/Ho_Chi_Minh');
         $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date, $localZone);
-        if (!$parsed || $parsed->format('Y-m-d') !== $date || $date <= (new DateTimeImmutable('today', $localZone))->format('Y-m-d')) throw new ApiException('Chọn ngày hoãn trong tương lai.', 422);
+        if (!$parsed || $parsed->format('Y-m-d') !== $date || $date <= (new DateTimeImmutable('today', $localZone))->format('Y-m-d')) throw new ApiException('Chọn ngày hoãn trong tương lai.', 422, ['newDueDate' => 'Chọn ngày hoãn trong tương lai.']);
         $reason = $input['reason'] ?? null;
-        if (!is_string($reason) || trim($reason) === '' || $this->textLength(trim($reason)) > 255) throw new ApiException('Lý do hoãn cần từ 1 đến 255 ký tự.', 422);
+        if (!is_string($reason) || trim($reason) === '' || $this->textLength(trim($reason)) > 255) throw new ApiException('Lý do hoãn cần từ 1 đến 255 ký tự.', 422, ['reason' => 'Lý do hoãn cần từ 1 đến 255 ký tự.']);
         return $this->model->postponeCareTask($principal['id'], $principal['id'], $this->id($taskId, 'taskId'), $date, trim($reason));
     }
 
@@ -123,13 +123,13 @@ final class CareService
         if (($categoryId === null) === ($productId === null)) throw new ApiException('Chọn đúng một phạm vi: danh mục hoặc sản phẩm.', 422);
 
         $ruleKey = $input['ruleKey'] ?? null;
-        if (!is_string($ruleKey) || preg_match('/^[a-z0-9][a-z0-9_-]{1,79}$/D', $ruleKey) !== 1) throw new ApiException('Mã quy tắc chỉ gồm chữ thường, số, gạch ngang hoặc gạch dưới.', 422);
+        if (!is_string($ruleKey) || preg_match('/^[a-z0-9][a-z0-9_-]{1,79}$/D', $ruleKey) !== 1) throw new ApiException('Mã quy tắc chỉ gồm chữ thường, số, gạch ngang hoặc gạch dưới.', 422, ['ruleKey' => 'Mã quy tắc chỉ gồm chữ thường, số, gạch ngang hoặc gạch dưới.']);
         $title = $input['title'] ?? null;
-        if (!is_string($title) || trim($title) === '' || $this->textLength(trim($title)) > 150) throw new ApiException('Tên chu kỳ cần từ 1 đến 150 ký tự.', 422);
+        if (!is_string($title) || trim($title) === '' || $this->textLength(trim($title)) > 150) throw new ApiException('Tên chu kỳ cần từ 1 đến 150 ký tự.', 422, ['title' => 'Tên chu kỳ cần từ 1 đến 150 ký tự.']);
         $instructions = $input['instructions'] ?? null;
-        if (!is_string($instructions) || trim($instructions) === '' || $this->textLength(trim($instructions)) > 10000) throw new ApiException('Hướng dẫn cần từ 1 đến 10.000 ký tự.', 422);
+        if (!is_string($instructions) || trim($instructions) === '' || $this->textLength(trim($instructions)) > 10000) throw new ApiException('Hướng dẫn cần từ 1 đến 10.000 ký tự.', 422, ['instructions' => 'Hướng dẫn cần từ 1 đến 10.000 ký tự.']);
         $status = $input['status'] ?? 'ACTIVE';
-        if (!in_array($status, ['ACTIVE', 'INACTIVE'], true)) throw new ApiException('Trạng thái quy tắc không hợp lệ.', 422);
+        if (!in_array($status, ['ACTIVE', 'INACTIVE'], true)) throw new ApiException('Trạng thái quy tắc không hợp lệ.', 422, ['status' => 'Trạng thái quy tắc không hợp lệ.']);
 
         $supplyIds = $input['supplyVariantIds'] ?? [];
         if (!is_array($supplyIds) || !array_is_list($supplyIds) || count($supplyIds) > 10) throw new ApiException('Chọn tối đa 10 SKU vật tư.', 422);

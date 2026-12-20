@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { createServer } from 'vite';
 import { getCustomerOrders, initialOrders } from '../src/services/order-ui-data.js';
-import { customerReturnPath, isCustomerUser } from '../src/utils/customer-session.js';
+import { customerReturnPath, isCustomerUser, redirectToLoginOnUnauthorized } from '../src/utils/customer-session.js';
 
 const owner = { id: 'preview:nguyen.minh@example.com', role: 'CUSTOMER', fullName: 'Nguyễn Minh' };
 const other = { id: 'preview:khach.khac@example.com', role: 'CUSTOMER', fullName: 'Khách khác' };
@@ -93,7 +93,21 @@ test('return action is visible only on delivered paid owner detail, not shipping
 
 test('return URL keeps own order/detail and rejects external, staff and malformed URLs', () => {
   for (const path of ['/orders', '/orders/HC2026100002', '/orders/HC2026100002?view=tracking#history', '/checkout']) assert.equal(customerReturnPath(path), path);
-  for (const path of [undefined, 'https://example.com', '//example.com', '/sales/orders', '/login', '/orders/../sales', '/orders\\example.com', '/orders-malicious']) assert.equal(customerReturnPath(path), '/orders');
+  for (const path of [undefined, 'https://example.com', '//example.com', '/sales/orders', '/login', '/orders/../sales', '/orders\\example.com', '/orders-malicious', '/products/../sales', '/products/12/../../sales', '/productsx', '/products//example.com']) assert.equal(customerReturnPath(path), '/orders');
+});
+
+test('return URL keeps product pages so adding to cart while logged out comes back to the product', () => {
+  for (const path of ['/', '/products', '/products?category=tu-lanh', '/products/12', '/products/12?variantId=34&tab=buy']) assert.equal(customerReturnPath(path), path);
+});
+
+test('401 from cart redirects to /login with the current page as returnTo, other errors stay on the page', () => {
+  const calls = [];
+  const navigate = (...args) => calls.push(args);
+  const location = { pathname: '/products/12', search: '?variantId=34' };
+  assert.equal(redirectToLoginOnUnauthorized(Object.assign(new Error('Yêu cầu đăng nhập.'), { status: 401 }), navigate, location), true);
+  assert.deepEqual(calls, [['/login', { state: { returnTo: '/products/12?variantId=34' } }]]);
+  for (const error of [Object.assign(new Error('x'), { status: 409 }), new Error('x'), undefined]) assert.equal(redirectToLoginOnUnauthorized(error, navigate, location), false);
+  assert.equal(calls.length, 1);
 });
 
 test('order selection never falls back to all orders for anonymous or another account', () => {

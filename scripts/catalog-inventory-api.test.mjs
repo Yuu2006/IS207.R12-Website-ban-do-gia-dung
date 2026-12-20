@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Client, password } from './api-test-client.mjs';
+import { Client, baseUrl, password } from './api-test-client.mjs';
 
 // Task 12 trên API PHP + MySQL thật (DB thử nghiệm đã seed 001 + 003). Tạo dữ liệu mới mỗi lần chạy.
 const unique = `${Date.now()}`.slice(-8);
@@ -21,7 +21,7 @@ test('Tồn kho chỉ ADMIN/WAREHOUSE; điều chỉnh bắt buộc lý do, ghi 
   assert.equal((await anonymous.request('/api/inventory/movements')).status, 401);
   const customer = new Client();
   await customer.init();
-  await customer.request('/auth/login', 'POST', { identifier: 'customer@example.test', password });
+  await customer.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password });
   assert.equal((await customer.request('/api/inventory')).status, 403);
   const sales = new Client();
   await sales.staff('SALES');
@@ -91,6 +91,14 @@ test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn ch�
   assert.equal(attribute.status, 201);
   assert.equal((await admin.request(`/api/products/${productId}/attributes`, 'PUT', { attributes: [{ attribute_id: Number(attribute.json.data.id), value: 38 }] })).status, 200);
 
+  // is_active nhận boolean JSON và 0/1; giá trị khác là 422 (trước đây boolean false gây 500 SQLSTATE 1366).
+  for (const [value, expected] of [[false, 0], [true, 1], [0, 0], [1, 1]]) {
+    const toggled = await admin.request(`/api/products/${productId}`, 'PUT', { is_active: value });
+    assert.equal(toggled.status, 200, `is_active=${value}`);
+    assert.equal(Number(toggled.json.data.is_active), expected);
+  }
+  for (const value of ['', 'abc', 2, null, [], '1']) assert.equal((await admin.request(`/api/products/${productId}`, 'PUT', { is_active: value })).status, 422, `is_active=${JSON.stringify(value)}`);
+
   const upload = async (type, blob, name) => { const form = new FormData(); form.append('type', type); form.append('image', blob, name); return admin.request('/api/uploads/images', 'POST', form); };
   const first = await upload('products', new Blob([png], { type: 'image/png' }), 'x.php.png');
   assert.equal(first.status, 201);
@@ -98,7 +106,8 @@ test('ADMIN quản lý SKU, giá khuyến mãi, thông số và ảnh; tồn ch�
   assert.equal((await upload('products', new Blob(['<?php echo 1;'], { type: 'image/png' }), 'shell.png')).status, 400);
   assert.equal((await warehouse.request('/api/uploads/images', 'POST', (() => { const f = new FormData(); f.append('type', 'products'); f.append('image', new Blob([png], { type: 'image/png' }), 'a.png'); return f; })())).status, 403);
   const second = await upload('products', new Blob([png], { type: 'image/png' }), 'b.png');
-  const url = path => `http://127.0.0.1${path}`;
+  // Ảnh phải nằm trên chính máy chủ API mà client gọi (cùng host:port).
+  const url = path => `${baseUrl}${path}`;
   assert.equal((await admin.request(`/api/products/${productId}/images`, 'POST', { image_url: 'https://evil.test/a.php' })).status, 422);
   let images = (await admin.request(`/api/products/${productId}/images`, 'POST', { image_url: url(first.json.data.image_url), sort_order: 2 })).json.data;
   assert.equal(images.length, 1);
@@ -206,7 +215,7 @@ test('Catalog công khai ẩn sản phẩm ngừng bán; ADMIN vẫn thấy và 
   const admin = new Client(); await admin.staff('ADMIN');
   const anonymous = new Client(); await anonymous.init();
   const customer = new Client(); await customer.init();
-  await customer.request('/auth/login', 'POST', { identifier: 'customer@example.test', password });
+  await customer.request('/auth/login', 'POST', { identifier: 'customer.homecare@gmail.com', password });
   const { productId, sku } = await createProduct(admin, 'V');
   for (const viewer of [anonymous, customer]) {
     assert.equal((await viewer.request(`/api/products?keyword=${sku}`)).json.data.length, 1);

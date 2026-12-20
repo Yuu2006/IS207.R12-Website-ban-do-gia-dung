@@ -126,6 +126,7 @@ class ReviewModel
             $stmt->execute([$reviewId]);
             $before = $stmt->fetchColumn();
             if ($before === false) throw new ApiException('Không tìm thấy đánh giá.', 404);
+            if ((bool) $before === $visible) { $this->pdo->commit(); return ['id' => $reviewId, 'isVisible' => $visible]; } // no change: no write, no duplicate audit row
             $this->pdo->prepare('UPDATE product_reviews SET is_visible = ?, updated_at = UTC_TIMESTAMP() WHERE id = ?')->execute([$visible ? 1 : 0, $reviewId]);
             $audit = $this->pdo->prepare("INSERT INTO audit_logs (actor_id, actor_role, action, entity_type, entity_id, details, created_at) VALUES (?, ?, ?, 'product_review', ?, ?, UTC_TIMESTAMP())");
             $audit->execute([$actorId, $actorRole, $visible ? 'REVIEW_RESTORE' : 'REVIEW_HIDE', $reviewId, json_encode(['fromVisible' => (bool) $before, 'toVisible' => $visible, 'reason' => $reason], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);

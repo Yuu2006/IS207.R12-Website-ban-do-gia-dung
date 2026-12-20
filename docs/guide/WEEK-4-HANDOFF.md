@@ -38,10 +38,10 @@ Tài khoản giả và mật khẩu chung **Demo@1234567890!**:
 
 | Role | Email | Nơi vào / luồng |
 | --- | --- | --- |
-| CUSTOMER | customer@example.test | `/login` → `/compare`, `/customer/decision-tools`, `/customer/devices`, `/orders` |
-| ADMIN | admin@example.test | `/internal/login` → `/admin/reports`, `/admin/fit-rules`, `/admin/care-rules`, `/admin/chatbot-faqs` |
-| SALES | sales@example.test | `/internal/login` → `/sales/orders`, `/sales/returns` |
-| WAREHOUSE | warehouse@example.test | `/internal/login` → `/warehouse/inventory`, `/warehouse/returns` |
+| CUSTOMER | customer.homecare@gmail.com | `/login` → `/compare`, `/customer/decision-tools`, `/customer/devices`, `/orders` |
+| ADMIN | admin.homecare@gmail.com | `/internal/login` → `/admin/reports`, `/admin/fit-rules`, `/admin/care-rules`, `/admin/chatbot-faqs` |
+| SALES | sales.homecare@gmail.com | `/internal/login` → `/sales/orders`, `/sales/returns` |
+| WAREHOUSE | warehouse.homecare@gmail.com | `/internal/login` → `/warehouse/inventory`, `/warehouse/returns` |
 
 Đóng demo bằng `docker compose -f compose.week4-demo.yml stop`. Giữ volume để đối chiếu; không dùng `down -v`. Vite dừng bằng Ctrl+C. Đồ án chạy trên môi trường cũ xem [database](../../server/db/README.md) và [thanh toán](../api/PAYMENT-LEDGER.md); chỉ áp migration còn thiếu sau backup/review. Bước tuần 4 thêm **021_installation_checklists.sql** vào setup, không sửa migration cũ.
 

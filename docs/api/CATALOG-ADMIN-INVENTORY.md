@@ -8,6 +8,10 @@ Ngày 16/10/2026, Tuấn Vũ. Bổ sung lên API catalog của Lan Chi (PR #9). 
 - Sửa của Lan Chi: `routes/inventory-routes.php`, `routes/inventory-movement-routes.php`, `controllers/inventory-movement-controller.php` (người thực hiện, lý do bắt buộc, quyền WAREHOUSE), `controllers/product-controller.php` (tồn ban đầu = 0), `models/product-model.php` (`primary_image`, sửa placeholder trùng).
 - Client: `services/catalog-service.js`; `pages/admin/CatalogAdminPage.jsx` (tab Sản phẩm & SKU / Danh mục / Thương hiệu / Banner), `components/admin/{ProductAdmin,SimpleCrud}.jsx`; `pages/warehouse/{InventoryPage,InventoryHistoryPage}.jsx`.
 
+## Phương thức sai
+
+Đường dẫn `/api/*` có thật nhưng sai phương thức trả **405** kèm header `Allow` (trước đây 404). Danh sách phương thức nằm ở `server/routes/api-allowed-methods.php`; thêm route `/api` mới thì thêm dòng ở đó. `php server/tests/api-allowed-methods.test.php` báo thiếu nếu route chưa có trong bảng, `scripts/http-method-api.test.mjs` kiểm bảng với router thật qua HTTP.
+
 ## Quyền
 
 | Endpoint | ADMIN | WAREHOUSE | Khác |
@@ -38,7 +42,7 @@ Quy tắc:
 - Tiền nhận chuỗi/số nguyên dạng `^\d{1,12}(\.\d{1,2})?$` và lưu DECIMAL, không qua float; số thực JSON (`1500.5`) bị từ chối — gửi chuỗi `"1500.50"`. Giá khuyến mãi phải nhỏ hơn giá bán; `sale_ends_at` sau `sale_starts_at`; thời gian nhận `YYYY-MM-DD HH:MM[:SS]` hoặc `YYYY-MM-DDTHH:MM`. Đơn hàng vẫn lưu giá thực tế lúc mua (snapshot của module đơn).
 - `sku` duy nhất (409), không đổi sau khi tạo (422). Gửi `stock_quantity` → 422: tồn chỉ đổi qua điều chỉnh kho. `POST /api/products` của Lan Chi cũng bỏ qua `stock_quantity`.
 - Thao tác ảnh khóa dòng sản phẩm (`FOR UPDATE`) nên luôn đúng một ảnh đại diện. `GET /api/products/{id}` (công khai) trả thêm `images`, `GET /api/products` trả `primary_image`.
-- `image_url` phải là URL http(s) có đường dẫn `/uploads/products/<32 hex>.(jpg|png|webp)` — tức ảnh đã qua `POST /api/uploads/images` (kiểm MIME thực, ≤ 5 MB, ≤ 6000×6000, tên ngẫu nhiên). `.htaccess` chặn thực thi script trong `uploads/`.
+- `image_url` phải là URL http(s) có đường dẫn `/uploads/products/<32 hex>.(jpg|png|webp)` — tức ảnh đã qua `POST /api/uploads/images` (kiểm MIME thực, ≤ 5 MB, ≤ 6000×6000, tên ngẫu nhiên). `.htaccess` chặn thực thi script trong `uploads/`. Ảnh quá 5 MB (kể cả vượt `upload_max_filesize`/`post_max_size` trong `server/upload.ini`) trả 413 `{ "success": false, "message": "Ảnh tối đa 5 MB." }`; sau khi đổi `upload.ini` cần build lại image api (`docker compose up -d --build api`). Test: `API_TEST_URL=... node --test scripts/upload-limits-api.test.mjs`.
 - `attribute_key` dạng `^[a-z][a-z0-9_]*$`, duy nhất trong danh mục (409). Giá trị thông số để trống được giữ là "chưa có dữ liệu", không ghi 0.
 
 ## Trường bổ sung cho API của Lan Chi (migration 011)
@@ -61,7 +65,7 @@ POST `/api/inventory/movements` `{ sku, movement_type: import|export, quantity >
 
 ## Dữ liệu demo
 
-`server/db/seeds/003_catalog_appliances.sql`: 4 thương hiệu hư cấu, 3 danh mục, 30 sản phẩm mô phỏng (10/nhóm), 39 SKU, thông số động (kích thước mm, dung tích/khối lượng, BTU, điện năng/công suất, nước/chu trình, inverter). Tồn ban đầu được tạo bằng movement `SEED-<sku>` do `admin@example.test` thực hiện. Khóa thông số là đề xuất để thống nhất với TV4 (FitCheck/TCO).
+`server/db/seeds/003_catalog_appliances.sql`: 4 thương hiệu hư cấu, 3 danh mục, 30 sản phẩm mô phỏng (10/nhóm), 39 SKU, thông số động (kích thước mm, dung tích/khối lượng, BTU, điện năng/công suất, nước/chu trình, inverter). Tồn ban đầu được tạo bằng movement `SEED-<sku>` do `admin.homecare@gmail.com` thực hiện. Khóa thông số là đề xuất để thống nhất với TV4 (FitCheck/TCO).
 
 ## Kiểm thử
 

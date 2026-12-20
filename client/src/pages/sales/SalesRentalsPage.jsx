@@ -3,6 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { Chips, DataTable, EmptyCard, KpiCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import Modal from '../../components/admin/Modal.jsx';
 import {
+  formatDate,
   formatVnd,
   getRental,
   INSPECTION_CONDITION_LABELS,
@@ -129,7 +130,7 @@ export default function SalesRentalsPage() {
       width: '165px',
       render: row => (
         <div>
-          <b className="ad-strong">#{row.code}</b>
+          <b className="ad-strong break-all">#{row.code}</b>
           <span className="ad-sub">{row.paymentMethod} · {RENTAL_PAYMENT_STATUS_META[row.paymentStatus]?.label || row.paymentStatus}</span>
         </div>
       ),
@@ -159,10 +160,10 @@ export default function SalesRentalsPage() {
     {
       key: 'dates',
       label: 'Lịch giao → trả',
-      width: '175px',
+      width: '160px',
       render: row => (
         <div>
-          <span>{row.startDate} → <b>{row.endDate}</b></span>
+          <span>{formatDate(row.startDate)} → <b>{formatDate(row.endDate)}</b></span>
           <span className="ad-sub">{row.rentalDays} ngày</span>
         </div>
       ),
@@ -170,7 +171,7 @@ export default function SalesRentalsPage() {
     {
       key: 'status',
       label: 'Trạng thái',
-      width: '170px',
+      width: '150px',
       render: row => {
         const meta = RENTAL_STATUS_META[row.rentalStatus] || { label: row.rentalStatus, badgeClass: '' };
         return (
@@ -201,7 +202,7 @@ export default function SalesRentalsPage() {
     {
       key: 'action',
       label: 'Xử lý',
-      width: '110px',
+      width: '100px',
       render: row => (
         <button type="button" className="hc-button hc-button--outline" onClick={() => void openDetail(row)}>
           Chi tiết
@@ -214,7 +215,7 @@ export default function SalesRentalsPage() {
     <section>
       <PageHead
         title="Đơn thuê thiết bị"
-        subtitle={`Xác nhận/từ chối đơn thuê, theo dõi lịch giao & thu hồi hôm nay (${data.today || '—'}), quyết toán hoàn cọc và thu nợ vượt cọc.`}
+        subtitle={`Xác nhận/từ chối đơn thuê, theo dõi lịch giao & thu hồi hôm nay (${formatDate(data.today)}), quyết toán hoàn cọc và thu nợ vượt cọc.`}
       />
 
       <div className="ad-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 12, marginBottom: 16 }}>
@@ -265,7 +266,7 @@ export default function SalesRentalsPage() {
       ) : data.items.length === 0 ? (
         <EmptyCard>Chưa có đơn thuê nào khớp bộ lọc hiện tại.</EmptyCard>
       ) : (
-        <DataTable label="Bảng quản lý đơn thuê SALES" cols={columns} rows={data.items} rowKey={row => row.id} />
+        <DataTable fit label="Bảng quản lý đơn thuê SALES" cols={columns} rows={data.items} rowKey={row => row.id} />
       )}
 
       {data.pagination?.totalPages > 1 && (
@@ -281,7 +282,7 @@ export default function SalesRentalsPage() {
           <div className="space-y-4 text-sm">
             {selected.isOverdue && (
               <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-semibold text-red-800">
-                CẢNH BÁO ĐỎ: Đơn thuê này đã quá ngày kết thúc ({selected.endDate}) nhưng chưa thu hồi!
+                CẢNH BÁO ĐỎ: Đơn thuê này đã quá ngày kết thúc ({formatDate(selected.endDate)}) nhưng chưa thu hồi!
               </div>
             )}
             {actionSuccess && <p role="status" className="rounded-lg bg-emerald-50 p-2.5 text-xs font-medium text-emerald-800">{actionSuccess}</p>}
@@ -291,7 +292,7 @@ export default function SalesRentalsPage() {
               <div className="rounded-xl border border-[#E5E7EB] p-3">
                 <strong>Thiết bị & Lịch thuê</strong>
                 <p className="mt-1">{selected.productName} ({selected.sku}) × {selected.quantity}</p>
-                <p>Từ <b>{selected.startDate}</b> đến <b>{selected.endDate}</b> ({selected.rentalDays} ngày)</p>
+                <p>Từ <b>{formatDate(selected.startDate)}</b> đến <b>{formatDate(selected.endDate)}</b> ({selected.rentalDays} ngày)</p>
                 <p className="mt-1">Trạng thái: <b>{RENTAL_STATUS_META[selected.rentalStatus]?.label || selected.rentalStatus}</b></p>
                 <p>Thanh toán: <b>{selected.paymentMethod}</b> · {RENTAL_PAYMENT_STATUS_META[selected.paymentStatus]?.label || selected.paymentStatus}</p>
               </div>

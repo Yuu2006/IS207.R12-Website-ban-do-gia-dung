@@ -87,6 +87,9 @@
 .oc-order-footer strong { color: #1f2937; font-size: 13px; font-weight: 700; }
 .oc-order-footer small { display: block; margin-top: 3px; color: var(--oc-muted); }
 .oc-order-buttons, .oc-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.oc-pager { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 14px 18px 18px; }
+.oc-pager span { color: var(--oc-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.oc-pager .oc-button { min-width: 88px; font-size: 12px !important; }
 .oc-button { display: inline-flex; justify-content: center; align-items: center; gap: 9px; min-height: 37px; padding: 7px 14px; border: 1px solid var(--oc-primary); border-radius: 8px; background: var(--oc-primary); color: white !important; font-size: 11px !important; font-weight: 600; line-height: 1.6; transition: background .2s, box-shadow .2s; }
 .oc-button:hover:not(:disabled) { background: var(--oc-primary-hover); border-color: var(--oc-primary-hover); box-shadow: 0 3px 8px #02244818; }
 .oc-button--outline { background: white; color: var(--oc-primary) !important; }

@@ -69,7 +69,7 @@ function fixture(): array
     $model->users = [
         1 => ['id' => 1, 'full_name' => 'Admin Một', 'email' => 'admin1@example.test', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
         2 => ['id' => 2, 'full_name' => 'Admin Hai', 'email' => 'admin2@example.test', 'phone' => null, 'role' => 'ADMIN', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
-        3 => ['id' => 3, 'full_name' => 'Khách', 'email' => 'customer@example.test', 'phone' => '0901234567', 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
+        3 => ['id' => 3, 'full_name' => 'Khách', 'email' => 'customer.homecare@gmail.com', 'phone' => '0901234567', 'role' => 'CUSTOMER', 'status' => 'ACTIVE', 'is_deleted' => 0, 'admin_lock_reason' => null],
     ];
     $model->activeAdminIds = [1, 2];
     return [$model, new AdminUserService($model)];
@@ -84,20 +84,30 @@ rejectsAdmin(fn () => $service->list(adminPrincipal('1'), ['role' => 'AUDITOR'])
 rejectsAdmin(fn () => $service->list(adminPrincipal('1'), ['perPage' => '1000']), 422);
 
 [$model, $service] = fixture();
-$created = $service->create(adminPrincipal('1'), ['fullName' => ' Nhân viên mới ', 'email' => ' NEW@EXAMPLE.TEST ', 'phone' => '+84 901 234 568', 'role' => 'SALES', 'password' => 'TempPass123']);
-checkAdmin($created['email'] === 'new@example.test' && $created['phone'] === '0901234568', 'Create should normalize email and phone');
+$created = $service->create(adminPrincipal('1'), ['fullName' => ' Nhân viên mới ', 'email' => ' NEW@GMAIL.COM ', 'phone' => '+84 901 234 568', 'role' => 'SALES', 'password' => 'TempPass123']);
+checkAdmin($created['email'] === 'new@gmail.com' && $created['phone'] === '0901234568', 'Create should normalize email and phone');
 checkAdmin(password_verify('TempPass123', $model->createdHashes[(int) $created['id']]), 'Create must store a password hash');
 checkAdmin(!array_key_exists('password_hash', $created) && !array_key_exists('password', $created), 'Create response must not expose credentials');
 checkAdmin($model->audits[0]['action'] === 'USER_CREATE' && $model->audits[0]['details']['role'] === 'SALES', 'Create should write an audit record');
-rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@example.test', 'phone' => '', 'role' => 'AUDITOR', 'password' => 'TempPass123']), 422);
-rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@example.test', 'phone' => '', 'role' => 'SALES', 'password' => 'weak']), 422);
-rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'customer@example.test', 'phone' => '', 'role' => 'SALES', 'password' => 'TempPass123']), 409);
+[$longModel, $longService] = fixture();
+$longPassword = 'aA1' . str_repeat('x', 69) . 'staff-tail';
+$longCreated = $longService->create(adminPrincipal('1'), ['fullName' => 'Nhân viên mật khẩu dài', 'email' => 'long.pass@gmail.com', 'phone' => '', 'role' => 'SALES', 'password' => $longPassword]);
+$longHash = $longModel->createdHashes[(int) $longCreated['id']];
+checkAdmin(verifyAccountPassword($longPassword, $longHash), 'Admin-created long password should verify');
+checkAdmin(!verifyAccountPassword('aA1' . str_repeat('x', 69) . 'wrong-tail', $longHash), 'Admin-created password must not be truncated');
+rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@gmail.com', 'phone' => '', 'role' => 'AUDITOR', 'password' => 'TempPass123']), 422);
+rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'Admin mới', 'email' => 'newadmin@gmail.com', 'phone' => '', 'role' => 'ADMIN', 'password' => 'TempPass123']), 403);
+rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'x@gmail.com', 'phone' => '', 'role' => 'SALES', 'password' => 'weak']), 422);
+rejectsAdmin(fn () => $service->create(adminPrincipal('1'), ['fullName' => 'x', 'email' => 'new@gmail.com', 'phone' => '', 'role' => 'SALES', 'password' => 'TempPass123']), 409);
 
 [$model, $service] = fixture();
 rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '1', ['role' => 'CUSTOMER']), 409);
+rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '3', ['role' => 'ADMIN']), 403);
+$updatedAdmin = $service->update(adminPrincipal('1'), '1', ['fullName' => 'Admin đã sửa', 'role' => 'ADMIN']);
+checkAdmin($updatedAdmin['fullName'] === 'Admin đã sửa' && $updatedAdmin['role'] === 'ADMIN', 'Admin profile update keeping ADMIN role should still succeed');
 rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '3', ['status' => 'DISABLED']), 422);
-$updated = $service->update(adminPrincipal('1'), '3', ['fullName' => 'Khách đã sửa', 'email' => ' CUSTOMER@EXAMPLE.TEST ']);
-checkAdmin($updated['fullName'] === 'Khách đã sửa' && $updated['email'] === 'customer@example.test', 'Update should normalize editable fields');
+$updated = $service->update(adminPrincipal('1'), '3', ['fullName' => 'Khách đã sửa', 'email' => ' CUSTOMER.HOMECARE@GMAIL.COM ']);
+checkAdmin($updated['fullName'] === 'Khách đã sửa' && $updated['email'] === 'customer.homecare@gmail.com', 'Update should normalize editable fields');
 checkAdmin($model->audits[0]['action'] === 'USER_UPDATE', 'Update should be audited');
 rejectsAdmin(fn () => $service->update(adminPrincipal('1'), '99999999999999999999', ['fullName' => 'A']), 404);
 

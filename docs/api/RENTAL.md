@@ -48,15 +48,15 @@ Envelope chung `{ success, message, data | errors: { code, fields } }`. Ghi cầ
 | POST `/api/rentals` | CUSTOMER | `{ variantId, startDate, endDate, quantity, addressId, paymentMethod, termsAccepted, quoteFingerprint?, note? }`; `Idempotency-Key` bắt buộc; trả `{ rental, payment }` |
 | GET `/api/rentals` | CUSTOMER (của mình) / SALES / WAREHOUSE / ADMIN | `status, schedule (today_delivery, today_return, overdue, pending_action, unpaid_debt), date, search, page` |
 | GET `/api/rentals/{id}` | Chủ đơn / nhân viên | Chi tiết, history, payments, inspection, `allowedActions`; ID người khác → 404 |
-| POST `/api/rentals/{id}/transitions` | Theo action | `{ action, version, reason?, handoverNote?, codCollected?, photos? }`; action: `confirm, reject, collect_debt` (SALES/ADMIN), `deliver, return` (WAREHOUSE), `refund_deposit` (SALES/WAREHOUSE/ADMIN), `cancel` (CUSTOMER/SALES/ADMIN) |
-| POST `/api/rentals/{id}/inspection` | WAREHOUSE | `{ version, condition: OK|MINOR_DAMAGE|MAJOR_DAMAGE, damageFee, note, photos?, writeOffQuantity? }` |
+| POST `/api/rentals/{id}/transitions` | Theo action | `{ action, version, reason?, handoverNote?, codCollected?, photos? }`; action: `confirm, reject, collect_debt` (SALES/ADMIN), `deliver, return` (WAREHOUSE; `deliver` đơn COD **bắt buộc** `codCollected: true`, thiếu hoặc `false` → 422 `COD_COLLECTION_REQUIRED`; chỉ được giao từ 1 ngày trước `startDate`, sớm hơn → 409 `DELIVERY_TOO_EARLY`), `refund_deposit` (SALES/WAREHOUSE/ADMIN), `cancel` (CUSTOMER/SALES/ADMIN) |
+| POST `/api/rentals/{id}/inspection` | WAREHOUSE | `{ version, condition: OK|MINOR_DAMAGE|MAJOR_DAMAGE, damageFee, note, photos?, writeOffQuantity? }` (`OK` phải có `damageFee = 0`, `MINOR_DAMAGE` phải có `damageFee > 0`, sai → 422 `INVALID_DAMAGE_FEE`) |
 | POST `/api/rentals/{id}/extend` | CUSTOMER | `{ version, newEndDate, paymentMethod }` |
 | GET `/api/admin/rental-configs` | ADMIN | Danh sách SKU + cấu hình |
 | GET/PUT `/api/admin/rental-configs/{variantId}` | ADMIN | `{ isEnabled, dailyPrice, monthlyPrice?, depositAmount, lateFeePerDay, minDays, maxDays, rentalPoolQuantity, pauseOnly? }` |
 
 VNPay dùng chung `/payments/vnpay/ipn` và `/payments/vnpay/attempts/{code}` (trả thêm `targetType: "rental"`). Ảnh biên bản upload `type=rentals` (WAREHOUSE/ADMIN).
 
-Lỗi chính: 404 `RENTAL_NOT_FOUND`, 409 `NOT_AVAILABLE`, `RENTAL_DISABLED`, `RENTAL_VERSION_CONFLICT`, `INVALID_RENTAL_TRANSITION`, `CANNOT_CANCEL_RENTAL`, `QUOTE_CHANGED`; 422 `INVALID_DATE_RANGE`, `OUT_OF_DURATION_BOUNDS`, `INVALID_QUANTITY`, `TERMS_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`.
+Lỗi chính: 404 `RENTAL_NOT_FOUND`, 409 `NOT_AVAILABLE`, `RENTAL_DISABLED`, `RENTAL_VERSION_CONFLICT`, `INVALID_RENTAL_TRANSITION`, `DELIVERY_TOO_EARLY`, `CANNOT_CANCEL_RENTAL`, `QUOTE_CHANGED`; 422 `INVALID_DATE_RANGE`, `OUT_OF_DURATION_BOUNDS`, `INVALID_QUANTITY`, `TERMS_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`.
 
 ## Giao diện
 
@@ -66,7 +66,7 @@ Lỗi chính: 404 `RENTAL_NOT_FOUND`, 409 `NOT_AVAILABLE`, `RENTAL_DISABLED`, `R
 | `/products` | Danh sách sản phẩm bán, gắn nhãn nhỏ "Cho thuê" cho sản phẩm có ít nhất 1 SKU đang cho thuê; dùng chung `FilterPopover` |
 | `/products/:id[?variantId=…&tab=buy\|rent]` | Bộ chọn lớn **Mua** \| **Thuê** khi SKU đang chọn có cấu hình thuê (hoặc gợi ý chuyển sang SKU cho thuê của cùng sản phẩm) |
 | `/rentals/checkout` | Chọn địa chỉ, COD/VNPay, đồng ý điều khoản |
-| `/customer/rentals[/:id]` | Đơn thuê, timeline, hủy, gia hạn, quyết toán cọc |
+| `/account/rentals[/:id]` (đường cũ `/customer/rentals[/:id]` vẫn mở được) | Đơn thuê, timeline, hủy, gia hạn, quyết toán cọc |
 | `/sales/rentals` | Xác nhận/từ chối, lịch giao/thu hôm nay, hoàn cọc, thu nợ |
 | `/warehouse/rentals` | Bàn giao, thu hồi, kiểm tra tình trạng |
 | `/admin/rental-configs` | Bật/tắt thuê, giá, cọc, kho thuê |

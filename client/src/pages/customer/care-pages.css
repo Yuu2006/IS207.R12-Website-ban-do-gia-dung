@@ -65,6 +65,8 @@
 .care-admin-form { display: grid; gap: 14px; padding: 18px; }
 .care-admin-form h2, .care-rule-list h2 { margin: 0; color: #1f2937; font-size: 16px; }
 .care-admin-form .hc-form-grid { gap: 12px; }
+/* The staff theme turns every .hc-field into an inline row; this form needs the label above the control. */
+.hc-app--staff .hc-main .care-admin-form .hc-field { display: grid; align-items: stretch; gap: 7px; }
 .care-admin-form textarea { min-height: 100px; resize: vertical; }
 .care-admin-form__actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .care-supply-picker { display: grid; gap: 7px; max-height: 260px; overflow: auto; padding: 8px; border: 1px solid #e5e7eb; border-radius: 6px; }
@@ -129,5 +131,6 @@
 .live-product__specs-empty { margin: 0; padding: 14px; border: 1px dashed #d0d5dd; border-radius: 7px; background: #f9fafb; color: #667085; font-size: 13px; line-height: 1.6; }
 .live-product__error { padding: 40px 18px; text-align: center; }
 .live-product__error p { color: #667085; }
+@media (max-width: 1200px) { .care-admin-layout { grid-template-columns: 1fr; } .care-admin-form .hc-form-grid { grid-template-columns: 1fr; } }
 @media (max-width: 850px) { .care-admin-layout, .live-product__grid { grid-template-columns: 1fr; } .live-product__image { min-height: 240px; } }
 @media (max-width: 600px) { .care-toolbar { align-items: flex-start; flex-direction: column; } .care-device { padding: 13px; } .care-device__top { grid-template-columns: 58px minmax(0, 1fr) auto; gap: 9px; } .care-device__image { width: 58px; height: 58px; } .care-device__identity h2 { font-size: 15px; } .care-device__facts { grid-template-columns: 1fr; } .care-serial { align-items: stretch; flex-direction: column; } .care-supply { align-items: flex-start; flex-direction: column; gap: 5px; } .care-error { align-items: flex-start; flex-direction: column; } .care-rule__head { flex-direction: column; } .live-product { padding: 22px 14px 36px; } .live-product__actions { grid-template-columns: 1fr; } .live-product__specs dl > div { grid-template-columns: 1fr; gap: 4px; } }

@@ -4510,7 +4510,8 @@
                       "packageReceived",
                       "orderMatched",
                       "allItemsPresent",
-                      "conditionAssessed"
+                      "conditionAssessed",
+                      "notes"
                     ],
                     "properties": {
                       "packageReceived": {

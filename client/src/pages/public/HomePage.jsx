@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Star, Shield, Truck, Headphones, Award, ArrowLeftRight, Menu } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { listProducts, getProduct, categories as categoryApi } from "../../services/catalog-service.js";
 import { API_URL } from "../../services/http-client.js";
 import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import ProductCard from "../../components/ProductCard";
 import { groupCategories } from "../../utils/category-groups.js";
+import { redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
 
 // Danh mục nổi bật: 8 ô + ô "Xem thêm" thành lưới 3x3 ở trang chủ (theo slug, thứ tự cố định); còn lại nằm trong "Xem thêm".
 // Hình minh hoạ: client/public/categories/<slug>.svg
@@ -40,6 +41,7 @@ const reviews = [
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const orderService = useOrderService();
   const [products, setProducts] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
@@ -108,6 +110,7 @@ export default function HomePage() {
       await orderService.addCartItem(String(variant.id), 1);
       setCartMessage(`Đã thêm ${product.name} vào giỏ hàng.`);
     } catch (error) {
+      if (redirectToLoginOnUnauthorized(error, navigate, location)) return;
       setCartError(true);
       setCartMessage(error.message || "Không thể thêm sản phẩm vào giỏ hàng.");
     } finally {

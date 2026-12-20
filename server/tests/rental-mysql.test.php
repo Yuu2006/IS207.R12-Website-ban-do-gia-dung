@@ -381,7 +381,20 @@ if ($mode === 'test') {
     $service->transition($customerB, (int) $blocker2['id'], ['action' => 'cancel', 'version' => $blocker2['version'], 'reason' => 'Dọn lịch test']);
 
     // Deliver COD order, advance past end_date (2027-04-05) to 2027-04-08 (3 days late!)
+    // Too early: start 2027-04-02, today 2027-03-30 (> 1 day before start) -> 409 even with the COD flag
+    $currentClock = new DateTimeImmutable('2027-03-30 03:00:00', new DateTimeZone('UTC'));
+    rentalExpectError(fn () => $service->transition($warehouse, $codId, [
+        'action' => 'deliver', 'version' => $codConfirmed['version'], 'handoverNote' => 'Giao quá sớm', 'codCollected' => true,
+    ]), 409, 'DELIVERY_TOO_EARLY');
     $currentClock = new DateTimeImmutable('2027-04-02 03:00:00', new DateTimeZone('UTC'));
+    // COD must never count as collected unless the warehouse says so (missing flag and false both rejected)
+    rentalExpectError(fn () => $service->transition($warehouse, $codId, [
+        'action' => 'deliver', 'version' => $codConfirmed['version'], 'handoverNote' => 'Thiếu cờ thu COD',
+    ]), 422, 'COD_COLLECTION_REQUIRED');
+    rentalExpectError(fn () => $service->transition($warehouse, $codId, [
+        'action' => 'deliver', 'version' => $codConfirmed['version'], 'handoverNote' => 'Chưa thu COD', 'codCollected' => false,
+    ]), 422, 'COD_COLLECTION_REQUIRED');
+    rentalVerify($service->detail($sales, $codId)['rentalStatus'] === 'CONFIRMED' && $service->detail($sales, $codId)['paymentStatus'] === 'UNPAID', 'Rejected COD handover leaves order CONFIRMED + UNPAID');
     $codDelivered = $service->transition($warehouse, $codId, [
         'action' => 'deliver',
         'version' => $codConfirmed['version'],
@@ -397,6 +410,11 @@ if ($mode === 'test') {
     $lateReturned = $service->transition($warehouse, $codId, ['action' => 'return', 'version' => $overdueView['version']]);
     // 3 days * 200,000 * 1 = 600,000 late fee
     rentalVerify($lateReturned['settlement']['lateDays'] === 3 && $lateReturned['settlement']['lateFee'] === 600000, '3 days late fee = 600,000');
+
+    // MINOR_DAMAGE must state a deduction > 0 (validated before any state change)
+    rentalExpectError(fn () => $service->inspectRental($warehouse, $codId, [
+        'version' => $lateReturned['version'], 'condition' => 'MINOR_DAMAGE', 'damageFee' => 0, 'note' => 'Xước nhẹ',
+    ]), 422, 'INVALID_DAMAGE_FEE');
 
     // Inspect MAJOR_DAMAGE with 5,500,000 damage fee -> total deductions 6,100,000 > 5,000,000 deposit -> refund 0, amountOwed = 1,100,000 + RENTAL_WRITE_OFF!
     $majorInspected = $service->inspectRental($warehouse, $codId, [

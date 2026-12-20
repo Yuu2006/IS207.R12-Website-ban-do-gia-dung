@@ -6,6 +6,7 @@ import { Icon } from '../../components/order/OrderParts.jsx';
 import { requestApi } from '../../services/http-client.js';
 import {
   createRental,
+  formatDate,
   formatVnd,
   generateIdempotencyKey,
   quoteRental,
@@ -148,7 +149,7 @@ export default function RentalCheckoutPage() {
         window.location.assign(result.payment.redirectUrl);
         return;
       }
-      navigate(`/customer/rentals/${result.rental.id}`, { state: { created: true } });
+      navigate(`/account/rentals/${result.rental.id}`, { state: { created: true } });
     } catch (err) {
       const isUncertain = !err?.status || err.status >= 500;
       setUncertainSubmit(isUncertain);
@@ -285,7 +286,7 @@ export default function RentalCheckoutPage() {
                   <h2><span className="oc-section-icon"><Icon name="check" /></span>Điều khoản thuê & hoàn cọc</h2>
                   <ul className="list-disc space-y-1.5 pl-5 text-sm text-[#43474E]">
                     <li>Nhân viên kho lập biên bản tình trạng và chụp ảnh thực tế khi bàn giao và khi thu hồi.</li>
-                    <li>Trả trễ sau ngày kết thúc ({endDate}) sẽ tính phí trễ hạn theo đơn giá đã lưu trên đơn thuê.</li>
+                    <li>Trả trễ sau ngày kết thúc ({formatDate(endDate)}) sẽ tính phí trễ hạn theo đơn giá đã lưu trên đơn thuê.</li>
                     <li>Tiền hoàn cọc = Tiền cọc − Phí trễ hạn − Khấu trừ hư hỏng (nếu vượt tiền cọc sẽ ghi nhận khoản còn nợ để thu bổ sung).</li>
                     <li>Bạn có thể hủy đơn miễn phí trước khi thiết bị được xuất kho bàn giao.</li>
                   </ul>
@@ -331,7 +332,7 @@ export default function RentalCheckoutPage() {
                         <strong className="block text-[#1A1C1E]">{quote.productName}</strong>
                         <span className="text-xs text-[#667085]">SKU: {quote.sku}{quote.variantName ? ` · ${quote.variantName}` : ''}</span>
                         <div className="mt-1 text-xs text-[#022448]">
-                          Lịch thuê: <strong>{quote.startDate}</strong> → <strong>{quote.endDate}</strong> ({quote.rentalDays} ngày)
+                          Lịch thuê: <strong>{formatDate(quote.startDate)}</strong> → <strong>{formatDate(quote.endDate)}</strong> ({quote.rentalDays} ngày)
                         </div>
                         <div className="text-xs text-[#43474E]">
                           Số lượng: <strong>{quote.quantity} máy</strong> (còn trống {quote.availableUnits} máy)

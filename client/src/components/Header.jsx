@@ -154,13 +154,13 @@ export default function Header() {
       <div className="mx-auto flex h-16 max-w-page items-center justify-between gap-gutter-sm px-gutter-md sm:gap-gutter-lg lg:px-page-margin">
 
         {/* LOGO + NAVIGATION */}
-        <div className="flex items-center gap-gutter-xl">
+        <div className="flex items-center gap-gutter-md xl:gap-gutter-xl">
           <Link to="/" aria-label="HomeCare - Trang chủ" className="flex shrink-0 items-center gap-gutter-sm">
             <img src="/logo-mark.svg" alt="" className="h-9 w-9" />
             <span className="hidden font-display text-title-lg tracking-tight text-light-primary min-[400px]:inline">HomeCare</span>
           </Link>
 
-          <nav aria-label="Điều hướng chính" className="hidden items-center gap-gutter-xl lg:flex">
+          <nav aria-label="Điều hướng chính" className="hidden items-center gap-gutter-md lg:flex xl:gap-gutter-xl">
             {storefrontLinks.map(([path, label]) => {
               const active = activePath === path;
               return <Link
@@ -217,7 +217,7 @@ export default function Header() {
               className={iconBtn + " sm:w-auto sm:gap-gutter-xs sm:px-gutter-sm focus-visible:outline-2 focus-visible:outline-light-primary"}
             >
               <User size={20} />
-              <span className="hidden max-w-28 truncate text-label-md lg:inline">{user.fullName || "Tài khoản"}</span>
+              <span className="hidden max-w-28 truncate text-label-md xl:inline">{user.fullName || "Tài khoản"}</span>
               <ChevronDown size={14} aria-hidden="true" className={"hidden transition-transform sm:inline " + (accountOpen ? "rotate-180" : "")} />
             </button>
             {accountOpen && <div id="storefront-account-menu" role="menu" aria-label="Tài khoản" className="absolute right-0 top-full z-50 mt-gutter-xs w-60 rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-xs shadow-lg">
@@ -234,7 +234,7 @@ export default function Header() {
             className={iconBtn + (user ? " w-auto gap-gutter-sm px-gutter-sm" : "")}
           >
             <User size={20} />
-            {user && <span className="hidden max-w-28 truncate text-label-md lg:inline">{user.fullName || "Tài khoản"}</span>}
+            {user && <span className="hidden max-w-28 truncate text-label-md xl:inline">{user.fullName || "Tài khoản"}</span>}
           </Link>}
 
           <Link

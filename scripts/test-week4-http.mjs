@@ -24,13 +24,13 @@ function client() {
 }
 async function login(role) {
   const api = client(); await api('/auth/me');
-  await api(role === 'customer' ? '/auth/login' : '/auth/staff/login', { method: 'POST', body: { identifier: `${role}@example.test`, password: 'Demo@1234567890!' } });
+  await api(role === 'customer' ? '/auth/login' : '/auth/staff/login', { method: 'POST', body: { identifier: `${role}.homecare@gmail.com`, password: 'Demo@1234567890!' } });
   return api;
 }
 const anonymous = client();
 await anonymous('/api/installation-checklists?productId=1', { expected: 401 });
 const customer = client(); await customer('/auth/me');
-await customer('/auth/register', { method: 'POST', expected: 201, body: { fullName: 'Week4 isolated HTTP customer', email: `week4-${randomUUID()}@example.test`, password: 'Demo@1234567890!' } });
+await customer('/auth/register', { method: 'POST', expected: 201, body: { fullName: 'Week4 isolated HTTP customer', email: `week4-${randomUUID()}@gmail.com`, password: 'Demo@1234567890!' } });
 await customer('/users/me/addresses', { method: 'POST', expected: 201, body: { recipientName: 'Week4 demo receiver', phone: '0900000000', addressLine: 'Dia chi mo phong cho kiem thu', province: 'TP. Ho Chi Minh', isDefault: true } });
 const admin = await login('admin'), sales = await login('sales'), warehouse = await login('warehouse');
 const now = new Date();

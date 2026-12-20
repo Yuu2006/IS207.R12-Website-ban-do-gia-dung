@@ -3,6 +3,7 @@ import { AlertTriangle, ImagePlus, X } from 'lucide-react';
 import { Dialog } from '../../components/ui/Dialog.jsx';
 import { TermMeter } from '../../components/warranty/WarrantyParts.jsx';
 import { imageRules, methodLabels, newIdempotencyKey, readApiError, slotOptions, validateImages } from '../../components/warranty/warranty-labels.js';
+import DateField from '../../components/common/DateField.jsx';
 import { listAddresses } from '../../services/user-service.js';
 import { warrantyService } from '../../services/warranty-service.js';
 
@@ -123,7 +124,7 @@ export default function RepairRequestDialog({ warranty, onClose, onCreated }) {
 
       <div className="wr-grid-2">
         <div className="wr-field"><label htmlFor="wr-preferredDate">Ngày mong muốn <span aria-hidden="true">*</span></label>
-          <input id="wr-preferredDate" type="date" min={today} max={addMonths(today, 3)} value={form.preferredDate} onChange={event => set('preferredDate', event.target.value)} {...aria('preferredDate')} />{fieldError('preferredDate')}</div>
+          <DateField id="wr-preferredDate" min={today} max={addMonths(today, 3)} value={form.preferredDate} onChange={value => set('preferredDate', value)} {...aria('preferredDate')} />{fieldError('preferredDate')}</div>
         <div className="wr-field"><label htmlFor="wr-preferredSlot">Khung giờ</label>
           <select id="wr-preferredSlot" value={form.preferredSlot} onChange={event => set('preferredSlot', event.target.value)}>{slotOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
       </div>

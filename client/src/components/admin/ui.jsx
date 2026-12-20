@@ -17,15 +17,17 @@ export function Chips({ label, options, value, onChange, disabled = false }) {
 }
 
 // cols: [{ key, label, width, render(row) }]; bảng dạng lưới của template, cuộn ngang khi hẹp.
-export function DataTable({ label, cols, rows, rowKey, bare = false, empty }) {
+// nowrap: mỗi ô một dòng, chữ dài cắt bằng dấu "…" (col.title(row) cho tooltip đầy đủ); minCol: bề rộng tối thiểu của cột co giãn.
+export function DataTable({ label, cols, rows, rowKey, bare = false, empty, nowrap = false, minCol = 140, fit = false }) {
   const widths = cols.map(col => col.width || 'minmax(0, 1fr)');
   const style = { gridTemplateColumns: widths.join(' ') };
-  // Cột px giữ nguyên, cột co giãn tối thiểu 140px; thấp hơn thì bảng cuộn ngang thay vì bóp chữ.
-  const minWidth = widths.reduce((sum, width) => sum + (/^\d+px$/.test(width) ? parseInt(width, 10) : 140) + 16, 40);
-  const table = <div className="ad-scroll"><div role="table" aria-label={label} style={{ minWidth }}>
+  // Cột px giữ nguyên, cột co giãn tối thiểu minCol; thấp hơn thì bảng cuộn ngang thay vì bóp chữ.
+  // fit: không đặt minWidth, bảng co vừa khung và chữ tự xuống dòng.
+  const minWidth = fit ? undefined : widths.reduce((sum, width) => sum + (/^\d+px$/.test(width) ? parseInt(width, 10) : minCol) + 16, 40);
+  const table = <div className="ad-scroll"><div role="table" aria-label={label} className={nowrap ? 'ad-table--nowrap' : undefined} style={{ minWidth }}>
     <div role="row" className="ad-row ad-hd" style={style}>{cols.map(col => <span role="columnheader" key={col.key}>{col.label}</span>)}</div>
     {rows.length === 0 && empty && <div className="ad-empty-row" role="row"><div role="cell">{empty}</div></div>}
-    {rows.map(row => <div role="row" className="ad-row" style={style} key={rowKey(row)}>{cols.map(col => <div role="cell" key={col.key}>{col.render(row)}</div>)}</div>)}
+    {rows.map(row => <div role="row" className="ad-row" style={style} key={rowKey(row)}>{cols.map(col => <div role="cell" key={col.key} title={col.title?.(row)}>{col.render(row)}</div>)}</div>)}
   </div></div>;
   return bare ? table : <section className="hc-card ad-card">{table}</section>;
 }

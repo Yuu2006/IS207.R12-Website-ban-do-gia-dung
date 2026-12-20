@@ -34,4 +34,16 @@ reviewRejected(fn() => $service->createFollowup($customer, 9, ['milestoneDays' =
 $service->createFollowup($customer, 9, ['milestoneDays' => 30, 'context' => ['roomAreaM2' => 22, 'householdSize' => 3, 'usageFrequency' => 'DAILY', 'noisePerception' => 'QUIET', 'consumptionPerception' => 'AS_EXPECTED', 'cleaningEase' => 'EASY']]);
 reviewTest($model->followup['customerId'] === 27 && $model->followup['reviewId'] === 9 && $model->followup['milestone'] === 30, 'Valid REV-03 context should delegate without editing the original review.');
 reviewRejected(fn() => $service->setVisibility(['id' => 3], 2, ['isVisible' => false, 'reason' => '  ']), 422, 'Moderation requires a reason');
+// Validation errors name the field in errors.<field> and never leak the API field name into the message.
+foreach ([
+    'rating' => fn() => $service->create($customer, ['orderItemId' => 10, 'rating' => 6, 'content' => 'Good']),
+    'content' => fn() => $service->create($customer, ['orderItemId' => 10, 'rating' => 5, 'content' => '']),
+    'householdSize' => fn() => $service->createFollowup($customer, 9, ['milestoneDays' => 30, 'context' => ['roomAreaM2' => 22]]),
+    'reason' => fn() => $service->setVisibility(['id' => 3], 2, ['isVisible' => false]),
+] as $field => $call) {
+    $caught = null;
+    try { $call(); } catch (ApiException $error) { $caught = $error; }
+    reviewTest($caught !== null && array_keys($caught->errors) === [$field], "errors must name the field {$field}");
+    reviewTest(!str_contains($caught->getMessage(), $field), "message must not leak the field name {$field}");
+}
 echo "PASS review-service validation and dispatch\n";

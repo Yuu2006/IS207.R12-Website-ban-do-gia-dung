@@ -74,7 +74,7 @@ function listInventory(): void
                 )
             ";
 
-            $searchValue = '%' . $keyword . '%';
+            $searchValue = '%' . addcslashes($keyword, '\\%_') . '%';
 
             $params['search_name'] = $searchValue;
             $params['search_variant'] = $searchValue;

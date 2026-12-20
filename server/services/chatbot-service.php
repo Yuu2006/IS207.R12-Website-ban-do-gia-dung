@@ -43,8 +43,11 @@ final class ChatbotService
         $context = $this->validContext($input['context'] ?? null);
         $parsed = chatbotParse($message, $this->model->activeBrands());
 
-        $hasProductSlots = $parsed['categories'] !== [] || $parsed['budgetMax'] !== null || $parsed['budgetMin'] !== null || $parsed['criteria'] !== [] || $parsed['roomAreaM2'] !== null || $parsed['brandIds'] !== [];
-        if (!$hasProductSlots && !$parsed['compare']) {
+        $hasBudget = $parsed['budgetMax'] !== null || $parsed['budgetMin'] !== null;
+        $hasNonBudgetSlots = $parsed['categories'] !== [] || $parsed['criteria'] !== [] || $parsed['roomAreaM2'] !== null || $parsed['brandIds'] !== [];
+        $hasProductSlots = $hasBudget || $hasNonBudgetSlots;
+        // Câu chỉ có con số (không nhóm hàng/hãng/tiêu chí) vẫn thử FAQ trước: "phí lắp đặt 500k" không phải ngân sách mua máy.
+        if (!$hasNonBudgetSlots && !$parsed['compare']) {
             $faq = chatbotMatchFaq($message, $this->model->activeFaqs());
             if ($faq) return $this->answer('FAQ', 'ANSWERED', $faq['answer'], 'Bạn muốn hỏi thêm về chính sách nào, hay cần gợi ý sản phẩm?', $context, [
                 'faq' => ['id' => (string) $faq['id'], 'question' => $faq['question'], 'updatedAt' => str_replace(' ', 'T', (string) $faq['updated_at']) . 'Z'],

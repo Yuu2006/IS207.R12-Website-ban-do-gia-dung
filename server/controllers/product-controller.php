@@ -264,6 +264,19 @@ function updateProductRequest(int $id): void
         return;
     }
 
+    // JSON boolean hoặc 0/1; giá trị khác bị từ chối thay vì để MySQL báo lỗi 1366 (500).
+    if (array_key_exists('is_active', $input)) {
+        if (!in_array($input['is_active'], [true, false, 0, 1], true)) {
+            http_response_code(422);
+            echo json_encode([
+                'success' => false,
+                'message' => 'is_active chỉ nhận true/false hoặc 1/0.',
+            ], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        $input['is_active'] = (int) $input['is_active'];
+    }
+
     try {
         $pdo = db();
         $pdo->beginTransaction();
