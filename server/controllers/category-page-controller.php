@@ -6,7 +6,14 @@ require_once __DIR__ . '/../services/category-page-service.php';
 function categoryPageController(string $action, string|int $identifier): void
 {
     $service = new CategoryPageService(db());
-    if ($action === 'page') { respondJson($service->page((string) $identifier, $_GET)); return; }
+    if ($action === 'page') {
+        $customerId = null;
+        if (isset($_GET['room_profile_id']) && $_GET['room_profile_id'] !== '') {
+            $customerId = (int) requireSessionRole(['CUSTOMER'])['id'];
+        }
+        respondJson($service->page((string) $identifier, $_GET, $customerId));
+        return;
+    }
     $principal = requireAdmin();
     if ($action === 'get') { respondJson($service->presentation((int) $identifier)); return; }
     $body = file_get_contents('php://input', false, null, 0, 16385);

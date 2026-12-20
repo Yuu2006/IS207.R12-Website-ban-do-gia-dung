@@ -346,7 +346,7 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
       setAddingProductId("");
     }
   };
-  if (categorySlug && error) return <main className="min-h-screen bg-[#F7FAFC]">
+  if (categorySlug && error && categoryPage?.slug !== categorySlug) return <main className="min-h-screen bg-[#F7FAFC]">
     <StorefrontPageHero title={error.status === 404 ? "Không tìm thấy danh mục" : "Chưa thể tải danh mục"} image="" breadcrumbs={[{ label: "Sản phẩm", to: "/products" }, { label: "Danh mục" }]} />
     <div className="mx-auto max-w-7xl px-4 py-8" role="alert"><p>{error.message}</p><Link to="/products" className="underline">Xem tất cả sản phẩm</Link></div>
   </main>;

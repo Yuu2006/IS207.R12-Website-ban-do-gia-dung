@@ -6,7 +6,7 @@ export const categoryImageUrl = path => path?.startsWith('/uploads/') ? `${API_U
 
 // A dedicated category API owns the category scope and returns metadata with the filtered listing.
 export async function loadCategoryProductListing(slug, filters = {}) {
-  const allowed = ['keyword', 'brand_id', 'min_price', 'max_price', 'warranty_months', 'sort', 'page', 'page_size'];
+  const allowed = ['keyword', 'brand_id', 'min_price', 'max_price', 'warranty_months', 'sort', 'page', 'page_size', 'room_profile_id'];
   const query = new URLSearchParams(Object.entries(filters).filter(([key, value]) => allowed.includes(key) && value !== '' && value != null));
   const data = await requestApi(`/api/catalog/categories/${encodeURIComponent(slug)}?${query}`);
   const brands = data.facets.brands.map(brand => ({ ...brand, id: String(brand.id) })).sort((a, b) => a.name.localeCompare(b.name, "vi"));
