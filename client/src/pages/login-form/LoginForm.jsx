@@ -196,7 +196,7 @@ export default function LoginForm({ initialScreen = 'login' }) {
           <p className="switch-line">Đã có tài khoản? <button type="button" className="text-button" onClick={() => go('login')}>Đăng nhập</button></p>
         </section>
       </div>
-      <p className="switch-line footer-links"><Link to="/">Về trang chủ</Link></p>
+      <p className="switch-line footer-links"><Link className="auth-home-link" to="/" replace state={null} onClick={event => event.stopPropagation()}>Về trang chủ</Link></p>
     </div></div>
   </div></main>;
 }

@@ -1,0 +1,65 @@
+/* Customer NORDKASA palette for ADMIN, SALES, WAREHOUSE and TECHNICIAN. */
+#root .hc-app--staff {
+  --hc-primary: var(--color-light-primary);
+  --hc-primary-hover: var(--color-light-primary-container);
+  --hc-page: var(--color-light-surface);
+  --hc-card: var(--color-light-surface-lowest);
+  --hc-border: var(--color-light-outline-variant);
+  --hc-text: var(--color-light-on-surface);
+  --hc-text-muted: var(--color-light-on-surface-variant);
+  --hc-tint: var(--color-light-surface-low);
+  --oc-primary: var(--color-light-primary);
+  --oc-primary-hover: var(--color-light-primary-container);
+  --oc-text: var(--color-light-on-surface);
+  --oc-title: var(--color-light-on-surface);
+  --oc-muted: var(--color-light-on-surface-variant);
+  --oc-border: var(--color-light-outline-variant);
+}
+
+/* Light navigation mirrors the customer account menu. */
+#root .hc-app--staff .hc-sidebar {
+  background: var(--color-light-surface-lowest);
+  color: var(--color-light-on-surface);
+  border-right: 1px solid var(--color-light-outline-variant);
+}
+#root .hc-app--staff :is(.hc-sidebar nav a, .ad-nav-group-head, .hc-role small) { color: var(--color-light-on-surface-variant); }
+#root .hc-app--staff :is(.hc-sidebar nav a, .ad-nav-group-head):hover { background: var(--color-light-surface-low); color: var(--color-light-primary); }
+#root .hc-app--staff .hc-sidebar nav a.active { background: var(--color-status-progress); color: var(--color-light-primary); }
+#root .hc-app--staff .hc-role { color: var(--color-light-primary); }
+#root .hc-app--staff .hc-role-icon { background: var(--color-light-primary); color: var(--color-light-on-primary); }
+#root .hc-app--staff :is(.ad-brand-link, .ad-menu-toggle) { color: var(--color-light-primary); }
+#root .hc-app--staff .ad-brand-role { color: var(--color-light-on-surface-variant); }
+#root .hc-app--staff .ad-brand-link img { filter: none; }
+#root .hc-app--staff .hc-badge--dark { background: var(--color-light-primary); color: var(--color-light-on-primary); }
+#root .hc-app--staff .ad-logout { border-color: var(--color-light-outline-variant); }
+#root .hc-app--staff .hc-logout { color: var(--color-accent-sale); }
+#root .hc-app--staff .hc-logout:hover { background: var(--color-status-error); }
+
+#root .hc-app--staff :is(.hc-card, .oc-card, .ad-card) { background: var(--color-light-surface-lowest); border-color: var(--color-light-outline-variant); border-radius: 16px; }
+#root .hc-app--staff :is(.hc-table, .oc-table) { color: var(--color-light-on-surface); }
+#root .hc-app--staff :is(th, .payment-overview, .payment-history-events p) { background: var(--color-light-surface-low); }
+#root .hc-app--staff :is(td, th, .payment-overview, .payment-reference, .payment-history) { border-color: var(--color-light-outline-variant); }
+#root .hc-app--staff :is(.payment-total, .payment-reference-value) { color: var(--color-light-on-surface); }
+#root .hc-app--staff :is(.payment-field-label, .payment-history summary, .payment-history-events p) { color: var(--color-light-on-surface-variant); }
+
+/* Shared modules also appear in customer pages; scope their overrides to staff. */
+#root .hc-app--staff :is(.hc-button, .oc-button, .wr-btn) { background: var(--color-light-primary); border-color: var(--color-light-primary); color: var(--color-light-on-primary); border-radius: 6px; }
+#root .hc-app--staff :is(.hc-button, .oc-button, .wr-btn):hover:not(:disabled) { background: var(--color-light-primary-container); border-color: var(--color-light-primary-container); }
+#root .hc-app--staff :is(.hc-button--outline, .oc-button--outline, .wr-btn--outline) { background: var(--color-light-surface-lowest); border-color: var(--color-light-outline-variant); color: var(--color-light-on-surface); }
+#root .hc-app--staff :is(.hc-button--outline, .oc-button--outline, .wr-btn--outline):hover:not(:disabled) { background: var(--color-light-surface-low); border-color: var(--color-light-primary); color: var(--color-light-primary); }
+#root .hc-app--staff :is(.hc-button--danger, .oc-button--danger, .wr-btn--danger) { background: var(--color-light-surface-lowest); border-color: var(--color-accent-sale); color: var(--color-accent-sale); }
+#root .hc-app--staff :is(.hc-button--danger, .oc-button--danger, .wr-btn--danger):hover:not(:disabled) { background: var(--color-status-error); border-color: var(--color-accent-sale); color: var(--color-accent-sale); }
+/* Legacy order buttons declare their text color important. */
+#root .hc-app--staff .oc-button { color: var(--color-light-on-primary) !important; }
+#root .hc-app--staff .oc-button--outline { color: var(--color-light-on-surface) !important; }
+#root .hc-app--staff .oc-button--outline:hover:not(:disabled) { color: var(--color-light-primary) !important; }
+#root .hc-app--staff .oc-button--danger,
+#root .hc-app--staff .oc-button--danger:hover:not(:disabled) { color: var(--color-accent-sale) !important; }
+
+#root .hc-app--staff :is(.hc-badge, .oc-badge, .wr-badge, .rr-badge) { border-radius: 4px; }
+#root .hc-app--staff :is(.hc-badge--mute, .wr-badge--neutral) { background: var(--color-light-surface-container); color: var(--color-light-on-surface-variant); }
+#root .hc-app--staff :is(.hc-badge--warn, .oc-badge--pending, .wr-badge--warn, .rr-badge--requested, .payment-status) { background: var(--color-status-pending); color: var(--color-status-on-pending); }
+#root .hc-app--staff :is(.hc-badge--info, .oc-badge--confirmed, .oc-badge--preparing, .oc-badge--shipping, .wr-badge--info, .rr-badge--pending_manager) { background: var(--color-status-progress); color: var(--color-status-on-progress); }
+#root .hc-app--staff :is(.hc-badge--ok, .oc-badge--delivered, .oc-badge--completed, .wr-badge--success, .rr-badge--approved, .rr-badge--refunded, .payment-status[data-status="paid"], .payment-status[data-status="refunded"], .payment-status[data-status="partially_refunded"]) { background: var(--color-status-done); color: var(--color-status-on-done); }
+#root .hc-app--staff :is(.hc-badge--bad, .oc-badge--cancelled, .wr-badge--danger, .rr-badge--rejected, .payment-status[data-status="failed"], .payment-status[data-status="expired"]) { background: var(--color-status-error); color: var(--color-accent-sale); }
+#root .hc-app--staff :is(a, button, input, select, textarea, summary):focus-visible { outline-color: var(--color-light-primary); }

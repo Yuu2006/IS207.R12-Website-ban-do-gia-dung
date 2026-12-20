@@ -1,5 +1,7 @@
 # Kiểu chữ iCiel Gotham
 
+ADMIN, SALES, WAREHOUSE và TECHNICIAN dùng cùng font/token với CUSTOMER qua `.hc-app--staff` trong `typography.css`: tiêu đề trang 26/34px Bold, tiêu đề card 16/22px Medium, tiêu đề nhóm nhỏ 14/20px Medium, nội dung 14px và chú thích 12/18px. Nhãn bảng/trạng thái dùng 12px Medium, không ép viết hoa. Các mã giao dịch vẫn dùng monospace. Biểu đồ ECharts dùng Gotham và vẽ lại sau khi font nội bộ tải xong để tránh giữ font dự phòng trên canvas.
+
 Font được phục vụ nội bộ từ `client/src/assets/fonts/`, khai báo tại `client/src/styles/typography.css` và preload ở `client/index.html`. Vite tạo tên asset có hash khi build; trang không cần gọi Google Fonts.
 
 - Nội dung, bảng, form và chữ nhỏ: **Medium**. CSS weight 400–600 cùng dùng file Medium.
