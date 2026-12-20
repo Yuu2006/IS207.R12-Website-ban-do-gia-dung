@@ -144,3 +144,7 @@ Kiểm tra `http://localhost:8080/auth/me`: trả 200 với `user:null` khi chư
 - `php server/tests/db-setup.test.php`: kiểm bộ tách câu SQL và việc mọi file migration đều có trong `setup.php`. Không cần DB.
 - `node server/tests/run-order-mysql-tests.mjs` (cần `PHP_BIN`, `PHP_EXTENSION_DIR` với pdo_mysql/mbstring, `MYSQLD_BIN`): tạo datadir MySQL mới ngoài repo trên cổng ngẫu nhiên khác 3306, áp baseline và migration cần cho từng bộ test (đơn, thanh toán, TCO, bảo trì, chatbot, dashboard, wishlist), rồi dừng và xóa đúng datadir đó. Không kết nối hay reset MySQL đang chạy.
 - `test_cart_versions` và adapter SQL trong `server/tests/` chỉ là fixture kiểm thử, không dùng ở runtime.
+
+### 029_cod_deposits.sql
+
+Sau baseline + 008 + 014. Thêm snapshot tiền cọc, trạng thái, hạn 24 giờ, người/thời điểm đối soát vào orders; mặc định 0/NOT_REQUIRED nên không áp hồi tố đơn cũ. Tiền thu/hoàn nằm trong payment_events, không sửa migration cũ. Xem docs/api/COD-DEPOSITS.md; backup trước khi áp trên DB đã có dữ liệu.

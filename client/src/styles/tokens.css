@@ -1,4 +1,4 @@
-/* Teal First Project Design System: chỉ biến CSS, không có quy tắc toàn cục cho body/h1-h4 để không đổi giao diện các trang khác. Font tải ở index.html. */
+/* Teal First Project Design System: chỉ biến CSS, không có quy tắc toàn cục cho body/h1-h4 để không đổi giao diện các trang khác. Font iCiel Gotham nội bộ được khai báo ở typography.css. */
 :root{
 --teal-50:#EEF2F8;--teal-100:#D6E0F4;--teal-200:#ADC8F5;--teal-300:#8AA4CF;--teal-400:#5E7FB0;--teal-500:#3A5E8F;--teal-600:#022448;--teal-700:#1E3A5F;--teal-800:#01182F;--teal-900:#010F20;
 --coral-100:#FDE3DD;--coral-300:#F9AE9F;--coral-500:#F2765E;--coral-700:#B83B28;
@@ -14,10 +14,10 @@
 --border-subtle:var(--gray-200);--border-default:var(--gray-300);--border-strong:var(--gray-400);--border-brand:var(--teal-600);--border-focus:var(--teal-400);
 }
 :root{
---font-display:'Alata','Be Vietnam Pro','Nunito',system-ui,sans-serif;--font-body:'Be Vietnam Pro','Nunito',system-ui,-apple-system,'Segoe UI',sans-serif;--font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+--font-display:'iCiel Gotham','Segoe UI',system-ui,sans-serif;--font-body:'iCiel Gotham','Segoe UI',system-ui,sans-serif;--font-mono:ui-monospace,'SF Mono',Menlo,monospace;
 --text-xs:12px;--text-sm:14px;--text-md:16px;--text-lg:18px;--text-xl:20px;--text-2xl:24px;--text-3xl:30px;--text-4xl:38px;--text-5xl:48px;
 --leading-tight:1.2;--leading-snug:1.35;--leading-normal:1.55;--leading-relaxed:1.7;
---weight-regular:400;--weight-medium:500;--weight-semibold:600;--weight-bold:700;--weight-extrabold:800;
+--weight-regular:500;--weight-medium:500;--weight-semibold:500;--weight-bold:700;--weight-extrabold:700;--weight-caption:500;
 --tracking-tight:-0.01em;--tracking-normal:0;--tracking-wide:.04em;
 }
 :root{

@@ -89,3 +89,7 @@ Kiểm tra thủ công: tạo QR nhưng không chuyển tiền vẫn pending; sa
 Giới hạn: chưa chia nhiều lần trả tiền, chưa nhận thiếu/thừa tiền tự động, chưa hoàn tiền ngân hàng thật, chưa phát hành hóa đơn thuế/email; quyền xét duyệt trả hàng/hoàn tiền từ trả hàng phải được chốt riêng. Hoàn mô phỏng cho đơn đã hủy đã được triển khai theo chính sách ADMIN ở trên. Completed vẫn cần bridge thiết bị/bảo trì của module tương ứng. Không gọi “lãi gộp” bằng doanh thu trừ tiền nhập kho trong kỳ; báo cáo doanh thu/hoàn cần dùng ledger và chính sách ghi nhận đã thống nhất với TV3.
 
 Nguồn tích hợp: [VNPAY Sandbox 2.1.0](https://sandbox.vnpayment.vn/apis/docs/thanh-toan-pay/pay.html), [VietQR Quick Link](https://www.vietqr.io/).
+
+## COD có cọc 20%
+
+Xem [COD-DEPOSITS.md](COD-DEPOSITS.md): chỉ áp cho đơn COD mới có tổng sau giảm giá và phí giao >100.000.000đ, chờ cọc 24 giờ, xác nhận bằng ADMIN/SALES và ADMIN hoàn cọc mô phỏng khi hủy trước giao. Đây là ngoại lệ chia hai lần thu; các phương thức khác giữ luồng cũ. Cần migration 029.

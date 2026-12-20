@@ -34,6 +34,7 @@ if ($mode === 'init') {
     $pdo->exec($schema);
     $pdo->exec(file_get_contents(__DIR__ . '/../db/migrations/008_order_runtime.sql'));
     $pdo->exec(file_get_contents(__DIR__ . '/../db/migrations/014_payment_ledger.sql'));
+    $pdo->exec(file_get_contents(__DIR__ . '/../db/migrations/029_cod_deposits.sql'));
     $pdo->exec(file_get_contents(__DIR__ . '/../db/migrations/015_return_refund_reporting.sql'));
     $pdo->exec(file_get_contents(__DIR__ . '/../db/migrations/024_product_review_lifecycle.sql'));
     $pdo->exec(file_get_contents(__DIR__ . '/../db/migrations/025_return_line_items.sql'));

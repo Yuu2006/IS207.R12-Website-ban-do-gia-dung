@@ -1,6 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
 
-:root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; color: #17283a; background: #eef3f7; font-synthesis: none; }
+:root { font-family: var(--font-body); color: #17283a; background: #eef3f7; font-synthesis: none; }
 * { box-sizing: border-box; }
 html, body { min-width: 320px; }
 body { margin: 0; }
@@ -21,7 +20,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #7fb8d7; outline-
 .story-main { position: relative; z-index: 2; max-width: 410px; margin: clamp(50px, 7vw, 86px) 0 auto; }
 .eyebrow, .step { display: block; font-size: .73rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
 .eyebrow { margin-bottom: 20px; color: #add3e6; }
-.story h2, .page h1 { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; font-weight: 700; letter-spacing: -.045em; }
+.story h2, .page h1 { font-family: var(--font-body); font-weight: 700; letter-spacing: -.045em; }
 .story h2 { max-width: 12ch; margin: 0 0 22px; font-size: clamp(2.5rem, 3.8vw, 3.35rem); line-height: 1.22; }
 .story p { max-width: 36ch; margin: 0; color: #e2eef4; font-size: clamp(.88rem, 1.1vw, .96rem); line-height: 1.8; }
 .story-foot { position: relative; z-index: 2; color: #e2eef4; font-size: .76rem; }

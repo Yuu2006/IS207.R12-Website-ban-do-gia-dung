@@ -76,6 +76,7 @@ function orderTransition(array $order, array $principal, array $input): array
     if (!in_array($method, ['COD', 'VNPAY', 'BANK_TRANSFER'], true) || !in_array($payment, ['unpaid', 'pending', 'paid', 'failed', 'refunded', 'partially_refunded'], true)) {
         throw new ApiException(503, 'ORDER_DATA_INCOMPATIBLE', 'Dữ liệu thanh toán cần được chuẩn hóa.');
     }
+    if ($to !== 'cancelled' && orderMoney($order['deposit_amount'] ?? 0) > 0 && ($order['deposit_status'] ?? '') !== 'PAID') throw new ApiException(409, 'DEPOSIT_NOT_PAID', 'Cần xác nhận cọc 20% trước khi xử lý đơn.');
     if ($to === 'cancelled') {
         orderText($input['reason'] ?? '', 'reason', 1, 500);
     } elseif ((bool) $order['refund_required']) {
@@ -97,5 +98,5 @@ function orderTransition(array $order, array $principal, array $input): array
     }
     return ['from' => $from, 'to' => $to,
         'payment' => $method === 'COD' && $to === 'delivered' ? 'paid' : $payment,
-        'refundRequired' => $to === 'cancelled' && $payment === 'paid' || (bool) $order['refund_required']];
+        'refundRequired' => $to === 'cancelled' && ($payment === 'paid' || ($order['deposit_status'] ?? '') === 'PAID') || (bool) $order['refund_required']];
 }

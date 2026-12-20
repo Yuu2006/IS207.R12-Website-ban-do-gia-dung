@@ -259,9 +259,9 @@ export default function ProductListPage() {
           </nav>
 
           <h1
-            className="text-3xl font-bold text-[#1F2937]"
+            className="text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
             style={{
-              fontFamily: "'Be Vietnam Pro', sans-serif",
+              fontFamily: "var(--font-body)",
             }}
           >
             Sản phẩm
@@ -295,7 +295,7 @@ export default function ProductListPage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {facets.brands.length > 0 && (
                 <div className="sm:col-span-2 lg:col-span-3">
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Hãng</div>
+                  <div className="mb-3 text-sm font-medium text-[#64748B]">Hãng</div>
                   <div className="flex flex-wrap gap-2">
                     {facets.brands.map((brand) => (
                       <BrandTile key={brand.id} brand={brand} logo={logoByBrand.get(brand.id)} active={selectedBrands.includes(brand.id)} onToggle={() => toggleBrand(brand.id)} />
@@ -306,7 +306,7 @@ export default function ProductListPage() {
 
               {facets.priceBounds && priceDraft && (
                 <div>
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Khoảng giá</div>
+                  <div className="mb-3 text-sm font-medium text-[#64748B]">Khoảng giá</div>
                   <div className="mb-2 flex items-center justify-between text-sm font-medium tabular-nums text-[#1F2937]">
                     <span>{formatPrice(priceDraft[0])}</span>
                     <span>{formatPrice(priceDraft[1])}</span>
@@ -343,7 +343,7 @@ export default function ProductListPage() {
 
               {facets.warranties.length > 0 && (
                 <div>
-                  <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Thời hạn bảo hành</div>
+                  <div className="mb-3 text-sm font-medium text-[#64748B]">Thời hạn bảo hành</div>
                   <div className="flex flex-wrap gap-2">
                     {facets.warranties.map((months) => {
                       const label = `${months} tháng`;
@@ -443,7 +443,7 @@ export default function ProductListPage() {
                 {error.message}
               </div>
             ) : products.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+              <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {products.map((product) => (
                   <ProductCard
                     key={product.id}

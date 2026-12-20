@@ -14,3 +14,8 @@
 .payment-print-actions { display: flex; justify-content: flex-end; gap: 12px; }
 @media print { body:has(.payment-receipt-overlay) * { visibility: hidden; } .payment-receipt, .payment-receipt * { visibility: visible !important; } .payment-receipt-overlay { position: absolute; inset: 0; background: white; padding: 0; overflow: visible; } .payment-receipt { max-width: none; border-radius: 0; } .payment-print-actions { display: none; } }
 @media (max-width: 600px) { .payment-receipt-overlay { padding: 8px; } .payment-receipt { padding: 14px; font-size: 12px; } }
+
+/* Deposit information remains readable on narrow checkout and staff detail panels. */
+.oc-deposit-notice { padding: 16px; margin: 14px 0; border: 1px solid #b9cddd; border-radius: 12px; background: #f3f8fb; color: #022448; overflow-wrap: anywhere; }
+.oc-deposit-notice h3 { margin-top: 0; }
+.payment-demo-mark { display: flex; flex-direction: column; justify-content: center; gap: 12px; width: 180px; min-height: 180px; padding: 14px; border: 2px dashed #8aa5ba; border-radius: 12px; text-align: center; background: #f3f8fb; }

@@ -1,4 +1,4 @@
-.hc-chatbot-root { font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; color: #1f2937; }
+.hc-chatbot-root { font-family: var(--font-body); color: #1f2937; }
 .hc-chatbot-root *, .hc-chatbot-root *::before, .hc-chatbot-root *::after { box-sizing: border-box; }
 .hc-chatbot-launcher { position: fixed; right: 22px; bottom: 22px; z-index: 70; display: inline-flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 17px; border: 0; border-radius: 999px; background: #022448; color: #fff; box-shadow: 0 8px 26px rgba(15, 79, 101, .25); font-size: 13px; font-weight: 700; cursor: pointer; }
 .hc-chatbot-launcher:hover { background: #1E3A5F; }

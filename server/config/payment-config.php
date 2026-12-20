@@ -10,7 +10,7 @@ function bankTransferConfig(): array
     $account = getenv('BANK_TRANSFER_ACCOUNT_NO') ?: '';
     $name = trim(getenv('BANK_TRANSFER_ACCOUNT_NAME') ?: '');
     if (!preg_match('/^\d{6}$/D', $bin) || !preg_match('/^\d{6,30}$/D', $account) || $name === '' || strlen($name) > 120) throw new ApiException(503, 'BANK_NOT_CONFIGURED', 'Chuyển khoản chưa được cấu hình tài khoản nhận.');
-    return ['bankBin' => $bin, 'accountNo' => $account, 'accountName' => $name];
+    return ['bankBin' => $bin, 'accountNo' => $account, 'accountName' => $name] + (getenv('BANK_TRANSFER_DEMO') === '1' ? ['demo' => true] : []);
 }
 
 // Shipping policy is store configuration; checkout never accepts a fee from the client.
