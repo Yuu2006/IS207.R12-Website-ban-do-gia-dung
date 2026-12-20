@@ -84,7 +84,7 @@ export default function RoomProfiles() {
     } catch (error) { setRemoveState({ busy: false, error: error.message }); }
   };
 
-  return <section ref={section} id="fitcheck" className="hc-card" aria-labelledby="fitcheck-title">
+  return <section ref={section} id="fitcheck" className="hc-card scroll-mt-24" aria-labelledby="fitcheck-title">
     <div className="dt-section-head"><Ruler size={21} aria-hidden="true" /><div><h2 id="fitcheck-title">Hồ sơ FitCheck</h2><p className="hc-muted">Kích thước chỗ đặt trong nhà, dùng để kiểm tra và lọc sản phẩm. Nhập theo mm (32 cm = 320 mm), bỏ trống nếu chưa biết.</p></div></div>
     {loadError ? <><p className="hc-error" role="alert">{loadError}</p><button className="hc-button hc-button--outline" type="button" onClick={() => setReload(value => value + 1)}>Thử lại</button></>
       : rooms === null ? <p className="hc-muted" role="status">Đang tải hồ sơ FitCheck…</p>
