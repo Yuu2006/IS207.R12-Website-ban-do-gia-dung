@@ -7,7 +7,7 @@ export const searchChatbotCatalog = (query, options = {}) => {
   return requestApi(`/api/chatbot/catalog-search?${parameters}`);
 };
 
-// Rule-based reply; `context` is the slot state the previous reply returned (category, budget, brands, criteria).
+// Catalog/FAQ stay local; general replies may include aiGenerated/source. Context holds product slots only.
 export const sendChatbotMessage = (message, context = null) => requestApi('/api/chatbot/messages', { method: 'POST', body: context ? { message, context } : { message } });
 
 // Only ADMIN-approved ACTIVE FAQ questions are offered as quick chips.

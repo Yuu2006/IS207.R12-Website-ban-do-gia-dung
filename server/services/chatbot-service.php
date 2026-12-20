@@ -2,13 +2,15 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/chatbot-rules.php';
+require_once __DIR__ . '/chatbot-routing.php';
+require_once __DIR__ . '/gemini-service.php';
 
-// BOT-01..06 rule-based assistant over the live catalog and ADMIN-approved FAQ; no client-supplied price or stock is trusted.
+// BOT-01..06 uses live catalog/approved FAQ; optional Gemini handles general questions only.
 final class ChatbotService
 {
     private const FAQ_FIELDS = ['question', 'answer', 'keywords', 'status', 'sortOrder', 'expectedVersion'];
 
-    public function __construct(private ChatbotModel $model) {}
+    public function __construct(private ChatbotModel $model, private ?GeminiService $gemini = null) {}
 
     public function searchCatalog(array $query): array
     {
@@ -46,6 +48,22 @@ final class ChatbotService
         $hasBudget = $parsed['budgetMax'] !== null || $parsed['budgetMin'] !== null;
         $hasNonBudgetSlots = $parsed['categories'] !== [] || $parsed['criteria'] !== [] || $parsed['roomAreaM2'] !== null || $parsed['brandIds'] !== [];
         $hasProductSlots = $hasBudget || $hasNonBudgetSlots;
+        // Store questions take priority over parsed product words/numbers; unanswered store facts stay local.
+        if (chatbotWebOnly($message)) {
+            $faq = chatbotMatchFaq($message, $this->model->activeFaqs());
+            if ($faq) return $this->answer('FAQ', 'ANSWERED', $faq['answer'], '', $context, [
+                'faq' => ['id' => (string) $faq['id'], 'question' => $faq['question'], 'updatedAt' => str_replace(' ', 'T', (string) $faq['updated_at']) . 'Z'],
+            ]);
+            if (chatbotPolicyQuestion($message)) return $this->answer('UNKNOWN', 'NEEDS_CLARIFICATION', 'Mình chưa có thông tin được duyệt cho yêu cầu này. Vui lòng xem mục đơn hàng/chính sách trên website hoặc liên hệ cửa hàng để được xác nhận.', '', $context);
+        }
+        if (!$hasProductSlots && !$parsed['compare'] && !chatbotWebOnly($message)) {
+            // Match curated FAQ first, then send only the current general question (no history/context).
+            $faq = chatbotMatchFaq($message, $this->model->activeFaqs());
+            if (!$faq) {
+                $answer = ($this->gemini ?? new GeminiService())->reply(trim($message));
+                return $this->answer('GENERAL', $answer['state'], $answer['reply'], '', $context, ['source' => 'GEMINI', 'aiGenerated' => $answer['state'] === 'ANSWERED']);
+            }
+        }
         // Câu chỉ có con số (không nhóm hàng/hãng/tiêu chí) vẫn thử FAQ trước: "phí lắp đặt 500k" không phải ngân sách mua máy.
         if (!$hasNonBudgetSlots && !$parsed['compare']) {
             $faq = chatbotMatchFaq($message, $this->model->activeFaqs());

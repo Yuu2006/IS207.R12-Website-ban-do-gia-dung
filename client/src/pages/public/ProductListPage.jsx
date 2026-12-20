@@ -19,6 +19,7 @@ import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import BrandTile from "../../components/common/BrandTile.jsx";
 import FilterPopover from "../../components/common/FilterPopover.jsx";
 import ProductCard from "../../components/ProductCard";
+import StorefrontPageHero from "../../components/common/StorefrontPageHero.jsx";
 
 const ALL_PRICES = [0, Number.MAX_SAFE_INTEGER];
 
@@ -307,65 +308,30 @@ export default function ProductListPage({ promotionMode = false }) {
   };
   return (
     <main className="min-h-screen bg-[#F7FAFC]">
-      {/* PAGE HEADER */}
-      <section className="border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-6">
-          <nav aria-label="Đường dẫn" className="mb-2 flex items-center gap-2 text-sm text-[#64748B]">
-            <Link to="/" className="hover:text-[#022448]">
-              Trang chủ
-            </Link>
+      <StorefrontPageHero
+        title={promotionMode ? (activePromotion?.name || "Chương trình khuyến mãi Mùa lễ hội") : "Sản phẩm"}
+        description={promotionMode
+          ? (activePromotion?.description || "Săn ưu đãi chính hãng cho tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp.")
+          : "Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng đầu."}
+        breadcrumb={promotionMode ? "Mùa lễ hội" : "Sản phẩm"}
+        image="/categories/tu-lanh.jpg"
+      />
 
-            <span aria-hidden="true">/</span>
-
-            <span className="font-medium text-[#1F2937]" aria-current="page">
-              {promotionMode ? "Mùa lễ hội" : "Sản phẩm"}
+      {promotionMode && activePromotion && (
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 pt-6">
+          <span className="inline-flex items-center gap-1.5 rounded-sm bg-accent-sale/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-accent-sale">
+            <Tag size={14} aria-hidden="true" />
+            Mùa lễ hội
+            {activePromotion.max_discount_percent > 0 && ` · Giảm đến ${Math.round(activePromotion.max_discount_percent)}%`}
+          </span>
+          {remainingText && (
+            <span className="inline-flex items-center gap-2 rounded-lg border border-accent-sale/30 bg-accent-sale/5 px-3.5 py-2 text-sm font-semibold text-accent-sale">
+              <Clock size={16} aria-hidden="true" />
+              {remainingText}
             </span>
-          </nav>
-
-          {promotionMode ? (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <span className="inline-flex items-center gap-1.5 rounded-sm bg-accent-sale/10 px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-accent-sale">
-                  <Tag size={14} aria-hidden="true" />
-                  Mùa lễ hội
-                  {activePromotion?.max_discount_percent > 0 && ` · Giảm đến ${Math.round(activePromotion.max_discount_percent)}%`}
-                </span>
-                <h1
-                  className="mt-2 text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
-                  style={{ fontFamily: "var(--font-body)" }}
-                >
-                  {activePromotion ? activePromotion.name : "Chương trình khuyến mãi Mùa lễ hội"}
-                </h1>
-                <p className="mt-2 max-w-2xl text-sm text-[#64748B]">
-                  {activePromotion?.description || "Săn ưu đãi chính hãng cho tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp."}
-                </p>
-              </div>
-              {remainingText && (
-                <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-accent-sale/30 bg-accent-sale/5 px-3.5 py-2 text-sm font-semibold text-accent-sale sm:self-auto">
-                  <Clock size={16} aria-hidden="true" />
-                  <span>{remainingText}</span>
-                </div>
-              )}
-            </div>
-          ) : (
-            <>
-              <h1
-                className="text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
-                style={{
-                  fontFamily: "var(--font-body)",
-                }}
-              >
-                Sản phẩm
-              </h1>
-
-              <p className="mt-2 text-sm text-[#64748B]">
-                Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng
-                đầu.
-              </p>
-            </>
           )}
         </div>
-      </section>
+      )}
 
       {promotionMode && promotionState.loading ? (
         <div className="mx-auto max-w-7xl px-4 py-16 text-center text-sm text-[#64748B]" role="status">

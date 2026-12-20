@@ -9,7 +9,7 @@ $taskEnvFile = Join-Path $taskRepoRoot '.env'
 
 # Load only API settings as literal values; never execute .env or print credentials.
 if (Test-Path -LiteralPath $taskEnvFile) {
-    $taskAllowedSettings = @('DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'CLIENT_URL', 'APP_ENV', 'ORDER_STORAGE_MODE', 'VNPAY_TMN_CODE', 'VNPAY_HASH_SECRET', 'VNPAY_RETURN_URL', 'BANK_TRANSFER_BIN', 'BANK_TRANSFER_ACCOUNT_NO', 'BANK_TRANSFER_ACCOUNT_NAME', 'CHECKOUT_SHIPPING_VND', 'CHECKOUT_FREE_SHIPPING_MIN_VND', 'STORE_NAME', 'STORE_ADDRESS', 'STORE_PHONE', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_ADDRESS', 'MAIL_FROM_NAME', 'MAIL_ENCRYPTION')
+    $taskAllowedSettings = @('CHATBOT_GEMINI_ENABLED', 'GEMINI_API_KEY', 'GEMINI_MODEL', 'DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'CLIENT_URL', 'APP_ENV', 'ORDER_STORAGE_MODE', 'VNPAY_TMN_CODE', 'VNPAY_HASH_SECRET', 'VNPAY_RETURN_URL', 'BANK_TRANSFER_BIN', 'BANK_TRANSFER_ACCOUNT_NO', 'BANK_TRANSFER_ACCOUNT_NAME', 'CHECKOUT_SHIPPING_VND', 'CHECKOUT_FREE_SHIPPING_MIN_VND', 'STORE_NAME', 'STORE_ADDRESS', 'STORE_PHONE', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_ADDRESS', 'MAIL_FROM_NAME', 'MAIL_ENCRYPTION')
     foreach ($taskLine in Get-Content -LiteralPath $taskEnvFile -Encoding UTF8) {
         if ($taskLine -notmatch '^\s*([A-Z_]+)\s*=(.*)$') { continue }
         $taskKey = $Matches[1]
@@ -38,7 +38,7 @@ if (Test-Path -LiteralPath (Join-Path $taskExtensionDir 'php_pdo_mysql.dll')) {
     $taskLoadedModules = & $PhpBinary -m
     if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect PHP extensions.' }
     $taskPhpOptions += @('-d', "extension_dir=$taskExtensionDir")
-    foreach ($taskExtension in @('pdo_mysql', 'fileinfo', 'mbstring', 'gd')) {
+    foreach ($taskExtension in @('pdo_mysql', 'fileinfo', 'mbstring', 'gd', 'openssl')) {
         if ($taskExtension -notin $taskLoadedModules -and (Test-Path -LiteralPath (Join-Path $taskExtensionDir "php_$taskExtension.dll"))) {
             $taskPhpOptions += @('-d', "extension=$taskExtension")
         }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, ChevronRight, Package, Plus, RotateCcw, X } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Package, Plus, RotateCcw, X } from 'lucide-react';
 import { getProduct, getProductAttributes, listProducts } from '../../services/catalog-service.js';
 import { API_URL } from '../../services/http-client.js';
 import {
@@ -13,6 +13,7 @@ import {
   selectedComparisonProducts,
 } from '../../utils/product-comparison.js';
 import TcoComparison from '../../components/decision/TcoComparison.jsx';
+import StorefrontPageHero from '../../components/common/StorefrontPageHero.jsx';
 import './compare-page.css';
 
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 });
@@ -149,15 +150,14 @@ export default function ComparePage() {
   const tcoReady = selected.filter(Boolean).length >= 2;
 
   return <main className="compare-page">
+    <StorefrontPageHero
+      title="So sánh sản phẩm"
+      breadcrumb="So sánh"
+      description="Đặt 2–4 sản phẩm cùng loại cạnh nhau để xem giá, thông số và chi phí sở hữu."
+      image="/homecare-compare-hero.jpg"
+      imagePosition="center 65%"
+    />
     <div className="compare-container">
-      <nav className="compare-breadcrumb" aria-label="Đường dẫn">
-        <Link to="/">Trang chủ</Link><ChevronRight size={14} /><span>So sánh</span>
-      </nav>
-      <div className="compare-title">
-        <div><span className="compare-eyebrow">CHỌN SẢN PHẨM PHÙ HỢP</span><h1>So sánh sản phẩm</h1><p>Đặt 2–4 sản phẩm cùng loại cạnh nhau để xem giá, thông số và chi phí sở hữu.</p></div>
-        <ArrowLeftRight size={29} strokeWidth={1.7} aria-hidden="true" />
-      </div>
-
       {catalogLoading && <div className="compare-status" role="status">Đang tải danh sách sản phẩm…</div>}
       {catalogError && <div className="compare-status compare-error" role="alert"><p>{catalogError}</p><button type="button" onClick={() => setCatalogRetry(value => value + 1)}><RotateCcw size={15} /> Thử lại</button></div>}
       {!catalogLoading && !catalogError && <>
