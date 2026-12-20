@@ -206,7 +206,7 @@ export default function StaffLogin({ audience = 'staff' }) {
     </aside>
     <div className="staff-card">
     <div className="staff-card-top">
-      <span className="staff-kicker">KHÔI PHỤC TÀI KHOẢN</span>
+      <span className="staff-kicker">{view === 'login' ? 'TÀI KHOẢN NỘI BỘ' : 'KHÔI PHỤC TÀI KHOẢN'}</span>
       {stepIndex > 0 && stepIndex <= 3 && <ol className="staff-steps" aria-label="Tiến trình khôi phục">
         <li className={stepIndex >= 1 ? 'is-active' : ''}><span>1</span>Email</li>
         <li className={stepIndex >= 2 ? 'is-active' : ''}><span>2</span>Mã OTP</li>
@@ -215,13 +215,13 @@ export default function StaffLogin({ audience = 'staff' }) {
     </div>
     <div key={view} className={`staff-panel${leaving ? ' is-leaving' : ''}`}>
       {view === 'login' && <>
-        <h1 className="staff-centered">Đăng nhập</h1><p className="staff-intro staff-centered">Dành cho nhân viên và quản trị viên.</p>
+        <h1>Đăng nhập</h1><p className="staff-intro">Nhập email hoặc số điện thoại để truy cập khu vực quản trị và vận hành.</p>
         <form className="staff-form" noValidate onSubmit={login}>
-          <InputField id="identifier" label="Tên đăng nhập hoặc email" icon="user" value={values.identifier} onChange={value => change('identifier', value)} error={errors.identifier} autoComplete="username" />
-          <InputField id="password" label="Mật khẩu" icon="lock" type="password" value={values.password} onChange={value => change('password', value)} error={errors.password} autoComplete="current-password" />
+          <InputField id="identifier" label="Email hoặc số điện thoại" icon="contact" placeholder="vd: ten@email.com hoặc 09xxxxxxxx" value={values.identifier} onChange={value => change('identifier', value)} error={errors.identifier} autoComplete="username" />
+          <InputField id="password" label="Mật khẩu" icon="lock" type="password" placeholder="Nhập mật khẩu" value={values.password} onChange={value => change('password', value)} error={errors.password} autoComplete="current-password" />
           <div className="staff-link-row"><button className="staff-link" type="button" onClick={() => switchView('recover')}>Quên mật khẩu?</button></div>
           {serverError && <p className="staff-server-error" role="alert">{serverError}</p>}
-          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
+          <button className="staff-primary" type="submit" disabled={busy}>{busy ? 'Đang đăng nhập…' : 'Đăng nhập →'}</button>
         </form>
       </>}
 
@@ -259,7 +259,7 @@ export default function StaffLogin({ audience = 'staff' }) {
       </>}
 
       {view === 'done' && <div className="staff-complete"><span className="staff-check" aria-hidden="true">✓</span><h1>Đã đặt lại mật khẩu</h1><p className="staff-intro">Mật khẩu của bạn đã được cập nhật. Các phiên đăng nhập cũ đã tự động đăng xuất.</p><button className="staff-primary" type="button" onClick={() => navigate('/login')}>Đăng nhập ngay →</button></div>}
-      <p className="staff-foot-links"><Link to="/">Về trang chủ</Link><span>·</span><Link to="/login" state={location.state}>Quay lại đăng nhập</Link></p>
+      <p className="staff-foot-links"><Link to="/">Về trang chủ</Link>{view !== 'login' && <><span>·</span><Link to="/login" state={location.state}>Quay lại đăng nhập</Link></>}</p>
     </div>
   </div></div></main>;
 }

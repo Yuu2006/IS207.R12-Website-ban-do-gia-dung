@@ -1,8 +1,9 @@
-import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import Header from '../components/Header.jsx';
 import Footer from '../components/Footer.jsx';
 import ChatbotWidget from '../components/chatbot/ChatbotWidget.jsx';
 import AccountNav from '../components/account/AccountNav.jsx';
+import { RouteTransition } from '../routes/route-transition.jsx';
 import { roleHome, useAuth } from '../context/auth-context.js';
 import '../styles/account.css';
 
@@ -31,7 +32,7 @@ export default function CustomerAccountLayout() {
       {body || <div className="mx-auto w-full max-w-page px-gutter-md pb-section pt-gutter-lg lg:flex lg:items-start lg:gap-gutter-xl lg:px-page-margin lg:pt-gutter-xl">
         <aside className="hidden w-[260px] shrink-0 lg:sticky lg:top-24 lg:block"><AccountNav user={user} /></aside>
         <div className="mb-gutter-lg lg:hidden"><AccountNav user={user} variant="tabs" /></div>
-        <main className="acc-content min-w-0 flex-1"><Outlet /></main>
+        <main className="acc-content min-w-0 flex-1"><RouteTransition /></main>
       </div>}
     </div>
     <Footer />
