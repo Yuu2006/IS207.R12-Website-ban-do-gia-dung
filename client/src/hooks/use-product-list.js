@@ -1,8 +1,9 @@
 
 import { useEffect, useState } from "react";
 import { loadProductListing } from "../services/storefront-service.js";
+import { loadCategoryProductListing } from "../services/category-page-service.js";
 
-export function useProductList(filters, { enabled = true } = {}) {
+export function useProductList(filters, { enabled = true, categorySlug = "" } = {}) {
   const [data, setData] = useState({
     products: [],
     categories: [],
@@ -30,7 +31,7 @@ export function useProductList(filters, { enabled = true } = {}) {
       setError(null);
 
       try {
-        const result = await loadProductListing(filters);
+        const result = categorySlug ? await loadCategoryProductListing(categorySlug, filters) : await loadProductListing(filters);
 
         if (live) {
           setData(result);
@@ -53,6 +54,7 @@ export function useProductList(filters, { enabled = true } = {}) {
     };
   }, [
     enabled,
+    categorySlug,
     filters.keyword,
     filters.category_id,
     filters.brand_id,

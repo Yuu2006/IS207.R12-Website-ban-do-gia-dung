@@ -367,3 +367,5 @@ FIT-02 tuần 4 thêm migration 021: `installation_checklists` FK tới `users`,
 | Rating/context review | `product_reviews.idx_reviews_context_rating`; `product_review_followups.uq_review_followup_milestone` |
 
 Đã kiểm bằng `EXPLAIN` trên dữ liệu seed: trước migration 020, lọc `orders.placed_at` quét toàn bảng và gom lịch sử `COMPLETED` quét toàn index; sau 020 lần lượt dùng `range` và `ref`. Bảng catalog (~60 sản phẩm, ~70 SKU) quét toàn bảng vẫn nhanh nên chưa thêm index cho cảnh báo tồn.
+
+Trang danh mục: migration 031 thêm quan hệ `categories (1) — (0..1) category_presentations`, với `updated_by → users.id`. Chi tiết cột và cách áp: [CATEGORY-PAGES.md](CATEGORY-PAGES.md).

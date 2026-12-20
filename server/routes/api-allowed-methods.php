@@ -35,6 +35,8 @@ function apiAllowedMethods(string $path): ?string
         ['#^/api/brands/[1-9][0-9]{0,18}$#D', 'GET, PUT, DELETE'],
         ['#^/api/care-tasks/[1-9][0-9]{0,18}/complete$#D', 'POST'],
         ['#^/api/care-tasks/[1-9][0-9]{0,18}/postpone$#D', 'POST'],
+        ['#^/api/catalog/categories/[a-zA-Z0-9-]{1,180}$#D', 'GET'],
+        ['#^/api/admin/categories/[1-9][0-9]{0,18}/presentation$#D', 'GET, PATCH'],
         ['#^/api/categories$#D', 'GET, POST'],
         ['#^/api/categories/[1-9][0-9]{0,18}$#D', 'GET, PUT, DELETE'],
         ['#^/api/categories/[1-9][0-9]{0,18}/attributes$#D', 'GET, POST'],

@@ -1,3 +1,4 @@
+import CategoryPage from '../pages/public/CategoryPage.jsx';
 import { Routes, Route, Outlet, Navigate, Link, useLocation, useNavigationType } from 'react-router-dom';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { RouteTransition, RouteTransitionContext } from './route-transition.jsx';
@@ -143,7 +144,7 @@ export default function AppRoutes() {
   return <RouteTransitionContext.Provider value={{ pathname: displayLocation.pathname, direction }}>
     <div className={isAuthPath ? 'hc-bg-blurred' : undefined} aria-hidden={isAuthPath || undefined}>
       <Routes location={displayLocation}>
-        <Route element={<PublicLayout />}><Route path="/" element={<HomePage />} /><Route path="/products" element={<ProductListPage />} /><Route path="/sale" element={<ProductListPage promotionMode />} /><Route path="/sale/:slug" element={<ProductListPage promotionMode />} /><Route path="/products/:id" element={<LiveCatalogProductPage />} /><Route path="/catalog/products/:id" element={<LiveCatalogProductPage />} /><Route path="/rentals" element={<RentalsPage />} /><Route path="/compare" element={<ComparePage />} /><Route path="/warranty" element={<WarrantyPage />} /></Route>
+        <Route element={<PublicLayout />}><Route path="/" element={<HomePage />} /><Route path="/products" element={<ProductListPage />} /><Route path="/products/category/:categorySlug" element={<CategoryPage />} /><Route path="/sale" element={<ProductListPage promotionMode />} /><Route path="/sale/:slug" element={<ProductListPage promotionMode />} /><Route path="/products/:id" element={<LiveCatalogProductPage />} /><Route path="/catalog/products/:id" element={<LiveCatalogProductPage />} /><Route path="/rentals" element={<RentalsPage />} /><Route path="/compare" element={<ComparePage />} /><Route path="/warranty" element={<WarrantyPage />} /></Route>
         <Route element={<CustomerAccountLayout />}>
           <Route path="/account" element={<AccountOverview />} /><Route path="/account/profile" element={<ProfilePage />} /><Route path="/account/addresses" element={<AddressesPage />} />
           <Route path="/account/orders" element={<AccountOrders />} /><Route path="/account/orders/:orderId" element={<AccountOrders />} /><Route path="/account/wishlist" element={<Wishlist />} />

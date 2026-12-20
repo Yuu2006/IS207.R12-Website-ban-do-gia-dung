@@ -162,3 +162,7 @@ Muốn dựng lại từ đầu: tạo DB `homecare_dashboard_sample` (script n�
 ### 029_cod_deposits.sql
 
 Sau baseline + 008 + 014. Thêm snapshot tiền cọc, trạng thái, hạn 24 giờ, người/thời điểm đối soát vào orders; mặc định 0/NOT_REQUIRED nên không áp hồi tố đơn cũ. Tiền thu/hoàn nằm trong payment_events, không sửa migration cũ. Xem docs/api/COD-DEPOSITS.md; backup trước khi áp trên DB đã có dữ liệu.
+
+### 031_category_presentations.sql
+
+Bổ sung metadata ảnh/mô tả trang riêng theo slug danh mục, FK categories/users. Không seed lại catalog hoặc sửa dữ liệu đăng nhập. Xem [schema](../../docs/database/CATEGORY-PAGES.md) và [API/cách kiểm tra](../../docs/api/CATEGORY-PAGES.md).

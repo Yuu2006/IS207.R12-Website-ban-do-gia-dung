@@ -10,7 +10,8 @@ import ProductCard from "../../components/ProductCard";
 import HomeHero from "../../components/home/HomeHero.jsx";
 import HomeCategoryImage from "../../components/home/HomeCategoryImage.jsx";
 import "../../components/home/HomeCategories.css";
-import { groupCategories } from "../../utils/category-groups.js";
+import { categoryPath } from '../../utils/category-path.js';
+import { groupCategories, visibleCategories } from "../../utils/category-groups.js";
 import { redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
 
 // Tám danh mục nổi bật và ô khám phá lớn trong lưới ảnh; danh mục còn lại mở qua "Xem thêm".
@@ -112,8 +113,9 @@ export default function HomePage() {
     return () => { active = false; };
   }, []);
 
+  const publicCategories = visibleCategories(allCategories);
   const featuredCategories = FEATURED
-    .map((slug) => ({ category: allCategories.find((item) => item.slug === slug) }))
+    .map((slug) => ({ category: publicCategories.find((item) => item.slug === slug) }))
     .filter((item) => item.category);
   const groups = groupCategories(allCategories);
 
@@ -218,7 +220,7 @@ export default function HomePage() {
 
         <div className="home-categories-grid">
           {featuredCategories.map(({ category }) => (
-            <Link key={category.id} to={`/products?category=${category.id}`} aria-label={category.name} className="group home-category-tile">
+            <Link key={category.id} to={categoryPath(category)} aria-label={category.name} className="group home-category-tile">
               <HomeCategoryImage slug={category.slug} immersive />
               <span className="home-category-tile__label">{category.name}</span>
             </Link>
@@ -237,7 +239,7 @@ export default function HomePage() {
                 <ul className="space-y-gutter-xs">
                   {group.items.map((category) => (
                     <li key={category.id}>
-                      <Link to={`/products?category=${category.id}`} className="text-body-sm text-light-on-surface-variant hover:text-light-primary hover:underline">{category.name}</Link>
+                      <Link to={categoryPath(category)} className="text-body-sm text-light-on-surface-variant hover:text-light-primary hover:underline">{category.name}</Link>
                     </li>
                   ))}
                 </ul>

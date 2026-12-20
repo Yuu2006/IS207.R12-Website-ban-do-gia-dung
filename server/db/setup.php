@@ -44,6 +44,7 @@ function setupMigrations(): array
         ['name' => '029_auth_otp_requests', 'probe' => ['table', 'auth_otp_requests']],
         ['name' => '029_cod_deposits', 'probe' => ['column', 'orders', 'deposit_amount']],
         ['name' => '030_promotions', 'probe' => ['table', 'promotions']],
+        ['name' => '031_category_presentations', 'probe' => ['table', 'category_presentations']],
     ];
 }
 

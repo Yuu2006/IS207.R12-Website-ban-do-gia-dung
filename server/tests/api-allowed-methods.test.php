@@ -13,6 +13,7 @@ function samplePaths(string $pattern): array
 {
     $pattern = preg_replace('/^#\^|\$#D?$/', '', $pattern);
     $pattern = str_replace(['(\d+)', '(\d{1,19})', '([1-9][0-9]{0,18})', '([1-9][0-9]{0,19})'], '1', $pattern);
+    $pattern = str_replace('([a-zA-Z0-9-]{1,180})', 'may-giat', $pattern);
     $paths = [$pattern];
     while (true) {
         $next = [];
