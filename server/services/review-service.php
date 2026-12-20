@@ -42,8 +42,14 @@ final class ReviewService
     // Returns reviewable order lines plus due REV-03 reflection windows for this customer and product.
     public function eligible(array $actor, array $query): array
     {
-        $this->onlyKeys($query, ['productId']);
-        $productId = $this->positiveInt($query['productId'] ?? null, 'productId');
+        $this->onlyKeys($query, ['productId', 'orderId']);
+        $hasProduct = isset($query['productId']) && $query['productId'] !== '';
+        $hasOrder = isset($query['orderId']) && $query['orderId'] !== '';
+        if ($hasOrder) {
+            $orderId = $this->positiveInt($query['orderId'], 'orderId');
+            return ['items' => $this->model->eligibleOrderItems((int) $actor['id'], $orderId), 'maxImages' => $this->maxImages];
+        }
+        $productId = $this->positiveInt($hasProduct ? $query['productId'] : null, 'productId');
         return ['items' => $this->model->eligibleItems((int) $actor['id'], $productId), 'maxImages' => $this->maxImages];
     }
 
@@ -105,14 +111,14 @@ final class ReviewService
 
     private function photos(mixed $value): array
     {
-        if (!is_array($value) || (array_is_list($value) === false && $value !== [])) $this->fail('photos', 'Danh sách ảnh không hợp lệ.');
-        if (count($value) > $this->maxImages) $this->fail('photos', "Mỗi đánh giá được đính kèm tối đa {$this->maxImages} ảnh.");
+        if (!is_array($value) || (array_is_list($value) === false && $value !== [])) $this->fail('photos', 'Danh sách ảnh/video không hợp lệ.');
+        if (count($value) > $this->maxImages) $this->fail('photos', "Mỗi đánh giá được đính kèm tối đa {$this->maxImages} tệp ảnh/video.");
         $photos = [];
         foreach ($value as $url) {
-            if (!is_string($url) || !preg_match('#^/uploads/reviews/[a-f0-9]{32}\.(jpg|png|webp)$#D', $url)) $this->fail('photos', 'Ảnh đánh giá phải được tải lên HomeCare trước khi gửi.');
+            if (!is_string($url) || !preg_match('#^/uploads/reviews/[a-f0-9]{32}\.(jpg|png|webp|mp4|webm|mov)$#D', $url)) $this->fail('photos', 'Ảnh/video đánh giá phải được tải lên HomeCare trước khi gửi.');
             $photos[] = $url;
         }
-        if (count(array_unique($photos)) !== count($photos)) $this->fail('photos', 'Danh sách ảnh không được trùng.');
+        if (count(array_unique($photos)) !== count($photos)) $this->fail('photos', 'Danh sách ảnh/video không được trùng.');
         return $photos;
     }
 
