@@ -6,7 +6,7 @@ require_once __DIR__ . '/../utils/catalog-audit.php';
 require_once __DIR__ . '/../utils/response.php';
 
 /**
- * Chuẩn hóa mốc ngày/giờ (YYYY-MM-DD theo giờ VN hoặc YYYY-MM-DD HH:MM:SS / ISO) sang UTC DATETIME.
+ * Chuẩn hóa mốc ngày/giờ (YYYY-MM-DD hoặc YYYY-MM-DD[T ]HH:MM[:SS] theo giờ VN, hoặc ISO có múi giờ) sang UTC DATETIME.
  */
 function parsePromotionDatetime(string $raw, bool $endOfDay): ?string
 {
@@ -21,6 +21,15 @@ function parsePromotionDatetime(string $raw, bool $endOfDay): ?string
     if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) === 1) {
         $dt = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value . ($endOfDay ? ' 23:59:59' : ' 00:00:00'), $vn);
         if (!$dt || $dt->format('Y-m-d') !== $value) {
+            return null;
+        }
+        return $dt->setTimezone($utc)->format('Y-m-d H:i:s');
+    }
+
+    if (preg_match('/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::(\d{2}))?$/', $value, $m) === 1) {
+        $seconds = $m[3] ?? ($endOfDay ? '59' : '00');
+        $dt = DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', "{$m[1]} {$m[2]}:{$seconds}", $vn);
+        if (!$dt || $dt->format('Y-m-d H:i') !== "{$m[1]} {$m[2]}") {
             return null;
         }
         return $dt->setTimezone($utc)->format('Y-m-d H:i:s');

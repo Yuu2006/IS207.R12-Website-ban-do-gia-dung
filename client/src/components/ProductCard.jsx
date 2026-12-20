@@ -99,7 +99,7 @@ export default function ProductCard({
             type="button"
             onClick={() => onAddToCart(product)}
             disabled={unavailable}
-            className="absolute bottom-6 right-2 flex h-8 w-8 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-lowest text-light-on-surface transition-colors duration-120 hover:bg-light-primary hover:text-light-on-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="absolute bottom-2 right-2 flex h-8 w-8 items-center justify-center rounded-full border border-light-outline-variant bg-light-surface-lowest text-light-on-surface transition-colors duration-120 hover:bg-light-primary hover:text-light-on-primary disabled:cursor-not-allowed disabled:opacity-50"
             title={!product.inStock ? "Sản phẩm hết hàng" : product.variant_count > 1 ? "Chọn SKU trên trang chi tiết" : "Thêm vào giỏ hàng"}
             aria-label={!product.inStock ? `Hết hàng: ${product.name}` : `Thêm ${product.name} vào giỏ hàng`}
           >
@@ -107,8 +107,8 @@ export default function ProductCard({
           </button>
         </div>
 
-        {/* CONTENT: khối chữ bo tròn, nổi lên đè nhẹ lên ảnh */}
-        <div className={`${css.customerContent} relative z-10 -mt-gutter-md flex flex-1 flex-col justify-between border border-light-outline-variant bg-light-surface-lowest shadow-md`}>
+        {/* CONTENT: chữ nằm phẳng trực tiếp trên cùng nền chung của thẻ với ảnh */}
+        <div className={`${css.customerContent} ${css.customerContentFlat} flex flex-1 flex-col justify-between`}>
         <div className={css.customerDetails}>
           {product.brand && <p className={css.customerBrand} title={product.brand}>{product.brand}</p>}
           <button type="button" onClick={() => navigate(product.id)} className="text-left">

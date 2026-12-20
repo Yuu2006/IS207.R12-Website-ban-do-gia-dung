@@ -1,5 +1,5 @@
-import { Pencil, Percent, Plus, Power, Shuffle, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Calendar, Check, Pencil, Percent, Plus, Power, RotateCcw, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Modal from '../../components/admin/Modal.jsx';
 import { DataTable, EmptyCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import DateField from '../../components/common/DateField.jsx';
@@ -14,19 +14,69 @@ import {
 } from '../../services/promotion-service.js';
 import { slugify } from '../../utils/slugify.js';
 
-// Quy đổi UTC DATETIME từ MySQL sang ngày ISO YYYY-MM-DD theo giờ Việt Nam để DateField hiển thị dd/mm/yyyy.
-function utcToVnDateIso(utcString) {
+// Quy đổi UTC DATETIME từ MySQL sang chuỗi ISO YYYY-MM-DDTHH:MM theo giờ Việt Nam để DateField hiển thị dd/mm/yyyy hh:mm.
+function utcToVnDateTimeIso(utcString) {
   if (!utcString) return '';
   const dt = new Date(`${String(utcString).replace(' ', 'T')}Z`);
   if (Number.isNaN(dt.getTime())) return '';
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(dt);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(dt).map(part => [part.type, part.value]),
+  );
+  const hour = parts.hour === '24' ? '00' : parts.hour;
+  return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}`;
 }
 
-function formatVnDate(utcString) {
+function formatVnDateTime(utcString) {
   if (!utcString) return '—';
   const dt = new Date(`${String(utcString).replace(' ', 'T')}Z`);
   if (Number.isNaN(dt.getTime())) return String(utcString);
-  return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' }).format(dt);
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(dt);
+}
+
+// Kết hợp DateField (hiển thị dd/mm/yyyy hh:mm chuẩn Việt Nam) với nút mở bộ chọn ngày giờ bằng chuột.
+function DateTimePickerField({ id, value, onChange, min, disabled, invalid }) {
+  const nativeRef = useRef(null);
+  function openPicker() {
+    const input = nativeRef.current;
+    if (!input || disabled) return;
+    if (typeof input.showPicker === 'function') input.showPicker();
+    else input.focus();
+  }
+  return (
+    <div className="ad-datetime-wrap">
+      <DateField id={id} withTime value={value} min={min} disabled={disabled} aria-invalid={invalid || undefined} onChange={onChange} />
+      <input
+        ref={nativeRef}
+        type="datetime-local"
+        tabIndex={-1}
+        aria-hidden="true"
+        className="ad-datetime-native"
+        value={value && value.length >= 16 ? value.slice(0, 16) : ''}
+        min={min && min.length >= 16 ? min.slice(0, 16) : undefined}
+        disabled={disabled}
+        onChange={event => onChange(event.target.value)}
+      />
+      <button type="button" className="ad-datetime-btn" aria-label="Chọn ngày và giờ" title="Chọn ngày và giờ" disabled={disabled} onClick={openPicker}>
+        <Calendar size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
 }
 
 function promotionStatusMeta(item) {
@@ -63,7 +113,8 @@ export default function PromotionAdminPage() {
   const [form, setForm] = useState(emptyForm);
   const [fieldErrors, setFieldErrors] = useState({});
   const [skuSearch, setSkuSearch] = useState('');
-  const [randomCount, setRandomCount] = useState('12');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [newlyAddedIds, setNewlyAddedIds] = useState(() => new Set());
 
   const loadList = useCallback(async () => {
     setError('');
@@ -96,6 +147,8 @@ export default function PromotionAdminPage() {
     setEditingId(null);
     setSlugTouched(false);
     setSkuSearch('');
+    setPickerOpen(false);
+    setNewlyAddedIds(new Set());
     setForm(emptyForm());
     setModalOpen(true);
     try { await ensureSkuOptions(); } catch (err) { setError(err.message || 'Không tải được danh sách SKU.'); }
@@ -111,12 +164,14 @@ export default function PromotionAdminPage() {
       setEditingId(detail.id);
       setSlugTouched(true);
       setSkuSearch('');
+      setPickerOpen(false);
+      setNewlyAddedIds(new Set());
       setForm({
         name: detail.name || '',
         slug: detail.slug || '',
         description: detail.description || '',
-        starts_at: utcToVnDateIso(detail.starts_at),
-        ends_at: utcToVnDateIso(detail.ends_at),
+        starts_at: utcToVnDateTimeIso(detail.starts_at),
+        ends_at: utcToVnDateTimeIso(detail.ends_at),
         is_active: Boolean(detail.is_active),
         items: (detail.items || []).map(item => ({
           variant_id: item.variant_id,
@@ -155,20 +210,18 @@ export default function PromotionAdminPage() {
 
   const selectedIds = useMemo(() => new Set(form.items.map(item => item.variant_id)), [form.items]);
 
-  const availableSkus = useMemo(() => {
+  const pickerSkus = useMemo(() => {
     const q = skuSearch.trim().toLowerCase();
     return skuOptions
-      .filter(opt => !selectedIds.has(opt.variant_id))
       .filter(opt => !q || `${opt.sku} ${opt.product_code} ${opt.product_name} ${opt.variant_name}`.toLowerCase().includes(q))
-      .slice(0, 25);
-  }, [skuOptions, selectedIds, skuSearch]);
+      .slice(0, 60);
+  }, [skuOptions, skuSearch]);
 
   function addSku(opt) {
     if (selectedIds.has(opt.variant_id)) return;
     setForm(current => ({
       ...current,
       items: [
-        ...current.items,
         {
           variant_id: opt.variant_id,
           sku: opt.sku,
@@ -179,8 +232,14 @@ export default function PromotionAdminPage() {
           stock_quantity: Number(opt.stock_quantity),
           discount_percent: '25',
         },
+        ...current.items,
       ],
     }));
+    setNewlyAddedIds(current => {
+      const next = new Set(current);
+      next.add(opt.variant_id);
+      return next;
+    });
   }
 
   function removeSku(variantId) {
@@ -188,6 +247,21 @@ export default function PromotionAdminPage() {
       ...current,
       items: current.items.filter(item => item.variant_id !== variantId),
     }));
+    setNewlyAddedIds(current => {
+      if (!current.has(variantId)) return current;
+      const next = new Set(current);
+      next.delete(variantId);
+      return next;
+    });
+  }
+
+  function undoAllNewlyAdded() {
+    if (newlyAddedIds.size === 0) return;
+    setForm(current => ({
+      ...current,
+      items: current.items.filter(item => !newlyAddedIds.has(item.variant_id)),
+    }));
+    setNewlyAddedIds(new Set());
   }
 
   function updateDiscount(variantId, value) {
@@ -195,50 +269,6 @@ export default function PromotionAdminPage() {
       ...current,
       items: current.items.map(item => (item.variant_id === variantId ? { ...item, discount_percent: value } : item)),
     }));
-  }
-
-  // Chọn ngẫu nhiên N SKU còn hàng (ưu tiên mỗi sản phẩm 1 SKU) và gán % giảm ngẫu nhiên trong khoảng 20–50%.
-  function pickRandomSkus() {
-    const count = Math.max(1, Math.min(50, Number.parseInt(randomCount, 10) || 12));
-    const inStock = skuOptions.filter(opt => Number(opt.stock_quantity) > 0);
-    const pool = [...(inStock.length >= count ? inStock : skuOptions)];
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
-
-    const picked = [];
-    const usedProducts = new Set();
-    for (const opt of pool) {
-      if (picked.length >= count) break;
-      if (usedProducts.has(opt.product_id)) continue;
-      usedProducts.add(opt.product_id);
-      picked.push(opt);
-    }
-    if (picked.length < count) {
-      const pickedIds = new Set(picked.map(item => item.variant_id));
-      for (const opt of pool) {
-        if (picked.length >= count) break;
-        if (pickedIds.has(opt.variant_id)) continue;
-        pickedIds.add(opt.variant_id);
-        picked.push(opt);
-      }
-    }
-
-    const nextItems = picked.map(opt => {
-      const pct = 20 + Math.floor(Math.random() * 7) * 5; // 20, 25, 30, 35, 40, 45, 50
-      return {
-        variant_id: opt.variant_id,
-        sku: opt.sku,
-        product_id: opt.product_id,
-        product_name: opt.product_name,
-        variant_name: opt.variant_name,
-        price: Number(opt.price),
-        stock_quantity: Number(opt.stock_quantity),
-        discount_percent: String(pct),
-      };
-    });
-    setForm(current => ({ ...current, items: nextItems }));
   }
 
   async function handleSave(event) {
@@ -286,8 +316,8 @@ export default function PromotionAdminPage() {
     {
       key: 'window',
       label: 'Thời gian',
-      width: '190px',
-      render: row => <span>{formatVnDate(row.starts_at)} → {formatVnDate(row.ends_at)}</span>,
+      width: '235px',
+      render: row => <span>{formatVnDateTime(row.starts_at)} → {formatVnDateTime(row.ends_at)}</span>,
     },
     {
       key: 'items',
@@ -343,6 +373,7 @@ export default function PromotionAdminPage() {
     {modalOpen && (
       <Modal
         wide
+        className="hc-promo-modal"
         title={editingId ? 'Sửa chương trình khuyến mãi' : 'Tạo chương trình khuyến mãi'}
         onClose={() => !busy && setModalOpen(false)}
         footer={
@@ -389,25 +420,25 @@ export default function PromotionAdminPage() {
             </div>
 
             <div className="hc-field">
-              <label htmlFor="promo-starts">Ngày bắt đầu <span>*</span></label>
-              <DateField
+              <label htmlFor="promo-starts">Thời gian bắt đầu <span>*</span></label>
+              <DateTimePickerField
                 id="promo-starts"
                 value={form.starts_at}
                 disabled={busy}
-                aria-invalid={Boolean(fieldErrors.starts_at) || undefined}
+                invalid={Boolean(fieldErrors.starts_at)}
                 onChange={value => setForm(current => ({ ...current, starts_at: value }))}
               />
               {fieldErrors.starts_at && <small className="hc-field-error" role="alert">{fieldErrors.starts_at}</small>}
             </div>
 
             <div className="hc-field">
-              <label htmlFor="promo-ends">Ngày kết thúc <span>*</span></label>
-              <DateField
+              <label htmlFor="promo-ends">Thời gian kết thúc <span>*</span></label>
+              <DateTimePickerField
                 id="promo-ends"
                 value={form.ends_at}
                 min={form.starts_at || undefined}
                 disabled={busy}
-                aria-invalid={Boolean(fieldErrors.ends_at) || undefined}
+                invalid={Boolean(fieldErrors.ends_at)}
                 onChange={value => setForm(current => ({ ...current, ends_at: value }))}
               />
               {fieldErrors.ends_at && <small className="hc-field-error" role="alert">{fieldErrors.ends_at}</small>}
@@ -430,51 +461,32 @@ export default function PromotionAdminPage() {
                 <h3 style={{ margin: 0, fontSize: 15 }}>Sản phẩm / SKU áp dụng ({form.items.length})</h3>
                 <p className="ad-sub" style={{ margin: '2px 0 0' }}>Gợi ý giảm 20–50% (hệ thống chấp nhận từ &gt;0% đến 90%). Bạn có thể chỉnh từng dòng trước khi lưu.</p>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <label htmlFor="promo-random-n" className="ad-sub" style={{ margin: 0 }}>Số SP:</label>
-                <input
-                  id="promo-random-n"
-                  type="number"
-                  min={1}
-                  max={50}
-                  value={randomCount}
-                  disabled={busy}
-                  onChange={event => setRandomCount(event.target.value)}
-                  style={{ width: 68, height: 38, padding: '0 8px', borderRadius: 8, border: '1px solid #d0d5dd' }}
-                />
-                <button type="button" className="hc-button hc-button--outline" disabled={busy || skuOptions.length === 0} onClick={pickRandomSkus}>
-                  <Shuffle size={15} aria-hidden="true" />Chọn ngẫu nhiên
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+                {newlyAddedIds.size > 0 && (
+                  <button type="button" className="hc-button hc-button--outline" disabled={busy} onClick={undoAllNewlyAdded}>
+                    <RotateCcw size={15} aria-hidden="true" />Hoàn tác mới thêm ({newlyAddedIds.size})
+                  </button>
+                )}
+                <button type="button" className="hc-button" disabled={busy || skuOptions.length === 0} onClick={() => { setSkuSearch(''); setPickerOpen(true); }}>
+                  <Plus size={16} aria-hidden="true" />Thêm sản phẩm
                 </button>
               </div>
             </div>
 
             {fieldErrors.items && <p className="hc-field-error" role="alert">{fieldErrors.items}</p>}
 
-            <SearchBox label="Thêm SKU vào chương trình" placeholder="Nhập mã SKU, mã SP hoặc tên sản phẩm để thêm…" value={skuSearch} onChange={setSkuSearch} />
-
-            {skuSearch.trim() && (
-              <div style={{ maxHeight: 160, overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: 8 }}>
-                {availableSkus.length === 0 ? <p className="ad-sub" style={{ padding: 10, margin: 0 }}>Không còn SKU khớp từ khóa.</p> : availableSkus.map(opt => (
-                  <div key={opt.variant_id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '8px 10px', borderBottom: '1px solid #f1f5f9' }}>
-                    <div>
-                      <b>{opt.sku}</b> · {opt.product_name} <span className="ad-sub">({opt.variant_name} · tồn {opt.stock_quantity} · {formatPrice(Number(opt.price))})</span>
-                    </div>
-                    <button type="button" className="hc-button hc-button--outline ad-sm" onClick={() => addSku(opt)}>Thêm</button>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {form.items.length > 0 && (
-              <div style={{ maxHeight: 260, overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: 8 }}>
+            {form.items.length === 0 ? (
+              <p className="ad-sub" style={{ margin: 0 }}>Chưa có sản phẩm nào trong chương trình. Bấm “Thêm sản phẩm” để chọn SKU áp dụng giảm giá.</p>
+            ) : (
+              <div style={{ maxHeight: 340, overflowY: 'auto', border: '1px solid #e5e7eb', borderRadius: 8 }}>
                 <table className="hc-table" style={{ width: '100%', margin: 0 }}>
                   <thead>
                     <tr>
                       <th>SKU / Sản phẩm</th>
-                      <th style={{ width: 115 }}>Giá gốc</th>
-                      <th style={{ width: 110 }}>% giảm</th>
-                      <th style={{ width: 120 }}>Giá sau giảm</th>
-                      <th style={{ width: 52 }} />
+                      <th style={{ width: 130 }}>Giá gốc</th>
+                      <th style={{ width: 120 }}>% giảm</th>
+                      <th style={{ width: 135 }}>Giá sau giảm</th>
+                      <th style={{ width: 72 }} />
                     </tr>
                   </thead>
                   <tbody>
@@ -482,9 +494,16 @@ export default function PromotionAdminPage() {
                       const pct = Number(item.discount_percent);
                       const validPct = Number.isFinite(pct) && pct > 0 && pct <= 90;
                       const previewSale = validPct ? Math.round(item.price * (1 - pct / 100)) : null;
+                      const isNewlyAdded = newlyAddedIds.has(item.variant_id);
                       return (
-                        <tr key={item.variant_id}>
-                          <td><b>{item.sku}</b><div className="ad-sub">{item.product_name}</div></td>
+                        <tr key={item.variant_id} className={isNewlyAdded ? 'ad-promo-row-added' : undefined}>
+                          <td>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                              <b>{item.sku}</b>
+                              {isNewlyAdded && <span className="hc-badge hc-badge--in">Mới thêm</span>}
+                            </div>
+                            <div className={isNewlyAdded ? 'ad-promo-name-added' : 'ad-sub'}>{item.product_name}</div>
+                          </td>
                           <td>{formatPrice(item.price)}</td>
                           <td>
                             <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -504,8 +523,15 @@ export default function PromotionAdminPage() {
                           </td>
                           <td><b>{previewSale !== null ? formatPrice(previewSale) : '—'}</b></td>
                           <td>
-                            <button type="button" className="hc-button hc-button--outline ad-icon ad-icon--danger" aria-label={`Gỡ ${item.sku}`} disabled={busy} onClick={() => removeSku(item.variant_id)}>
-                              <Trash2 size={15} aria-hidden="true" />
+                            <button
+                              type="button"
+                              className="hc-button hc-button--outline ad-icon ad-icon--danger"
+                              title={isNewlyAdded ? 'Hoàn tác / gỡ sản phẩm vừa thêm' : 'Gỡ khỏi chương trình'}
+                              aria-label={`Gỡ ${item.sku}`}
+                              disabled={busy}
+                              onClick={() => removeSku(item.variant_id)}
+                            >
+                              {isNewlyAdded ? <RotateCcw size={15} aria-hidden="true" /> : <Trash2 size={15} aria-hidden="true" />}
                             </button>
                           </td>
                         </tr>
@@ -517,6 +543,64 @@ export default function PromotionAdminPage() {
             )}
           </div>
         </form>
+      </Modal>
+    )}
+
+    {modalOpen && pickerOpen && (
+      <Modal
+        wide
+        className="hc-promo-picker-modal"
+        title="Thêm sản phẩm vào chương trình"
+        description={`Chọn SKU để áp dụng khuyến mãi. Đã có ${form.items.length} SKU trong chương trình${newlyAddedIds.size > 0 ? ` (${newlyAddedIds.size} vừa thêm trong phiên này)` : ''}.`}
+        onClose={() => setPickerOpen(false)}
+        footer={
+          <div className="hc-actions">
+            {newlyAddedIds.size > 0 && (
+              <button type="button" className="hc-button hc-button--outline" onClick={undoAllNewlyAdded}>
+                <RotateCcw size={15} aria-hidden="true" />Hoàn tác vừa thêm ({newlyAddedIds.size})
+              </button>
+            )}
+            <button type="button" className="hc-button" onClick={() => setPickerOpen(false)}>Xong ({form.items.length} SKU)</button>
+          </div>
+        }
+      >
+        <div style={{ display: 'grid', gap: 12 }}>
+          <SearchBox
+            label="Tìm theo mã SKU, mã sản phẩm hoặc tên"
+            placeholder="Nhập mã SKU, mã SP hoặc tên sản phẩm…"
+            value={skuSearch}
+            onChange={setSkuSearch}
+          />
+          <div style={{ maxHeight: 420, overflowY: 'auto', border: '1px solid #d0d5dd', borderRadius: 10, background: '#fff' }}>
+            {pickerSkus.length === 0 ? (
+              <p className="ad-sub" style={{ padding: 16, margin: 0 }}>Không tìm thấy SKU phù hợp.</p>
+            ) : pickerSkus.map(opt => {
+              const inList = selectedIds.has(opt.variant_id);
+              const isNew = newlyAddedIds.has(opt.variant_id);
+              return (
+                <div key={opt.variant_id} className={`ad-promo-picker-row${inList ? ' is-selected' : ''}${isNew ? ' is-new' : ''}`}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <b>{opt.sku}</b>
+                      <span className={inList ? 'ad-promo-name-added' : undefined}>{opt.product_name}</span>
+                      {isNew ? <span className="hc-badge hc-badge--in">Vừa thêm</span> : inList && <span className="hc-badge">Đã có</span>}
+                    </div>
+                    <div className="ad-sub">{opt.variant_name} · tồn {opt.stock_quantity} · {formatPrice(Number(opt.price))}</div>
+                  </div>
+                  {inList ? (
+                    <button type="button" className="hc-button hc-button--outline ad-sm ad-icon--danger" onClick={() => removeSku(opt.variant_id)}>
+                      <RotateCcw size={14} aria-hidden="true" />Bỏ chọn
+                    </button>
+                  ) : (
+                    <button type="button" className="hc-button hc-button--outline ad-sm" onClick={() => addSku(opt)}>
+                      <Check size={14} aria-hidden="true" />Thêm
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </Modal>
     )}
   </section>;

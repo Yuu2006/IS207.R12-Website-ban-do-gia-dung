@@ -7,6 +7,7 @@
 .customerMedia, .customerContent { border-radius: var(--product-card-inner-radius); }
 /* Two fixed title lines and a separate price row keep neighboring cards easy to scan. */
 .customerContent { min-width: 0; padding: 8px; gap: 16px; }
+.customerContentFlat { border: 0; background: transparent; box-shadow: none; padding: 12px 6px 6px; }
 .customerDetails { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .customerBrand { margin: 0; overflow: hidden; color: var(--color-light-on-surface-variant); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .customerName { display: -webkit-box; min-height: 48px; margin: 0; overflow: hidden; color: var(--color-light-on-surface); font-size: 16px; line-height: 24px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
