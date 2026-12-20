@@ -6,6 +6,7 @@ import { actionLabels, confirmHints, decisionLabels, formatDate, formatDateTime,
 import { useAuth } from '../../context/auth-context.js';
 import { API_URL } from '../../services/http-client.js';
 import { warrantyService } from '../../services/warranty-service.js';
+import DateField from '../../components/common/DateField.jsx';
 import './warranty.css';
 
 const copy = {
@@ -61,7 +62,7 @@ function ActionForm({ request, kind, technicians, busy, error, fieldErrors, onSu
         <select id={id('tech')} value={values.technicianId} onChange={event => set('technicianId', event.target.value)} aria-invalid={Boolean(fieldErrors.technicianId)}>
           <option value="">Chọn kỹ thuật viên</option>{technicians.map(item => <option key={item.id} value={item.id}>{item.fullName} · {item.openJobs} việc đang giữ</option>)}</select>{err('technicianId')}
         {!technicians.length && <span className="wr-field__hint">Chưa có kỹ thuật viên nào. Quản trị viên tạo tài khoản vai trò Kỹ thuật viên tại mục Người dùng.</span>}</div>
-      <div className="wr-grid-2"><div className="wr-field"><label htmlFor={id('date')}>Ngày hẹn <span aria-hidden="true">*</span></label><input id={id('date')} type="date" min={todayVietnam()} value={values.appointmentDate} onChange={event => set('appointmentDate', event.target.value)} aria-invalid={Boolean(fieldErrors.appointmentDate)} />{err('appointmentDate')}</div>
+      <div className="wr-grid-2"><div className="wr-field"><label htmlFor={id('date')}>Ngày hẹn <span aria-hidden="true">*</span></label><DateField id={id('date')} min={todayVietnam()} value={values.appointmentDate} onChange={value => set('appointmentDate', value)} aria-invalid={Boolean(fieldErrors.appointmentDate)} />{err('appointmentDate')}</div>
         <div className="wr-field"><label htmlFor={id('slot')}>Khung giờ</label><select id={id('slot')} value={values.appointmentSlot} onChange={event => set('appointmentSlot', event.target.value)}>{slotOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select>{err('appointmentSlot')}</div></div>
       {request.preferred.date && <span className="wr-field__hint">Khách mong muốn: {formatDate(request.preferred.date)} · {slotLabels[request.preferred.slot]}</span>}
     </>}
@@ -233,8 +234,8 @@ export default function WarrantyQueuePage() {
         <div className="wr-filters">
           <SearchBox label="Tìm yêu cầu" placeholder="Mã yêu cầu, mã phiếu, khách, sản phẩm…" value={search} onChange={setSearch} />
           <div className="wr-field"><label htmlFor="wr-f-status">Trạng thái</label><select id="wr-f-status" value={filters.status} onChange={event => setFilter('status', event.target.value)}><option value="">Tất cả</option>{Object.entries(requestStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-          <div className="wr-field"><label htmlFor="wr-f-from">Từ ngày</label><input id="wr-f-from" type="date" value={filters.from} max={filters.to || undefined} onChange={event => setFilter('from', event.target.value)} /></div>
-          <div className="wr-field"><label htmlFor="wr-f-to">Đến ngày</label><input id="wr-f-to" type="date" value={filters.to} min={filters.from || undefined} onChange={event => setFilter('to', event.target.value)} /></div>
+          <div className="wr-field"><label htmlFor="wr-f-from">Từ ngày</label><DateField id="wr-f-from" value={filters.from} max={filters.to || undefined} onChange={value => setFilter('from', value)} /></div>
+          <div className="wr-field"><label htmlFor="wr-f-to">Đến ngày</label><DateField id="wr-f-to" value={filters.to} min={filters.from || undefined} onChange={value => setFilter('to', value)} /></div>
           {canFilterTechnician && <div className="wr-field"><label htmlFor="wr-f-tech">Kỹ thuật viên</label><select id="wr-f-tech" value={filters.technicianId} onChange={event => setFilter('technicianId', event.target.value)}><option value="">Tất cả</option>{technicians.map(item => <option key={item.id} value={item.id}>{item.fullName}</option>)}</select></div>}
         </div>
       </div>

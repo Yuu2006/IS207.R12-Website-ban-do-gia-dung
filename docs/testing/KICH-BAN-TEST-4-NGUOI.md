@@ -68,7 +68,7 @@ docker compose exec api sh -c 'php db/setup.php status --database="$DB_NAME"'
 - Luôn dùng `localhost` (không trộn `127.0.0.1`), nếu không mất cookie phiên.
 - Mở DevTools → Network để đọc HTTP status và `errors.code`; giao diện thường chỉ hiện `message`.
 - Cần hai vai trò cùng lúc: dùng cửa sổ thường + ẩn danh.
-- Đăng nhập quá 10 lần/phút → 429; sai mật khẩu 5 lần → khóa 15 phút; 30 lần sai/15 phút trên một IP → chặn cả IP (kể cả script test thất bại cũng tính; chặn xong phải chờ 15 phút).
+- Đăng nhập quá 10 lần/phút → 429; sai mật khẩu 5 lần → khóa 15 phút; 30 tài khoản khác nhau sai/15 phút trên một IP → chặn cả IP (script test sai trên cùng một tài khoản không tính vào ngưỡng này; chặn xong phải chờ 15 phút). Sai trên một tài khoản chỉ khóa tài khoản đó; máy khác cùng Wi-Fi vẫn đăng nhập được.
 - ID sản phẩm/SKU khác nhau giữa các DB (DB seed mới khác DB cũ): luôn tìm theo mã SKU hoặc tên, không dựa vào số ID.
 - Không `down -v`, không DROP/TRUNCATE nếu chưa báo nhóm.
 

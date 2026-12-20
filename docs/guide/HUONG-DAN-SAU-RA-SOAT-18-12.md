@@ -149,7 +149,7 @@ Kết quả lần chạy cuối (18/12) đều đạt; số liệu ở cuối b�
 | `migrate` báo "Database đã có dữ liệu. Sao lưu trước" | Chưa thêm `--backup-confirmed` | Sao lưu rồi chạy lại với cờ này. |
 | `--database phải trùng biến môi trường DB_NAME` | Gõ sai tên DB | Dùng đúng dạng `--database="$DB_NAME"` trong `sh -c '...'` như mục 1. |
 | Báo "Hãy chờ … giây trước khi yêu cầu mã mới" khi đang test | Giới hạn gửi mã theo tài khoản | Chờ 30 giây, hoặc dùng tài khoản khác. Tối đa 5 mã/giờ. |
-| Báo "Có quá nhiều yêu cầu mã từ thiết bị này" | Đủ 30 yêu cầu/giờ từ một IP | Chờ hết giờ. Máy test chạy API riêng có thể nâng ngưỡng bằng biến môi trường `AUTH_OTP_IP_MAX_PER_HOUR`. |
+| Báo "Có quá nhiều tài khoản yêu cầu mã từ mạng này" | Đủ 30 tài khoản khác nhau (hoặc contact không tồn tại) yêu cầu mã/giờ từ một IP | Chờ hết giờ. Máy test chạy API riêng có thể nâng ngưỡng bằng biến môi trường `AUTH_OTP_IP_MAX_PER_HOUR`. |
 | Thao tác báo "CSRF token chưa hợp lệ" | Tab cũ giữ token trước lúc đăng nhập ở tab khác | Tải lại trang; client tự lấy token mới và thử lại một lần. |
 | Lưu ảnh đại diện báo "phải được tải lên qua hệ thống" | Link ảnh ở site khác, hoặc `VITE_API_URL` khác host mà trình duyệt đang gọi | Tải ảnh qua nút trên trang; giữ `VITE_API_URL` đúng địa chỉ API. |
 | Script PowerShell báo lỗi ký tự lạ | File `.ps1` có tiếng Việt không BOM | Giữ file `.ps1` chỉ dùng ASCII, như `run-fit-rule-mysql.ps1`. |

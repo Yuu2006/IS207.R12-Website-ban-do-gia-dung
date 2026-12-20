@@ -75,8 +75,9 @@ class AuthService
         onlyFields($input, ['identifier', 'password']);
         if (!is_string($input['identifier'] ?? null) || !is_string($input['password'] ?? null) || $input['password'] === '' || strlen($input['password']) > 200) throw new ApiException('Tài khoản và mật khẩu chưa hợp lệ.', 422);
         $this->rateLimit('login');
-        // Chặn dò mật khẩu trên nhiều tài khoản từ một IP: mặc định 30 lần sai/15 phút (AUTH_IP_MAX_FAILURES cho máy test).
-        if ($this->clientIp !== '' && $this->model->recentFailedLogins($this->clientIp) >= ((int) getenv('AUTH_IP_MAX_FAILURES') ?: 30)) throw new ApiException('Có quá nhiều lần đăng nhập sai từ thiết bị này. Hãy thử lại sau 15 phút.', 429);
+        // Chặn dò nhiều tài khoản từ một IP: mặc định 30 tài khoản khác nhau sai trong 15 phút (AUTH_IP_MAX_FAILURES cho máy test).
+        // Sai nhiều lần trên cùng một tài khoản không tính ở đây (đã có khóa theo tài khoản), nên các máy cùng Wi-Fi không chặn nhau.
+        if ($this->clientIp !== '' && $this->model->recentFailedLogins($this->clientIp) >= ((int) getenv('AUTH_IP_MAX_FAILURES') ?: 30)) throw new ApiException('Có quá nhiều tài khoản bị đăng nhập sai từ mạng này. Hãy thử lại sau 15 phút.', 429);
         $user = $this->model->findContact(normalizeContact($input['identifier']));
         if ($user && $user['locked_until'] && strtotime($user['locked_until'] . ' UTC') > time()) {
             // A failed attempt is unauthenticated; never attribute it to the account that was guessed.
@@ -149,7 +150,7 @@ class AuthService
         if (!is_string($input['contact'] ?? null)) throw new ApiException('Hãy nhập email hoặc số điện thoại.', 422);
         $this->rateLimit('reset');
         if (($this->state['reset']['sentAt'] ?? 0) + 30 > time()) throw new ApiException('Hãy chờ 30 giây trước khi yêu cầu mã mới.', 429);
-        if ($this->clientIp !== '' && $this->model->recentOtpRequestsByIp($this->clientIp) >= ((int) getenv('AUTH_OTP_IP_MAX_PER_HOUR') ?: 30)) throw new ApiException('Có quá nhiều yêu cầu mã từ thiết bị này. Hãy thử lại sau 1 giờ.', 429);
+        if ($this->clientIp !== '' && $this->model->recentOtpRequestsByIp($this->clientIp) >= ((int) getenv('AUTH_OTP_IP_MAX_PER_HOUR') ?: 30)) throw new ApiException('Có quá nhiều tài khoản yêu cầu mã từ mạng này. Hãy thử lại sau 1 giờ.', 429);
         $user = $this->model->findContact(normalizeContact($input['contact']));
         if (!$user || $user['status'] !== 'ACTIVE') {
             $this->model->recordOtpRequest('PASSWORD_RESET', null, $this->clientIp, false);
