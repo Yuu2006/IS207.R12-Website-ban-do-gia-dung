@@ -74,6 +74,7 @@ function apiAllowedMethods(string $path): ?string
         ['#^/api/room-profiles/[1-9][0-9]{0,18}$#D', 'PATCH, DELETE'],
         ['#^/api/tco/calculate$#D', 'POST'],
         ['#^/api/uploads/images$#D', 'POST'],
+        ['#^/api/uploads/videos$#D', 'POST'],
         ['#^/api/variants/[1-9][0-9]{0,18}$#D', 'PUT, DELETE'],
         ['#^/api/warranties/lookup$#D', 'GET'],
         ['#^/api/warranties/mine$#D', 'GET'],

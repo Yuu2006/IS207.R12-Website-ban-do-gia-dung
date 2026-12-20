@@ -1,7 +1,9 @@
+import { ChevronLeft, ChevronRight, Play, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { API_URL } from '../../services/http-client.js';
 import { useAuth } from '../../context/auth-context.js';
-import { listEligibleReviews, listProductReviews, submitReview, submitReviewFollowup, uploadReviewPhoto } from '../../services/review-service.js';
+import { isReviewVideoUrl, listEligibleReviews, listProductReviews, submitReview, submitReviewFollowup, uploadReviewPhoto, uploadReviewVideo } from '../../services/review-service.js';
 import './product-reviews.css';
 
 const contextFields = [
@@ -43,6 +45,7 @@ function ReviewComposer({ item, maxImages, onSubmitted }) {
   const [content, setContent] = useState('');
   const [context, setContext] = useState(blankContext());
   const [files, setFiles] = useState([]);
+  const [videoFile, setVideoFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function send(event) {
@@ -51,8 +54,10 @@ function ReviewComposer({ item, maxImages, onSubmitted }) {
     if (!content.trim()) { setError('Hãy viết nội dung đánh giá.'); return; }
     setBusy(true);
     try {
-      const photos = await Promise.all(files.map(uploadReviewPhoto));
-      await submitReview({ orderItemId: item.orderItemId, rating, content, photos, context: normalizedContext(context) });
+      const photoLimit = videoFile ? Math.max(0, maxImages - 1) : maxImages;
+      const uploadedPhotos = await Promise.all(files.slice(0, photoLimit).map(uploadReviewPhoto));
+      const uploadedVideo = videoFile ? [await uploadReviewVideo(videoFile)] : [];
+      await submitReview({ orderItemId: item.orderItemId, rating, content, photos: [...uploadedPhotos, ...uploadedVideo], context: normalizedContext(context) });
       onSubmitted();
     } catch (failure) { setError(failure.message || 'Chưa thể gửi đánh giá.'); }
     finally { setBusy(false); }
@@ -63,9 +68,12 @@ function ReviewComposer({ item, maxImages, onSubmitted }) {
       <label>Điểm đánh giá<select value={rating} onChange={event => setRating(Number(event.target.value))}><option value={0}>Chọn điểm</option>{[5, 4, 3, 2, 1].map(value => <option key={value} value={value}>{value} sao</option>)}</select></label>
       <label>Nội dung<textarea maxLength={3000} value={content} onChange={event => setContent(event.target.value)} placeholder="Chia sẻ trải nghiệm sử dụng" /></label>
       <details><summary>Chia sẻ thêm về bối cảnh sử dụng (không bắt buộc)</summary><ContextFields value={context} onChange={(key, value) => setContext(current => ({ ...current, [key]: value }))} /></details>
-      {maxImages > 0 && <div className="pr-file"><span>Ảnh trải nghiệm (tối đa {maxImages})</span>
-        <label className="pr-file__btn">Chọn ảnh<input hidden type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { const next = Array.from(event.target.files || []).slice(0, maxImages); setFiles(next); event.target.value = ''; }} /></label>
-        <small>{files.length > 0 ? files.map(file => file.name).join(', ') : 'Chưa chọn ảnh'}</small></div>}
+      {maxImages > 0 && <div className="pr-file"><span>Ảnh & video trải nghiệm (tối đa {maxImages} tệp)</span>
+        <div className="pr-file__actions">
+          <label className="pr-file__btn">Chọn ảnh<input hidden type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={event => { const limit = videoFile ? Math.max(0, maxImages - 1) : maxImages; const next = Array.from(event.target.files || []).slice(0, limit); setFiles(next); event.target.value = ''; }} /></label>
+          <label className="pr-file__btn">Chọn video (tối đa 20MB)<input hidden type="file" accept="video/mp4,video/webm,video/quicktime" onChange={event => { const picked = event.target.files?.[0] || null; if (picked && picked.size > 20 * 1024 * 1024) { setError('Video minh chứng tối đa 20 MB.'); event.target.value = ''; return; } setError(''); setVideoFile(picked); if (picked && files.length >= maxImages) setFiles(current => current.slice(0, Math.max(0, maxImages - 1))); event.target.value = ''; }} /></label>
+        </div>
+        <small>{files.length > 0 ? `Ảnh: ${files.map(file => file.name).join(', ')}` : 'Chưa chọn ảnh'}{videoFile ? ` · Video: ${videoFile.name}` : ''}</small></div>}
       {error && <p className="pr-error" role="alert">{error}</p>}
       <button type="submit" disabled={busy}>{busy ? 'Đang gửi…' : 'Gửi đánh giá'}</button>
     </form>
@@ -92,13 +100,86 @@ function FollowupComposer({ item, milestoneDays, onSubmitted }) {
   </details>;
 }
 
-function ReviewCard({ review }) {
+function ReviewMediaLightbox({ items, index, onClose, onNavigate }) {
+  useEffect(() => {
+    const onKey = event => {
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'ArrowLeft' && items.length > 1) onNavigate((index - 1 + items.length) % items.length);
+      else if (event.key === 'ArrowRight' && items.length > 1) onNavigate((index + 1) % items.length);
+    };
+    window.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [index, items.length, onClose, onNavigate]);
+
+  const current = items[index];
+  if (!current) return null;
+  const isVideo = isReviewVideoUrl(current);
+
+  const modal = (
+    <div className="pr-lightbox" role="dialog" aria-modal="true" aria-label="Xem ảnh hoặc video đánh giá" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <button type="button" className="pr-lightbox__close" aria-label="Đóng xem chi tiết" onClick={onClose}><X size={22} /></button>
+      {items.length > 1 && (
+        <button type="button" className="pr-lightbox__nav pr-lightbox__nav--prev" aria-label="Tệp trước" onClick={() => onNavigate((index - 1 + items.length) % items.length)}>
+          <ChevronLeft size={26} />
+        </button>
+      )}
+      <div className="pr-lightbox__stage">
+        {isVideo ? (
+          <video key={current} src={current} controls autoPlay playsInline className="pr-lightbox__media" />
+        ) : (
+          <img src={current} alt="Ảnh đánh giá phóng to" className="pr-lightbox__media" />
+        )}
+        {items.length > 1 && <span className="pr-lightbox__counter">{index + 1} / {items.length}</span>}
+      </div>
+      {items.length > 1 && (
+        <button type="button" className="pr-lightbox__nav pr-lightbox__nav--next" aria-label="Tệp tiếp theo" onClick={() => onNavigate((index + 1) % items.length)}>
+          <ChevronRight size={26} />
+        </button>
+      )}
+    </div>
+  );
+
+  if (typeof document === 'undefined') return modal;
+  return createPortal(modal, document.body);
+}
+
+function ReviewCard({ review, onOpenMedia }) {
   const created = new Date(`${String(review.created_at).replace(' ', 'T')}Z`);
+  const mediaUrls = (review.photos || []).map(photo => (photo.startsWith('http') ? photo : `${API_URL}${photo}`));
   return <article className="pr-review">
     <header><span className="pr-stars" aria-label={`${review.rating} trên 5 sao`}>{'★'.repeat(Number(review.rating))}{'☆'.repeat(5 - Number(review.rating))}</span><span>Đã mua hàng · {Number.isNaN(created.getTime()) ? '' : created.toLocaleDateString('vi-VN')}</span></header>
     <p className="pr-product-name">{review.product_name}</p><p>{review.content}</p>
     {displayContext({ roomAreaM2: review.room_area_m2, householdSize: review.household_size, usageFrequency: review.usage_frequency, noisePerception: review.noise_perception, consumptionPerception: review.consumption_perception, cleaningEase: review.cleaning_ease })}
-    {review.photos?.length > 0 && <div className="pr-photos">{review.photos.map(photo => <img key={photo} src={photo.startsWith('http') ? photo : `${API_URL}${photo}`} alt="Ảnh khách hàng đính kèm" loading="lazy" />)}</div>}
+    {mediaUrls.length > 0 && (
+      <div className="pr-photos">
+        {mediaUrls.map((url, idx) => {
+          const isVideo = isReviewVideoUrl(url);
+          return (
+            <button
+              key={url}
+              type="button"
+              className={`pr-media-thumb${isVideo ? ' pr-media-thumb--video' : ''}`}
+              aria-label={isVideo ? 'Xem video minh chứng đánh giá' : 'Xem ảnh đánh giá phóng to'}
+              onClick={() => onOpenMedia(mediaUrls, idx)}
+            >
+              {isVideo ? (
+                <>
+                  <video src={url} muted playsInline preload="metadata" />
+                  <span className="pr-media-play" aria-hidden="true"><Play size={18} fill="currentColor" /></span>
+                </>
+              ) : (
+                <img src={url} alt="Ảnh khách hàng đính kèm" loading="lazy" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    )}
     {review.followups?.map(entry => <section className="pr-followup-note" key={entry.milestoneDays}><b>Cập nhật sau {entry.milestoneDays} ngày</b>{displayContext(entry.context)}</section>)}
   </article>;
 }
@@ -111,6 +192,7 @@ export default function ProductReviews({ productId, productName }) {
   const [maxImages, setMaxImages] = useState(5);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
+  const [lightbox, setLightbox] = useState(null);
   useEffect(() => {
     let active = true; setReviews(null); setError('');
     listProductReviews(productId, filters).then(data => { if (active) setReviews(data); }).catch(failure => { if (active) setError(failure.message); });
@@ -137,6 +219,7 @@ export default function ProductReviews({ productId, productName }) {
       {contextFields.slice(2).map(([key, label, options]) => <label key={key}>{label}<select value={filters[key]} onChange={event => setFilters(value => ({ ...value, [key]: event.target.value }))}><option value="">Tất cả</option>{options.map(([value, text]) => <option value={value} key={value}>{text}</option>)}</select></label>)}
     </div>
     {error && <p className="pr-error" role="alert">{error} <button type="button" onClick={refresh}>Tải lại</button></p>}
-    {reviews === null && !error ? <p role="status">Đang tải đánh giá…</p> : reviews?.items?.length ? <div className="pr-list">{reviews.items.map(review => <ReviewCard review={review} key={review.id} />)}</div> : <p className="pr-empty">Chưa có đánh giá phù hợp.</p>}
+    {reviews === null && !error ? <p role="status">Đang tải đánh giá…</p> : reviews?.items?.length ? <div className="pr-list">{reviews.items.map(review => <ReviewCard review={review} key={review.id} onOpenMedia={(items, index) => setLightbox({ items, index })} />)}</div> : <p className="pr-empty">Chưa có đánh giá phù hợp.</p>}
+    {lightbox && <ReviewMediaLightbox items={lightbox.items} index={lightbox.index} onClose={() => setLightbox(null)} onNavigate={nextIndex => setLightbox(current => (current ? { ...current, index: nextIndex } : null))} />}
   </section>;
 }

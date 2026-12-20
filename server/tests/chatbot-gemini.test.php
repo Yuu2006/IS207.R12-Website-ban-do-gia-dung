@@ -49,6 +49,23 @@ foreach ([['status' => 429, 'body' => 'secret'], ['status' => 200, 'body' => 'in
     checkGemini($result['state'] === 'UNAVAILABLE' && !str_contains($result['reply'], 'secret'), 'provider failures are sanitized');
 }
 checkGemini((new GeminiService(function () { throw new RuntimeException('secret'); }))->reply('hello')['state'] === 'UNAVAILABLE', 'transport exception handled');
+// Scope: the model's refusal marker becomes a fixed reply; appliance how-to questions reach the AI, store facts do not.
+$refusal = ['status' => 200, 'body' => json_encode(['candidates' => [['finishReason' => 'STOP', 'content' => ['parts' => [['text' => "OUT_OF_SCOPE\n"]]]]]])];
+$off = (new ChatbotService($model, new GeminiService(fn () => $refusal)))->reply(['message' => 'Viết code Python giúp mình']);
+checkGemini($off['state'] === 'OUT_OF_SCOPE' && !$off['aiGenerated'] && !str_contains($off['reply'], 'OUT_OF_SCOPE'), 'off-topic is refused');
+$model->faqs = [];
+foreach (['Cách vệ sinh máy giặt?', 'Tại sao tủ lạnh bị đóng tuyết?', 'Inverter là gì?'] as $message) {
+    checkGemini($service->reply(['message' => $message])['intent'] === 'GENERAL', 'appliance advice reaches AI: ' . $message);
+}
+foreach (['Giá máy giặt thế nào?', 'Cách đổi trả tủ lạnh?', 'Máy giặt LG thế nào?'] as $message) {
+    checkGemini($service->reply(['message' => $message])['intent'] !== 'GENERAL', 'store question stays local: ' . $message);
+}
+checkGemini($calls === 5, 'only advice questions called the provider');
+$busy = [['status' => 503, 'body' => ''], $refusal];
+$tries = 0;
+$result = (new GeminiService(function () use ($busy, &$tries) { return $busy[$tries++]; }))->reply('hello');
+checkGemini($result['state'] === 'OUT_OF_SCOPE' && $tries === 2, 'busy provider is retried once');
+$calls = 2;
 putenv('GEMINI_API_KEY=');
 checkGemini($gemini->reply('hello')['state'] === 'UNAVAILABLE' && $calls === 2, 'missing key never calls provider');
 putenv('GEMINI_API_KEY=local-test-placeholder'); putenv('CHATBOT_GEMINI_ENABLED=false');

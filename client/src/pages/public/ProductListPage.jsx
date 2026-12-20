@@ -341,8 +341,8 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
           ? (activePromotion?.description || "Săn ưu đãi chính hãng cho tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp.")
           : "Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng đầu."}
         breadcrumb={promotionMode ? "Mùa lễ hội" : "Sản phẩm"}
-        image={categorySlug ? (categoryPage?.hero.url || "") : "/categories/tu-lanh.jpg"}
-        imagePosition={categorySlug ? categoryPage?.hero.position : undefined}
+        image={categorySlug ? (categoryPage?.hero.url || "") : promotionMode ? "/home/festive-hero.jpg" : "/homecare-hero.jpg"}
+        imagePosition={categorySlug ? categoryPage?.hero.position : promotionMode ? "center 55%" : "center 62%"}
         imageLayout={categorySlug ? categoryPage?.hero.layout : "photo"}
         breadcrumbs={categorySlug ? [{ label: "Sản phẩm", to: "/products" }, { label: categoryPage?.name || "Danh mục" }] : undefined}
       />

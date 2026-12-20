@@ -32,7 +32,7 @@ Luồng điều hướng: `HomePage.jsx` và menu dùng `/products/category/<slu
 
 Ảnh `tu-lanh.jpg` cũng được dùng làm nền đầu trang Sản phẩm qua `components/common/StorefrontPageHero.jsx` và `StorefrontPageHero.css`: chiều cao tối thiểu 284px (gấp đôi khung cũ khoảng 142px), breadcrumb ở trên, nhóm tiêu đề/mô tả trắng căn trái và nằm giữa chiều dọc của khung. Không dùng lớp phủ tối hoặc gradient trên ảnh; chữ có bóng nhẹ để dễ đọc. Ảnh tĩnh, không zoom; danh sách và bộ lọc phía dưới giữ nguyên luồng hiện có.
 
-Trang Sản phẩm, Cho thuê và So sánh dùng chung `StorefrontPageHero` để đồng bộ chiều cao 284px, chữ căn trái/giữa chiều dọc và breadcrumb có hai lớp bóng chữ. Không có lớp phủ/gradient hoặc zoom ảnh. Props: `title`, `description`, `image`, `imagePosition`, `breadcrumb` (mặc định theo title). Mỗi trang mount đúng một header. Sản phẩm dùng `tu-lanh.jpg`, Cho thuê dùng `tivi.jpg`, So sánh dùng `/homecare-compare-hero.jpg`; nguồn ảnh giữ như bảng và HOME-HERO.md. Nội dung và bộ lọc/bảng so sánh bên dưới giữ luồng hiện có.
+Trang Sản phẩm, Cho thuê và So sánh dùng chung `StorefrontPageHero` để đồng bộ chiều cao 284px, chữ căn trái/giữa chiều dọc và breadcrumb có hai lớp bóng chữ. Không có lớp phủ/gradient hoặc zoom ảnh. Props: `title`, `description`, `image`, `imagePosition`, `breadcrumb` (mặc định theo title). Mỗi trang mount đúng một header. Trang Sản phẩm tổng dùng `/homecare-hero.jpg`, Mùa lễ hội dùng `/home/festive-hero.jpg`, Cho thuê và So sánh giữ ảnh theo cấu hình riêng của mỗi trang; nguồn ảnh giữ như bảng và HOME-HERO.md. Nội dung và bộ lọc/bảng so sánh bên dưới giữ luồng hiện có.
 
 ## Ảnh đầu trang của tất cả danh mục
 
