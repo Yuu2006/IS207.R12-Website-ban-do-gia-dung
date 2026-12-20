@@ -6,6 +6,17 @@ export function normalizeContact(value) {
   return contact.includes('@') ? contact.toLowerCase() : contact.replace(/[\s.\-]/g, '').replace(/^\+84/, '0');
 }
 
+// Read the submitted controls so browser autofill cannot leave stale React credentials in the request.
+// Passwords are preserved verbatim, including whitespace and Unicode.
+export function loginCredentialsFromForm(formData) {
+  const identifier = formData.get('identifier');
+  const password = formData.get('password');
+  return {
+    identifier: normalizeContact(typeof identifier === 'string' ? identifier : ''),
+    password: typeof password === 'string' ? password : '',
+  };
+}
+
 const ALLOWED_EMAIL_DOMAINS = ['gmail.com', 'gm.uit.edu.vn'];
 const VN_MOBILE_PREFIX = /^(03[2-9]|05[25689]|07[06-9]|08[1-9]|09[0-9])\d{7}$/;
 
