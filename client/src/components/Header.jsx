@@ -22,6 +22,7 @@ import { useCustomerAuth } from "../context/CustomerAuthContext.jsx";
 import { roleHome } from "../context/auth-context.js";
 import { getNotifications } from "../services/notification-service.js";
 import { categories as categoryApi } from "../services/catalog-service.js";
+import { categoryPath } from '../utils/category-path.js';
 import { groupCategories } from "../utils/category-groups.js";
 
 const storefrontLinks = [
@@ -291,7 +292,7 @@ export default function Header() {
               <section key={group.id} className="mb-gutter-lg last:mb-0">
                 <h3 className="mb-gutter-sm text-title-sm text-light-on-surface">{group.name}</h3>
                 <div className="flex flex-wrap gap-gutter-sm">
-                  {group.items.map((item) => <Link key={item.id} to={`/products?category=${item.id}`} className="rounded-md border border-light-outline-variant bg-light-surface-lowest px-gutter-md py-gutter-xs text-body-md text-light-on-surface transition-colors duration-120 hover:border-light-primary hover:bg-light-primary hover:text-light-on-primary">{item.name}</Link>)}
+                  {group.items.map((item) => <Link key={item.id} to={categoryPath(item)} className="rounded-md border border-light-outline-variant bg-light-surface-lowest px-gutter-md py-gutter-xs text-body-md text-light-on-surface transition-colors duration-120 hover:border-light-primary hover:bg-light-primary hover:text-light-on-primary">{item.name}</Link>)}
                 </div>
               </section>
             ))}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowLeftRight, Minus, Package, Plus, ShieldCheck, ShoppingCart, Truck, Zap } from 'lucide-react';
+import { ArrowLeftRight, Minus, Package, Plus, ShieldCheck, ShoppingCart, Truck, Zap } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { categoryPath } from '../../utils/category-path.js';
 import { redirectToLoginOnUnauthorized } from '../../utils/customer-session.js';
 import { API_URL } from '../../services/http-client.js';
 import { getProduct, getProductAttributes } from '../../services/catalog-service.js';
@@ -192,7 +193,14 @@ export default function LiveCatalogProductPage() {
   if (error || !product) return <main className="live-product"><section className="hc-card live-product__error" role="alert"><h1>{error || 'Không tìm thấy sản phẩm'}</h1><p>Sản phẩm có thể đã ngừng bán hoặc không còn trong catalog.</p><Link className="care-button" to="/products">Xem sản phẩm</Link></section></main>;
 
   return <main className="live-product">
-    <Link className="live-product__back" to="/products"><ArrowLeft size={15} aria-hidden="true" />Quay lại danh sách sản phẩm</Link>
+    <nav className="live-product__breadcrumb" aria-label="Đường dẫn">
+      <Link to="/">Trang chủ</Link>
+      <span aria-hidden="true">/</span>
+      <Link to="/products">Sản phẩm</Link>
+      <span aria-hidden="true">/</span>
+      {product.category_slug && <><Link to={categoryPath({ slug: product.category_slug })}>{product.category_name}</Link><span aria-hidden="true">/</span></>}
+      <span className="live-product__breadcrumb-current" aria-current="page">{product.name}</span>
+    </nav>
     <div className="live-product__grid">
       <div className="live-product__gallery">
         <div className="live-product__image">{imageUrl && !imageFailed ? <img src={imageUrl} alt={product.name} onError={() => setImageFailed(true)} /> : <Package size={54} aria-label="Sản phẩm chưa có hình ảnh" />}</div>

@@ -100,3 +100,5 @@ Mọi thao tác quản trị chương trình khuyến mãi chỉ cho phép `ADMI
 | `PATCH /api/admin/promotions/{id}/toggle` | `ADMIN` | `{ is_active?: boolean }` | Bật/tắt chương trình; khi tắt sẽ gỡ `sale_price` của SKU không thuộc chương trình active khác. |
 
 Giá thanh toán và giỏ hàng tiếp tục đọc `product_variants.sale_price` ở backend, không tạo luồng tính giá thứ hai.
+
+Trang danh mục theo slug và API quản trị ảnh/mô tả banner: xem [CATEGORY-PAGES.md](CATEGORY-PAGES.md). Metadata banner dùng bảng riêng migration 031, không sửa định danh/trạng thái danh mục hoặc dữ liệu SKU.
