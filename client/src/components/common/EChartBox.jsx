@@ -27,7 +27,17 @@ export default function EChartBox({ option, height = 260, label = 'Biểu đồ 
 
   useEffect(() => {
     if (!instanceRef.current || !option) return;
-    instanceRef.current.setOption(option, { notMerge: true });
+    const chart = instanceRef.current;
+    chart.setOption(option, { notMerge: true });
+    // Canvas text must be measured again once the shared local font has loaded.
+    let active = true;
+    document.fonts?.ready.then(() => {
+      if (active && !chart.isDisposed()) {
+        chart.setOption(option, { notMerge: true });
+        chart.resize();
+      }
+    });
+    return () => { active = false; };
   }, [option]);
 
   return <div ref={containerRef} className="ad-echart" style={{ height }} role="img" aria-label={label} />;

@@ -1,4 +1,4 @@
-const FONT = "'Be Vietnam Pro', 'Segoe UI', sans-serif";
+const FONT = "'iCiel Gotham', 'Segoe UI', system-ui, sans-serif";
 const GRID_LINE = '#edf2f7';
 const MUTED = '#64748b';
 const TEXT = '#1e293b';
