@@ -145,7 +145,7 @@ export default function HomePage() {
       <section className={`${container} pt-gutter-lg`}>
         <div className="relative flex min-h-[420px] items-center overflow-hidden rounded-sm bg-light-primary lg:min-h-[460px]">
           <img
-            src="https://images.unsplash.com/photo-1588854337115-1c67d9247e4d?w=1600&q=75&auto=format&fit=crop"
+            src="/homecare-hero.jpg"
             alt="Căn bếp hiện đại với tủ lạnh, lò nướng và lò vi sóng"
             className="absolute inset-0 h-full w-full -scale-x-100 object-cover object-[center_65%]"
           />
@@ -153,7 +153,7 @@ export default function HomePage() {
 
           <div className="relative z-10 flex max-w-lg flex-col items-start gap-gutter-sm px-gutter-xl py-section lg:px-section-lg">
             <span className="text-title-md text-light-inverse-on-surface">Khuyến mãi lớn – Giảm đến 30%</span>
-            <h1 className="font-display text-display-lg-mobile text-balance text-light-on-primary lg:text-display-lg">THIẾT BỊ GIA DỤNG CHÍNH HÃNG</h1>
+            <h1 className="font-display text-display-lg-mobile text-balance text-light-on-primary lg:text-display-lg">Thiết bị gia dụng chính hãng</h1>
             <p className="text-body-lg text-light-inverse-on-surface">Hơn 500 sản phẩm từ các thương hiệu hàng đầu · bảo hành chính hãng, lắp đặt tại nhà.</p>
           </div>
 
@@ -175,14 +175,14 @@ export default function HomePage() {
               <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-light-surface-low">
                 <img src={`/categories/${slug}.svg`} alt="" loading="lazy" className="h-1/2 w-auto transition-transform duration-250 group-hover:scale-110" />
               </div>
-              <span className="text-title-sm text-light-on-surface group-hover:text-light-primary">{label}</span>
+              <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">{label}</span>
             </Link>
           ))}
           <Link to="/compare" className="group flex flex-col gap-gutter-sm">
             <div className="flex aspect-[16/10] items-center justify-center bg-light-primary text-light-on-primary">
               <ArrowLeftRight size={40} />
             </div>
-            <span className="text-title-sm text-light-on-surface group-hover:text-light-primary">So sánh sản phẩm</span>
+            <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">So sánh sản phẩm</span>
           </Link>
         </div>
 
@@ -225,14 +225,14 @@ export default function HomePage() {
               <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-light-surface-low">
                 <img src={icon} alt="" loading="lazy" className="h-1/2 w-auto transition-transform duration-250 group-hover:scale-110" />
               </div>
-              <span className="text-title-sm text-light-on-surface group-hover:text-light-primary">{category.name}</span>
+              <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">{category.name}</span>
             </Link>
           ))}
           <button type="button" onClick={() => setShowAllCategories((open) => !open)} aria-expanded={showAllCategories} className="group flex flex-col gap-gutter-xs text-left">
             <div className="flex aspect-[16/10] items-center justify-center bg-light-primary text-light-on-primary">
               <Menu size={32} />
             </div>
-            <span className="text-title-sm text-light-on-surface group-hover:text-light-primary">Xem thêm</span>
+            <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">Xem thêm</span>
           </button>
         </div>
 

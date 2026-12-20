@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 
-const linkClass = "text-body-sm text-light-on-surface-variant hover:underline";
+const linkClass = "text-body-md leading-relaxed text-light-on-surface-variant hover:underline";
 const headingClass = "mb-gutter-xs font-sans text-title-sm text-light-on-surface";
 
 const productLinks = [

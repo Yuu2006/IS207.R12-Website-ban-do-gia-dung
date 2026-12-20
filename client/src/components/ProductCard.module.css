@@ -1,3 +1,25 @@
+/* Keep inset corners concentric with the outer card, including its padding and border. */
+.customer {
+  --product-card-radius: var(--radius-xl, 24px);
+  --product-card-inner-radius: calc(var(--product-card-radius) - var(--spacing-gutter-sm, 8px) - 1px);
+  border-radius: var(--product-card-radius);
+}
+.customerMedia, .customerContent { border-radius: var(--product-card-inner-radius); }
+/* Two fixed title lines and a separate price row keep neighboring cards easy to scan. */
+.customerContent { min-width: 0; padding: 8px; gap: 16px; }
+.customerDetails { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.customerBrand { margin: 0; overflow: hidden; color: var(--color-light-on-surface-variant); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.customerName { display: -webkit-box; min-height: 48px; margin: 0; overflow: hidden; color: var(--color-light-on-surface); font-size: 16px; line-height: 24px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.customerName:hover { color: var(--color-light-primary); }
+.customerRating, .customerStock { margin: 0; color: var(--color-light-on-surface-variant); font-size: 13px; line-height: 20px; }
+.customerFooter { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.customerPrice { color: var(--color-light-primary); font-size: 18px; font-weight: var(--weight-bold); line-height: 28px; white-space: nowrap; }
+.customerPriceLong { font-size: 16px; }
+@media (min-width: 640px) {
+  .customerContent { padding: 16px; }
+  .customerName { min-height: 52px; font-size: 17px; line-height: 26px; }
+  .customerPrice, .customerPriceLong { font-size: 22px; line-height: 30px; }
+}
 .admin { font-family: var(--font-body); }
 .admin :global(.ds-card__footer) { margin-top: auto; }
 .media { position: relative; aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; background: var(--brand-soft-2); color: var(--teal-500); overflow: hidden; }

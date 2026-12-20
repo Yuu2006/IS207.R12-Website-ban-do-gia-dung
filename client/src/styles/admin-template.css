@@ -1962,11 +1962,11 @@
 }
 /* =========================================
    ADMIN TYPOGRAPHY SYSTEM
-   Font: Be Vietnam Pro
+   Font: iCiel Gotham (local)
 ========================================= */
 
 .hc-app--staff {
-  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.5;
   font-weight: 400;
@@ -2095,7 +2095,7 @@
 ================================= */
 
 .hc-app--staff .hc-main {
-  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.5;
 }

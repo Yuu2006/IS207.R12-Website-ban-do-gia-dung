@@ -75,7 +75,8 @@ test('trang catalog/kho có trạng thái lọc rỗng và bố cục responsive
     readFile(new URL('../src/pages/customer/care-pages.css', import.meta.url), 'utf8'),
   ]);
   assert.match(catalog, /Không tìm thấy sản phẩm/);
-  assert.match(catalog, /grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5/);
+  // Narrow phones use one column so full prices and readable product names fit.
+  assert.match(catalog, /grid-cols-1 gap-4 min-\[380px\]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5/);
   assert.match(inventory, /Không có SKU phù hợp/);
   assert.match(history, /Chưa có bản ghi phù hợp/);
   assert.match(productsCss, /@media \(max-width:\s*1100px\)/);
