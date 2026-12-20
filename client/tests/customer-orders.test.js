@@ -77,6 +77,11 @@ function renderWorkspace(path, user = owner, status = 'authenticated') {
     )))));
 }
 
+test('customer account menu links to FitCheck', async () => {
+  const { accountMenu } = await vite.ssrLoadModule('/src/components/account/AccountNav.jsx');
+  assert.ok(accountMenu.some(item => item.to === '/account/fitcheck'));
+});
+
 test('customer identity rejects missing ID, invalid ID and staff roles', () => {
   assert.equal(isCustomerUser(owner), true);
   assert.equal(isCustomerUser({ id: 1, role: 'CUSTOMER' }), true);

@@ -8,6 +8,7 @@ Trạng thái 11/11/2026: CRUD quy tắc FitCheck cho ADMIN, hồ sơ phòng và
 
 - JSON dùng `{ "success": true, "message": "...", "data": ... }`; lỗi dùng `{ "success": false, "message": "...", "errors": [...] }` và HTTP 400/401/403/404/409/422/503 đúng nguyên nhân.
 - Xác thực bằng session hiện có; CSRF bắt buộc cho request ghi. `userId`, `updatedBy`, role được lấy từ session, không tin giá trị client gửi. CUSTOMER chỉ thấy/sửa dữ liệu của mình; ADMIN mới sửa quy tắc và xem dashboard.
+- Giao diện **hiển thị và nhập chiều dài bằng mét, 2 số lẻ** (`client/src/utils/length.js`); API và database vẫn dùng mm như dưới đây.
 - **Mọi chiều dài chuẩn hóa mm**, số nguyên dương. Diện tích dùng m²; điện kWh; nước m³; tiền VND dạng số thập phân chính xác. `null` là chưa biết, khác `false` và khác `0`. Frontend có thể hiển thị cm nhưng phải đổi sang mm trước khi gửi.
 - Thời điểm API theo ISO 8601 UTC; ngày bảo trì là ngày địa phương `Asia/Ho_Chi_Minh`. Không tự suy ra chiều cao/độ sâu/khoảng hở khi thiếu dữ liệu.
 - API nhận ID số nguyên dương, giới hạn độ dài chuỗi và phân trang danh sách. Product phải `is_active=1`, `is_deleted=0` mới được kiểm tra/tính mới.
@@ -82,6 +83,10 @@ Ví dụ tạo quy tắc chiều rộng (chỉ khi catalog danh mục 2 có `wid
 `GET /api/admin/fit-rules` trả `{ items, total, page, pageSize }` với `pageSize=50`; danh sách và lịch sử chỉ ADMIN xem được. POST trả 201, GET/PATCH/DELETE 200. Thiếu phiên 401, sai role 403, scope/field/đơn vị/toán tử sai 422, ID không tồn tại 404, trùng mã quy tắc hoặc `expectedVersion` cũ 409. Mọi thao tác ghi cần cookie phiên và CSRF theo `http-client.js`; `updatedBy` không nhận từ request. `GET /options` trả danh mục, sản phẩm, field phòng và các field catalog **đủ điều kiện FitCheck** của `categoryId` đã chọn. Metadata không khớp bảng chuẩn sẽ không xuất hiện và không được lưu thành rule.
 
 Kiểm thử độc lập từ gốc repo: `powershell -NoProfile -ExecutionPolicy Bypass -File server/tests/run-fit-rule-mysql.ps1` sau khi có Docker và image PHP `is207r12-website-ban-do-gia-dung-api:latest`. Runner tạo MySQL 8.4 tạm không mở cổng, áp baseline/migration trên `fit_rule_isolated`, kiểm tra CRUD, audit, bản cũ bất biến, version cũ 409, role 403, field sai đơn vị 422 và metadata seed của TV4; sau đó xóa đúng container tạm. Không chạy 012/013 trên DB chung chỉ để thử form.
+
+### Lọc trang sản phẩm theo hồ sơ (21/12/2026)
+
+`GET /api/products/search?room_profile_id={id}` kết hợp được với các bộ lọc và phân trang sẵn có. Chỉ CUSTOMER chủ hồ sơ: chưa đăng nhập 401, sai role 403, hồ sơ không tồn tại/của người khác 404; không có tham số thì endpoint vẫn công khai như cũ. Server chấm từng sản phẩm đang bán bằng đúng quy tắc FitCheck và chỉ giữ sản phẩm có kết quả khác `NOT_FIT` **và** ít nhất một tiêu chí `BLOCK` đạt `PASS` bằng thông số sản phẩm (đạt riêng điện/nước hoặc cảnh báo "qua cửa" không đủ). Sản phẩm thiếu thông số, loại chưa có quy tắc, hoặc hồ sơ chưa nhập số đo liên quan đều bị loại. Lọc không ghi `decision_events`. Kích thước mô phỏng cho 10 loại: seed `019_product_dimensions`.
 
 ## 4. TCO (`POST /api/tco/calculate`)
 

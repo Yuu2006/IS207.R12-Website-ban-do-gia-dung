@@ -62,6 +62,7 @@ export function useProductList(filters, { enabled = true, categorySlug = "" } = 
     filters.max_price,
     filters.warranty_months,
     filters.promotion,
+    filters.room_profile_id,
     filters.sort,
     filters.page,
     filters.page_size,
