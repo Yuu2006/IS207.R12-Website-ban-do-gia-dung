@@ -1,0 +1,105 @@
+import { useEffect, useRef, useState } from 'react';
+import { Pencil, Ruler, Trash2 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import ConfirmDialog from '../admin/ConfirmDialog.jsx';
+import FormField from '../common/FormField.jsx';
+import { deleteRoom, listRooms, saveRoom } from '../../services/room-fit-service.js';
+import '../../pages/customer/decision-tools.css';
+
+const numberFields = [
+  ['placementWidthMm', 'Chiều rộng vị trí đặt (mm)'],
+  ['placementDepthMm', 'Chiều dài / sâu vị trí đặt (mm)'],
+  ['placementHeightMm', 'Chiều cao vị trí đặt (mm)'],
+  ['doorWidthMm', 'Chiều rộng cửa đi qua (mm)'],
+  ['floorAreaM2', 'Diện tích phòng (m²)'],
+  ['occupantCount', 'Số người sử dụng'],
+];
+const yesNoFields = [['powerAvailable', 'Có nguồn điện phù hợp?'], ['waterSupply', 'Có nguồn cấp nước?'], ['drainage', 'Có đường thoát nước?']];
+const blankRoom = Object.fromEntries(['name', ...numberFields.map(([key]) => key), ...yesNoFields.map(([key]) => key)].map(key => [key, '']));
+const idle = { busy: false, error: '', errors: {}, notice: '' };
+
+// "" là chưa biết nên gửi null, không phải 0/false; server kiểm tra lại mọi giá trị.
+const toPayload = form => ({
+  name: form.name,
+  ...Object.fromEntries(numberFields.map(([key]) => [key, form[key] === '' ? null : Number(form[key])])),
+  ...Object.fromEntries(yesNoFields.map(([key]) => [key, form[key] === '' ? null : form[key] === 'yes'])),
+});
+const toForm = room => ({
+  name: room.name,
+  ...Object.fromEntries(numberFields.map(([key]) => [key, room[key] ?? ''])),
+  ...Object.fromEntries(yesNoFields.map(([key]) => [key, room[key] === null ? '' : room[key] ? 'yes' : 'no'])),
+});
+const roomSummary = room => [room.placementWidthMm && `R ${room.placementWidthMm}`, room.placementDepthMm && `S ${room.placementDepthMm}`, room.placementHeightMm && `C ${room.placementHeightMm}`].filter(Boolean).join(' × ') || 'Chưa có kích thước vị trí đặt';
+
+// HOME-01: khách quản lý hồ sơ FitCheck ở trang hồ sơ cá nhân; FitCheck và bộ lọc sản phẩm dùng lại hồ sơ này.
+export default function RoomProfiles() {
+  const { hash } = useLocation();
+  const section = useRef(null);
+  const [rooms, setRooms] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [reload, setReload] = useState(0);
+  const [form, setForm] = useState(blankRoom);
+  const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(idle);
+  const [removing, setRemoving] = useState(null);
+  const [removeState, setRemoveState] = useState({ busy: false, error: '' });
+
+  useEffect(() => {
+    let active = true;
+    setLoadError('');
+    listRooms()
+      .then(items => { if (active) setRooms(items); })
+      .catch(error => { if (active) setLoadError(error.message); });
+    return () => { active = false; };
+  }, [reload]);
+
+  // React Router không tự cuộn tới #fitcheck, và khối này chỉ xuất hiện sau khi hồ sơ cá nhân tải xong.
+  useEffect(() => { if (hash === '#fitcheck' && rooms !== null) section.current?.scrollIntoView(); }, [hash, rooms === null]);
+
+  const resetForm = () => { setForm(blankRoom); setEditingId(null); setSaving(idle); };
+  const editRoom = room => { setForm(toForm(room)); setEditingId(room.id); setSaving(idle); };
+  const setField = key => value => setForm(current => ({ ...current, [key]: value }));
+
+  const submitRoom = async event => {
+    event.preventDefault();
+    if (saving.busy) return;
+    setSaving({ ...idle, busy: true });
+    try {
+      const saved = await saveRoom(editingId, toPayload(form));
+      setRooms(current => editingId ? current.map(room => room.id === saved.id ? saved : room) : [saved, ...current]);
+      setForm(blankRoom);
+      setEditingId(null);
+      setSaving({ ...idle, notice: `Đã lưu hồ sơ "${saved.name}".` });
+    } catch (error) { setSaving({ ...idle, error: error.message, errors: error.errors || {} }); }
+  };
+
+  const confirmRemove = async () => {
+    setRemoveState({ busy: true, error: '' });
+    try {
+      await deleteRoom(removing.id);
+      setRooms(current => current.filter(room => room.id !== removing.id));
+      if (editingId === removing.id) resetForm();
+      setRemoving(null);
+      setRemoveState({ busy: false, error: '' });
+    } catch (error) { setRemoveState({ busy: false, error: error.message }); }
+  };
+
+  return <section ref={section} id="fitcheck" className="hc-card" aria-labelledby="fitcheck-title">
+    <div className="dt-section-head"><Ruler size={21} aria-hidden="true" /><div><h2 id="fitcheck-title">Hồ sơ FitCheck</h2><p className="hc-muted">Kích thước chỗ đặt trong nhà, dùng để kiểm tra và lọc sản phẩm. Nhập theo mm (32 cm = 320 mm), bỏ trống nếu chưa biết.</p></div></div>
+    {loadError ? <><p className="hc-error" role="alert">{loadError}</p><button className="hc-button hc-button--outline" type="button" onClick={() => setReload(value => value + 1)}>Thử lại</button></>
+      : rooms === null ? <p className="hc-muted" role="status">Đang tải hồ sơ FitCheck…</p>
+        : <>
+          {rooms.length === 0 ? <div className="dt-placeholder">Chưa có hồ sơ nào. Hãy thêm hồ sơ đầu tiên bên dưới.</div> : <ul className="dt-room-list">{rooms.map(room => <li key={room.id}><div><b>{room.name}</b><small>{roomSummary(room)}</small></div><span className="dt-room-actions"><button className="hc-button hc-button--outline" type="button" aria-label={`Sửa ${room.name}`} onClick={() => editRoom(room)}><Pencil size={16} aria-hidden="true" /></button><button className="hc-button hc-button--outline" type="button" aria-label={`Xóa ${room.name}`} onClick={() => { setRemoveState({ busy: false, error: '' }); setRemoving(room); }}><Trash2 size={16} aria-hidden="true" /></button></span></li>)}</ul>}
+          <h3>{editingId ? 'Sửa hồ sơ' : 'Thêm hồ sơ'}</h3>
+          <form className="hc-form dt-room-form" noValidate onSubmit={submitRoom}>
+            <FormField id="room-name" label="Tên không gian" required maxLength={120} placeholder="Ví dụ: Góc bếp" value={form.name} onChange={setField('name')} error={saving.errors.name} />
+            <div className="hc-form-grid">{numberFields.map(([key, label]) => <FormField key={key} id={`room-${key}`} label={label} type="number" min="1" step={key === 'floorAreaM2' ? '0.01' : '1'} placeholder="Chưa nhập" value={form[key]} onChange={setField(key)} error={saving.errors[key]} />)}</div>
+            <div className="hc-form-grid">{yesNoFields.map(([key, label]) => <div className="hc-field" key={key}><label htmlFor={`room-${key}`}>{label}</label><select id={`room-${key}`} value={form[key]} onChange={event => setField(key)(event.target.value)}><option value="">Chưa rõ</option><option value="yes">Có</option><option value="no">Không</option></select></div>)}</div>
+            {saving.error && <p className="hc-error" role="alert">{saving.error}</p>}
+            {saving.notice && <p className="hc-success" role="status">{saving.notice}</p>}
+            <div className="hc-form-footer"><span /><span className="hc-actions">{editingId && <button className="hc-button hc-button--outline" type="button" onClick={resetForm}>Hủy sửa</button>}<button className="hc-button" type="submit" disabled={saving.busy}>{saving.busy ? 'Đang lưu…' : editingId ? 'Lưu thay đổi' : 'Lưu hồ sơ'}</button></span></div>
+          </form>
+        </>}
+    {removing && <ConfirmDialog title="Xóa hồ sơ này?" description="Hồ sơ sẽ không còn dùng được cho FitCheck và bộ lọc sản phẩm." summary={removing.name} confirmLabel="Xóa hồ sơ" busy={removeState.busy} error={removeState.error} onConfirm={confirmRemove} onCancel={() => setRemoving(null)} />}
+  </section>;
+}

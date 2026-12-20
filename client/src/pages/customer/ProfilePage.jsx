@@ -8,6 +8,7 @@ import { getLoginHistory, getProfile, updateProfile } from '../../services/user-
 import { passwordError, profileErrors } from '../../utils/account-validation.js';
 import AccountSection from '../../components/account/AccountSection.jsx';
 import EmailDialog from '../../components/account/EmailDialog.jsx';
+import RoomProfiles from '../../components/account/RoomProfiles.jsx';
 
 const editable = profile => ({ fullName: profile.fullName, phone: profile.phone, birthDate: profile.birthDate, avatarUrl: profile.avatarUrl });
 
@@ -157,7 +158,7 @@ export default function ProfilePage() {
   );
   const body = <>
     {notice && <p className="hc-success" role="status">{notice}</p>}
-    {staff ? <div className="ad-pcols">{card}<div className="ad-stack"><section className="hc-card ad-identity">{values.avatarUrl ? <img className="hc-avatar hc-avatar--image" src={values.avatarUrl} alt={`Ảnh đại diện của ${profile.fullName}`} /> : <div className="hc-avatar" aria-hidden="true">{profile.fullName.charAt(0)}</div>}<div><strong>{profile.fullName}</strong><small>{profile.email}</small></div><span className="hc-badge hc-badge--dark">{roleLabels[user.role]}</span></section><LoginHistory /></div></div> : card}
+    {staff ? <div className="ad-pcols">{card}<div className="ad-stack"><section className="hc-card ad-identity">{values.avatarUrl ? <img className="hc-avatar hc-avatar--image" src={values.avatarUrl} alt={`Ảnh đại diện của ${profile.fullName}`} /> : <div className="hc-avatar" aria-hidden="true">{profile.fullName.charAt(0)}</div>}<div><strong>{profile.fullName}</strong><small>{profile.email}</small></div><span className="hc-badge hc-badge--dark">{roleLabels[user.role]}</span></section><LoginHistory /></div></div> : <>{card}<RoomProfiles /></>}
     {emailOpen && <EmailDialog currentEmail={profile.email} onClose={closeEmail} />}
     {passwordOpen && <PasswordDialog onClose={() => setPasswordOpen(false)} onDone={() => { setPasswordOpen(false); setNotice('Đã đổi mật khẩu. Các phiên đăng nhập khác đã bị đăng xuất.'); }} />}
   </>;
