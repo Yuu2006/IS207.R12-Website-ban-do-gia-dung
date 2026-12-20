@@ -58,7 +58,7 @@ function setupSeeds(): array
         ['name' => '013_catalog_expansion_images', 'optional' => true], ['name' => '014_brand_logos', 'optional' => true],
         ['name' => '015_rentals_demo'], ['name' => '016_rentals_catalog'],
         ['name' => '017_warranty_repair'], ['name' => '018_seed_consistency'],
-        ['name' => '020_promotion_festive'],
+        ['name' => '020_promotion_festive'], ['name' => '021_backfill_missing_product_images'],
     ];
 }
 
