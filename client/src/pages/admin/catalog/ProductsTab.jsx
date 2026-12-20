@@ -99,9 +99,10 @@ export default function ProductsTab({ categoryOptions, brandOptions, adding }) {
     {items?.length === 0 && <div className={css.state}><Icon name="package" size={28} /><p>{hasFilter ? 'Không có sản phẩm phù hợp với bộ lọc.' : 'Chưa có sản phẩm nào.'}</p>{hasFilter ? <Button variant="outline" onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>Xóa bộ lọc</Button> : <Button icon="plus" onClick={() => setAddOpen(true)}>Thêm sản phẩm</Button>}</div>}
     {items?.length > 0 && <>
       <ul className={css.grid}>{visible.map(item => <li key={item.id}><ProductCard mode="admin" product={item} busy={busyId === item.id} onEdit={() => setEditTarget({ ...item })} onToggleActive={toggle} /></li>)}</ul>
-      <nav className={css.pager} aria-label="Phân trang sản phẩm">
-        <span>{items.length} sản phẩm · Trang {current}/{pages}</span>
-        <div><Button variant="outline" size="sm" disabled={current <= 1} onClick={() => setFilter({ page: String(current - 1) })}>Trang trước</Button><Button variant="outline" size="sm" disabled={current >= pages} onClick={() => setFilter({ page: String(current + 1) })}>Trang sau</Button></div>
+      <nav className="hc-pagination" aria-label="Phân trang sản phẩm">
+        <button className="hc-button hc-button--outline" type="button" disabled={current <= 1} onClick={() => setFilter({ page: String(current - 1) })}>Trước</button>
+        <span>Trang {current}/{pages} · {items.length} sản phẩm</span>
+        <button className="hc-button hc-button--outline" type="button" disabled={current >= pages} onClick={() => setFilter({ page: String(current + 1) })}>Sau</button>
       </nav>
     </>}
 

@@ -160,7 +160,7 @@ export default function SalesRentalsPage() {
     {
       key: 'dates',
       label: 'Lịch giao → trả',
-      width: '175px',
+      width: '160px',
       render: row => (
         <div>
           <span>{formatDate(row.startDate)} → <b>{formatDate(row.endDate)}</b></span>
@@ -171,7 +171,7 @@ export default function SalesRentalsPage() {
     {
       key: 'status',
       label: 'Trạng thái',
-      width: '170px',
+      width: '150px',
       render: row => {
         const meta = RENTAL_STATUS_META[row.rentalStatus] || { label: row.rentalStatus, badgeClass: '' };
         return (
@@ -202,7 +202,7 @@ export default function SalesRentalsPage() {
     {
       key: 'action',
       label: 'Xử lý',
-      width: '110px',
+      width: '100px',
       render: row => (
         <button type="button" className="hc-button hc-button--outline" onClick={() => void openDetail(row)}>
           Chi tiết
@@ -266,7 +266,7 @@ export default function SalesRentalsPage() {
       ) : data.items.length === 0 ? (
         <EmptyCard>Chưa có đơn thuê nào khớp bộ lọc hiện tại.</EmptyCard>
       ) : (
-        <DataTable label="Bảng quản lý đơn thuê SALES" cols={columns} rows={data.items} rowKey={row => row.id} />
+        <DataTable fit label="Bảng quản lý đơn thuê SALES" cols={columns} rows={data.items} rowKey={row => row.id} />
       )}
 
       {data.pagination?.totalPages > 1 && (
