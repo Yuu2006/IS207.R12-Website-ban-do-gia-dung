@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { loadProductListing } from "../services/storefront-service.js";
 
-export function useProductList(filters) {
+export function useProductList(filters, { enabled = true } = {}) {
   const [data, setData] = useState({
     products: [],
     categories: [],
@@ -15,10 +15,14 @@ export function useProductList(filters) {
     },
   });
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState(null);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return undefined;
+    }
     let live = true;
 
     async function load() {
@@ -48,12 +52,14 @@ export function useProductList(filters) {
       live = false;
     };
   }, [
+    enabled,
     filters.keyword,
     filters.category_id,
     filters.brand_id,
     filters.min_price,
     filters.max_price,
     filters.warranty_months,
+    filters.promotion,
     filters.sort,
     filters.page,
     filters.page_size,

@@ -17,6 +17,7 @@ function listProducts(): void
             'category_id' => $_GET['category_id'] ?? '',
             'brand_id' => $_GET['brand_id'] ?? '',
             'is_active' => $_GET['is_active'] ?? '',
+            'promotion' => trim((string) ($_GET['promotion'] ?? '')),
         ];
 
         $products = getProducts($filters, !isAdminRequest());
@@ -46,6 +47,7 @@ function searchProducts(): void
             'min_price' => $_GET['min_price'] ?? '',
             'max_price' => $_GET['max_price'] ?? '',
             'warranty_months' => $_GET['warranty_months'] ?? '',
+            'promotion' => trim((string) ($_GET['promotion'] ?? '')),
             'sort' => $_GET['sort'] ?? 'newest',
             'page' => $_GET['page'] ?? 1,
             'page_size' => $_GET['page_size'] ?? 12,

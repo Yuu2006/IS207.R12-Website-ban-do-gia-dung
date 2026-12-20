@@ -7,13 +7,17 @@
 .customerMedia, .customerContent { border-radius: var(--product-card-inner-radius); }
 /* Two fixed title lines and a separate price row keep neighboring cards easy to scan. */
 .customerContent { min-width: 0; padding: 8px; gap: 16px; }
+.customerContentFlat { border: 0; background: transparent; box-shadow: none; padding: 12px 6px 6px; }
 .customerDetails { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
 .customerBrand { margin: 0; overflow: hidden; color: var(--color-light-on-surface-variant); font-size: 13px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
 .customerName { display: -webkit-box; min-height: 48px; margin: 0; overflow: hidden; color: var(--color-light-on-surface); font-size: 16px; line-height: 24px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .customerName:hover { color: var(--color-light-primary); }
 .customerRating, .customerStock { margin: 0; color: var(--color-light-on-surface-variant); font-size: 13px; line-height: 20px; }
 .customerFooter { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.customerPriceRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; min-width: 0; }
 .customerPrice { color: var(--color-light-primary); font-size: 18px; font-weight: var(--weight-bold); line-height: 28px; white-space: nowrap; }
+.customerPriceSale { color: var(--color-accent-sale); }
+.customerOriginalPrice { color: var(--color-light-on-surface-variant); font-size: 13px; line-height: 20px; text-decoration: line-through; white-space: nowrap; }
 .customerPriceLong { font-size: 16px; }
 @media (min-width: 640px) {
   .customerContent { padding: 16px; }

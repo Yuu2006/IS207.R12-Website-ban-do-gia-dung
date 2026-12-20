@@ -164,6 +164,13 @@ body { background: var(--color-light-surface); color: var(--color-light-on-surfa
 .hc-store-nav-link { transition: color var(--hc-motion-duration) var(--hc-motion-ease); }
 .hc-store-nav-link.is-active { color: var(--hc-primary); font-weight: 600; }
 .hc-store-nav-link:not(.is-active):hover { color: var(--hc-primary); }
+.hc-store-nav-link--sale,
+.hc-store-nav-link--sale.is-active,
+.hc-store-nav-link--sale:hover,
+.hc-store-mobile-link--sale,
+.hc-store-mobile-link--sale.is-active { color: var(--color-accent-sale); font-weight: 600; }
+.hc-store-nav-link--sale.is-active,
+.hc-store-nav-link--sale:hover { border-bottom-color: var(--color-accent-sale); }
 .hc-store-mobile-link { transition: color var(--hc-motion-duration) var(--hc-motion-ease), background-color var(--hc-motion-duration) var(--hc-motion-ease); }
 .hc-store-mobile-link:not(.is-active):hover { background: #F1F3F8; color: var(--hc-primary); }
 .hc-store-nav-indicator {

@@ -24,6 +24,9 @@ function getProducts(array $filters = [], bool $publicOnly = false): array
             b.name AS brand_name,
             COALESCE(v.variant_count, 0) AS variant_count,
             COALESCE(v.min_price, 0) AS min_price,
+            v.original_price AS original_price,
+            v.sale_price AS sale_price,
+            v.discount_percent AS discount_percent,
             COALESCE(v.total_stock, 0) AS total_stock,
             (SELECT pi.image_url FROM product_images pi
              WHERE pi.product_id = p.id AND pi.is_primary = 1 AND pi.is_deleted = 0
@@ -36,15 +39,46 @@ function getProducts(array $filters = [], bool $publicOnly = false): array
                 product_id,
                 COUNT(*) AS variant_count,
                 MIN(
-        CASE
-        WHEN sale_price IS NOT NULL
-         AND (sale_starts_at IS NULL OR sale_starts_at <= NOW())
-         AND (sale_ends_at IS NULL OR sale_ends_at >= NOW())
-         AND sale_price < price
-        THEN sale_price
-        ELSE price
-    END
-) AS min_price,
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                         AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                         AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                         AND sale_price < price
+                        THEN sale_price
+                        ELSE price
+                    END
+                ) AS min_price,
+                MIN(
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                         AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                         AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                         AND sale_price < price
+                        THEN price
+                        ELSE NULL
+                    END
+                ) AS original_price,
+                MIN(
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                         AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                         AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                         AND sale_price < price
+                        THEN sale_price
+                        ELSE NULL
+                    END
+                ) AS sale_price,
+                MAX(
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                         AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                         AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                         AND sale_price < price
+                         AND price > 0
+                        THEN ROUND((price - sale_price) * 100 / price, 0)
+                        ELSE NULL
+                    END
+                ) AS discount_percent,
                 SUM(stock_quantity) AS total_stock
             FROM product_variants
             WHERE is_deleted = 0 AND is_active = 1
@@ -94,6 +128,27 @@ $sql .= ' AND p.brand_id IN (' .
     } elseif (isset($filters['is_active']) && $filters['is_active'] !== '') {
         $sql .= " AND p.is_active = :is_active";
         $params['is_active'] = (int) $filters['is_active'];
+    }
+
+    if (!empty($filters['promotion'])) {
+        $sql .= " AND EXISTS (
+            SELECT 1
+            FROM promotion_items pri
+            INNER JOIN promotions pr ON pr.id = pri.promotion_id
+            INNER JOIN product_variants pv_pr ON pv_pr.id = pri.variant_id
+            WHERE pv_pr.product_id = p.id
+              AND pv_pr.is_deleted = 0
+              AND pv_pr.is_active = 1
+              AND pr.slug = :promotion_slug
+              AND pr.is_active = 1
+              AND pr.starts_at <= UTC_TIMESTAMP()
+              AND pr.ends_at >= UTC_TIMESTAMP()
+              AND pv_pr.sale_price IS NOT NULL
+              AND pv_pr.sale_price < pv_pr.price
+              AND (pv_pr.sale_starts_at IS NULL OR pv_pr.sale_starts_at <= UTC_TIMESTAMP())
+              AND (pv_pr.sale_ends_at IS NULL OR pv_pr.sale_ends_at >= UTC_TIMESTAMP())
+        )";
+        $params['promotion_slug'] = trim((string) $filters['promotion']);
     }
 
     $sql .= " ORDER BY p.created_at DESC, p.id DESC";
@@ -314,6 +369,37 @@ function getProductsPaginated(array $filters = [], bool $publicOnly = true): arr
                         ELSE price
                     END
                 ) AS min_price,
+                MIN(
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                            AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                            AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                            AND sale_price < price
+                        THEN price
+                        ELSE NULL
+                    END
+                ) AS original_price,
+                MIN(
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                            AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                            AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                            AND sale_price < price
+                        THEN sale_price
+                        ELSE NULL
+                    END
+                ) AS sale_price,
+                MAX(
+                    CASE
+                        WHEN sale_price IS NOT NULL
+                            AND (sale_starts_at IS NULL OR sale_starts_at <= UTC_TIMESTAMP())
+                            AND (sale_ends_at IS NULL OR sale_ends_at >= UTC_TIMESTAMP())
+                            AND sale_price < price
+                            AND price > 0
+                        THEN ROUND((price - sale_price) * 100 / price, 0)
+                        ELSE NULL
+                    END
+                ) AS discount_percent,
                 SUM(stock_quantity) AS total_stock
             FROM product_variants
             WHERE is_deleted = 0 AND is_active = 1
@@ -429,6 +515,26 @@ function getProductsPaginated(array $filters = [], bool $publicOnly = true): arr
             implode(',', $placeholders) . ')';
     }
 }
+    if (!empty($filters['promotion'])) {
+        $where .= " AND EXISTS (
+            SELECT 1
+            FROM promotion_items pri
+            INNER JOIN promotions pr ON pr.id = pri.promotion_id
+            INNER JOIN product_variants pv_pr ON pv_pr.id = pri.variant_id
+            WHERE pv_pr.product_id = p.id
+              AND pv_pr.is_deleted = 0
+              AND pv_pr.is_active = 1
+              AND pr.slug = :promotion_slug
+              AND pr.is_active = 1
+              AND pr.starts_at <= UTC_TIMESTAMP()
+              AND pr.ends_at >= UTC_TIMESTAMP()
+              AND pv_pr.sale_price IS NOT NULL
+              AND pv_pr.sale_price < pv_pr.price
+              AND (pv_pr.sale_starts_at IS NULL OR pv_pr.sale_starts_at <= UTC_TIMESTAMP())
+              AND (pv_pr.sale_ends_at IS NULL OR pv_pr.sale_ends_at >= UTC_TIMESTAMP())
+        )";
+        $params['promotion_slug'] = trim((string) $filters['promotion']);
+    }
     $countSql = "SELECT COUNT(*) " . $from . $where;
     $countStmt = $pdo->prepare($countSql);
     $countStmt->execute($params);
@@ -466,6 +572,9 @@ function getProductsPaginated(array $filters = [], bool $publicOnly = true): arr
             b.name AS brand_name,
             COALESCE(v.variant_count, 0) AS variant_count,
             COALESCE(v.min_price, 0) AS min_price,
+            v.original_price AS original_price,
+            v.sale_price AS sale_price,
+            v.discount_percent AS discount_percent,
             COALESCE(v.total_stock, 0) AS total_stock,
             COALESCE(s.sold_quantity, 0) AS sold_quantity,
             COALESCE(r.review_count, 0) AS review_count,

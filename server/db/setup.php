@@ -43,6 +43,7 @@ function setupMigrations(): array
         ['name' => '028_warranty_repair', 'probe' => ['table', 'warranty_lookup_attempts']],
         ['name' => '029_auth_otp_requests', 'probe' => ['table', 'auth_otp_requests']],
         ['name' => '029_cod_deposits', 'probe' => ['column', 'orders', 'deposit_amount']],
+        ['name' => '030_promotions', 'probe' => ['table', 'promotions']],
     ];
 }
 
@@ -57,6 +58,7 @@ function setupSeeds(): array
         ['name' => '013_catalog_expansion_images', 'optional' => true], ['name' => '014_brand_logos', 'optional' => true],
         ['name' => '015_rentals_demo'], ['name' => '016_rentals_catalog'],
         ['name' => '017_warranty_repair'], ['name' => '018_seed_consistency'],
+        ['name' => '020_promotion_festive'],
     ];
 }
 
