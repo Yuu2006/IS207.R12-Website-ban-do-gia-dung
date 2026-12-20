@@ -3,6 +3,7 @@ import { Icon, StatusBadge } from '../../components/order/OrderParts.jsx';
 import { money, nextStatus, orderTotal, paymentLabel, statusLabels } from '../../services/order-ui-data.js';
 import { OrderDetailContent } from '../customer/OrderHistory.jsx';
 import { canCancelOrder } from '../../utils/order-state.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 import { useOrderService } from '../../context/OrderServiceContext.jsx';
 import { useOrderAction, useOrderQuery } from '../../hooks/use-order-api.js';
 import OrderApiState from '../../components/order/OrderApiState.jsx';
@@ -27,7 +28,7 @@ export default function SalesOrders({ initialOrders }) {
   const detail = useOrderQuery(signal => service.getSalesOrder(selectedId, { signal }), [service, selectedId], { enabled: selectedId !== null });
   const selected = detail.data;
   const orders = resource.data?.items ?? [];
-  const visible = orders;
+  const visible = sortByCodeThenName(orders, search, order => [order.code, order.id], order => [order.customer?.name, order.customer?.phone]);
 
   // On narrow screens the detail panel follows the order list, so bring it into view after selection.
   useEffect(() => {

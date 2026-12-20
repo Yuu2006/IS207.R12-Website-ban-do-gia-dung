@@ -12,6 +12,7 @@ import {
   RENTAL_STATUS_META,
   transitionRental,
 } from '../../services/rental-service.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 
 const SCHEDULE_CHIPS = [
   ['', 'Tất cả đơn thuê'],
@@ -236,8 +237,8 @@ export default function SalesRentalsPage() {
 
       <div className="ad-filters" role="search" style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 12 }}>
         <SearchBox
-          label="Tìm mã đơn thuê, tên khách, SĐT, SKU"
-          placeholder="Tìm theo mã RNT..., tên khách, SĐT, SKU..."
+          label="Tìm mã đơn thuê, SKU, tên khách, SĐT"
+          placeholder="Tìm theo mã RNT..., SKU, tên khách, SĐT..."
           value={search}
           onChange={setSearch}
         />
@@ -266,7 +267,7 @@ export default function SalesRentalsPage() {
       ) : data.items.length === 0 ? (
         <EmptyCard>Chưa có đơn thuê nào khớp bộ lọc hiện tại.</EmptyCard>
       ) : (
-        <DataTable fit label="Bảng quản lý đơn thuê SALES" cols={columns} rows={data.items} rowKey={row => row.id} />
+        <DataTable fit label="Bảng quản lý đơn thuê SALES" cols={columns} rows={sortByCodeThenName(data.items, search, row => [row.code, row.sku, row.id], row => [row.recipientName, row.customerName, row.productName, row.recipientPhone])} rowKey={row => row.id} />
       )}
 
       {data.pagination?.totalPages > 1 && (

@@ -6,6 +6,7 @@ import { actionLabels, confirmHints, decisionLabels, formatDate, formatDateTime,
 import { useAuth } from '../../context/auth-context.js';
 import { API_URL } from '../../services/http-client.js';
 import { warrantyService } from '../../services/warranty-service.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 import DateField from '../../components/common/DateField.jsx';
 import './warranty.css';
 
@@ -246,7 +247,7 @@ export default function WarrantyQueuePage() {
         {list.status === 'error' && <div className="wr-alert wr-alert--error" role="alert"><span>{list.message}</span><button type="button" className="wr-link-button" onClick={() => setReloadKey(key => key + 1)}>Thử lại</button></div>}
         {list.status === 'loading' && !list.items.length && <div className="wr-loading" role="status">Đang tải danh sách…</div>}
         {list.status !== 'loading' && !list.items.length && list.status !== 'error' && <div className="wr-card wr-empty"><ClipboardList size={36} aria-hidden="true" /><h2>{hasFilters ? 'Không có yêu cầu phù hợp' : text.empty}</h2><p>{hasFilters ? 'Thử đổi hoặc xóa bộ lọc để xem thêm yêu cầu.' : 'Yêu cầu mới sẽ xuất hiện tại đây và bạn sẽ nhận thông báo.'}</p>{hasFilters && <button type="button" className="wr-btn wr-btn--outline" onClick={clear}>Xóa bộ lọc</button>}</div>}
-        {list.items.length > 0 && <DataTable label="Danh sách yêu cầu bảo hành" cols={columns} rows={list.items} rowKey={item => item.id} />}
+        {list.items.length > 0 && <DataTable label="Danh sách yêu cầu bảo hành" cols={columns} rows={sortByCodeThenName(list.items, search, item => [item.requestCode, item.cardCode, item.orderCode, item.id], item => [item.customerName, item.productName])} rowKey={item => item.id} />}
         {list.pagination.totalPages > 1 && <nav className="wr-pager" aria-label="Phân trang"><button type="button" className="wr-btn wr-btn--outline wr-btn--sm" disabled={page <= 1} onClick={() => setPage(value => value - 1)}><ChevronLeft size={14} aria-hidden="true" />Trước</button>
           <span>Trang {list.pagination.page} / {list.pagination.totalPages} · {list.pagination.totalItems} yêu cầu</span><button type="button" className="wr-btn wr-btn--outline wr-btn--sm" disabled={page >= list.pagination.totalPages} onClick={() => setPage(value => value + 1)}>Sau<ChevronRight size={14} aria-hidden="true" /></button></nav>}
       </div>
