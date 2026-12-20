@@ -227,7 +227,7 @@ class AdminUserService
         if (!is_string($adminPassword) || trim($adminPassword) === '') {
             throw new ApiException('Vui lòng nhập mật khẩu quản trị viên để xác nhận.', 422, ['adminPassword' => 'Mật khẩu quản trị viên là bắt buộc.']);
         }
-        if (!password_verify($adminPassword, (string) ($actorRow['password_hash'] ?? ''))) {
+        if (!verifyAccountPassword($adminPassword, (string) ($actorRow['password_hash'] ?? ''))) {
             throw new ApiException('Mật khẩu quản trị viên không đúng.', 403, ['adminPassword' => 'Mật khẩu quản trị viên không đúng.']);
         }
     }
