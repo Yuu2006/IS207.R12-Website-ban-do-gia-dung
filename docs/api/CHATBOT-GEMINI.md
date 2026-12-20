@@ -1,6 +1,8 @@
-# Gemini cho câu hỏi kiến thức chung
+# Gemini cho câu hỏi về thiết bị gia dụng
 
-Mở rộng theo yêu cầu người dùng: BOT-01..06 giữ catalog/FAQ, thêm Gemini cho câu hỏi ngoài dữ liệu cửa hàng.
+BOT-01..06 giữ catalog/FAQ; Gemini chỉ trả lời lời chào và câu hỏi chọn/dùng/vệ sinh/bảo dưỡng/sự cố đơn giản của đồ gia dụng.
+
+Phạm vi: chủ đề khác trả `state=OUT_OF_SCOPE`, `aiGenerated=false` kèm câu từ chối cố định (model trả dấu `OUT_OF_SCOPE`, server thay bằng câu này). Câu hỏi cách dùng/sự cố có nhắc tủ lạnh, máy giặt, máy lạnh cũng đi Gemini (`chatbotAdviceQuestion`), trừ khi kèm ngân sách, hãng, diện tích hoặc hỏi giá, tồn, chính sách. Việc từ chối dựa vào model làm theo system instruction, không phải bộ lọc tuyệt đối.
 
 ## Cấu hình
 
@@ -38,13 +40,13 @@ Giữ endpoint, quyền public, request `{message, context?}` và validation t�
 
 Thiếu key, tắt tính năng, upstream timeout/401/429/5xx, JSON lỗi, câu trả lời bị chặn hoặc chưa hoàn tất: `UNAVAILABLE`, `aiGenerated=false`, báo rõ chưa sẵn sàng; không lộ raw error/key. Quá 10 lần/phút/phiên: `RATE_LIMITED`, không gửi provider. Đây là trạng thái chatbot trong HTTP 200; request sai vẫn trả 422.
 
-REST: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`, key qua `x-goog-api-key`, HTTPS xác minh chứng thư, không redirect; timeout 12 giây, tối đa 768 output tokens/64 KiB response, không retry tự động. Không log prompt/key/provider error.
+REST: `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`, key qua `x-goog-api-key`, HTTPS xác minh chứng thư, không redirect; timeout 12 giây, tối đa 2048 output tokens (gồm cả phần suy luận của model)/64 KiB response, chỉ thử lại một lần khi Google trả 503. Không log prompt/key/provider error.
 
 ## Kiểm chứng và giới hạn
 
-- `php server/tests/chatbot-gemini.test.php`: 24 checks, model DB giả + transport stub; không gọi mạng/DB.
+- `php server/tests/chatbot-gemini.test.php`: 39 checks, model DB giả + transport stub; không gọi mạng/DB.
 - `php server/tests/chatbot-rules.test.php`: hồi quy 30 checks parser cũ; cần mbstring.
-- Chưa gọi Gemini thật vì chưa có API key. Cần smoke test sau khi thêm key.
+- Đã gọi Gemini thật ngày 21/12/2026: chào hỏi, cách dùng và câu ngoài phạm vi đúng kỳ vọng; model thỉnh thoảng trả 503 quá tải, khi đó chatbot báo AI chưa sẵn sàng.
 - Phân loại keyword thiên về giữ câu hỏi ở web; kiến thức nhắc tên thiết bị có thể nhận yêu cầu làm rõ thay vì AI. Thông tin cá nhân viết tự do có thể lọt phân loại; đây không phải bộ lọc PII hoàn chỉnh.
 - Không gửi lịch sử nên chưa có hội thoại AI nhiều lượt. Giới hạn phiên có thể bị vượt bằng đổi cookie; triển khai công khai cần quota/budget Google và giới hạn IP/gateway theo môi trường.
 

@@ -5,7 +5,7 @@ require_once __DIR__ . '/chatbot-rules.php';
 require_once __DIR__ . '/chatbot-routing.php';
 require_once __DIR__ . '/gemini-service.php';
 
-// BOT-01..06 uses live catalog/approved FAQ; optional Gemini handles general questions only.
+// BOT-01..06 uses live catalog/approved FAQ; optional Gemini handles appliance advice and refuses other topics.
 final class ChatbotService
 {
     private const FAQ_FIELDS = ['question', 'answer', 'keywords', 'status', 'sortOrder', 'expectedVersion'];
@@ -56,8 +56,9 @@ final class ChatbotService
             ]);
             if (chatbotPolicyQuestion($message)) return $this->answer('UNKNOWN', 'NEEDS_CLARIFICATION', 'Mình chưa có thông tin được duyệt cho yêu cầu này. Vui lòng xem mục đơn hàng/chính sách trên website hoặc liên hệ cửa hàng để được xác nhận.', '', $context);
         }
-        if (!$hasProductSlots && !$parsed['compare'] && !chatbotWebOnly($message)) {
-            // Match curated FAQ first, then send only the current general question (no history/context).
+        $advice = !$hasBudget && !$parsed['compare'] && $parsed['brandIds'] === [] && $parsed['roomAreaM2'] === null && chatbotAdviceQuestion($message);
+        if ($advice || (!$hasProductSlots && !$parsed['compare'] && !chatbotWebOnly($message))) {
+            // Match curated FAQ first, then send only the current question (no history/context).
             $faq = chatbotMatchFaq($message, $this->model->activeFaqs());
             if (!$faq) {
                 $answer = ($this->gemini ?? new GeminiService())->reply(trim($message));

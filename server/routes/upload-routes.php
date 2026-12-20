@@ -16,5 +16,11 @@ function handleUploadRoutes(string $method, string $path): bool
         return true;
     }
 
+    if ($path === '/api/uploads/videos' && $method === 'POST') {
+        requireSessionRole(['CUSTOMER']);
+        uploadReviewVideo();
+        return true;
+    }
+
     return false;
 }

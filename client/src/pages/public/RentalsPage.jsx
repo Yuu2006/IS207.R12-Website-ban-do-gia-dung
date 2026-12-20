@@ -4,6 +4,7 @@ import { ArrowDownWideNarrow, ArrowRight, ArrowUpNarrowWide, CalendarRange, Sear
 import BrandTile from '../../components/common/BrandTile.jsx';
 import FilterPopover from '../../components/common/FilterPopover.jsx';
 import StorefrontPageHero from '../../components/common/StorefrontPageHero.jsx';
+import kitchenImage from '../../assets/login-kitchen.jpg';
 import { formatVnd, listRentalProducts, resolveRentalImageUrl } from '../../services/rental-service.js';
 import { buildPriceBounds } from '../../utils/category-facets.js';
 import { countActiveFilters } from '../../utils/filter-popover-state.js';
@@ -316,8 +317,8 @@ export default function RentalsPage() {
       <StorefrontPageHero
         title="Cho thuê"
         description="Khám phá thiết bị cho thuê, chọn thời gian sử dụng phù hợp với nhu cầu của bạn."
-        image="/categories/tivi.jpg"
-        imagePosition="center 52%"
+        image={kitchenImage}
+        imagePosition="center 58%"
       />
 
       <div className="mx-auto max-w-page px-gutter-md py-6 lg:px-page-margin">

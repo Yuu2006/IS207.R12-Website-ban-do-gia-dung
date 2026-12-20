@@ -83,7 +83,11 @@
 .care-rule__status { flex: 0 0 auto; padding: 4px 7px; border-radius: 4px; background: #ecfdf3; color: #027a48; font-size: 10px; font-weight: 700; }
 .care-rule__status--inactive { background: #f2f4f7; color: #667085; }
 .live-product { max-width: 1000px; margin: 0 auto; padding: 30px 20px 48px; }
-.live-product__back { display: inline-flex; gap: 6px; margin-bottom: 18px; color: #022448; font-size: 12px; text-decoration: none; }
+.live-product__breadcrumb { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; color: #022448; font-size: 14px; font-weight: 500; line-height: 1.5; }
+.live-product__breadcrumb a { color: inherit; text-decoration: none; }
+.live-product__breadcrumb-current { min-width: 0; overflow-wrap: anywhere; }
+.live-product__breadcrumb a:hover { text-decoration: underline; }
+.live-product__breadcrumb a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .live-product__grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, .9fr); gap: 26px; }
 .live-product__image { display: grid; place-items: center; min-height: 330px; overflow: hidden; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
 .live-product__image img { width: 100%; max-height: 560px; object-fit: contain; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import ProductsTab from './catalog/ProductsTab.jsx';
+import CategoryPresentationEditor from '../../components/admin/CategoryPresentationEditor.jsx';
 import SimpleCrud from '../../components/admin/SimpleCrud.jsx';
 import AnimatedTabs from '../../components/common/AnimatedTabs.jsx';
 import { PageHead } from '../../components/admin/ui.jsx';
@@ -38,10 +39,10 @@ export default function CatalogAdminPage() {
     <AnimatedTabs options={tabs} value={tab} onChange={select} label="Nhóm dữ liệu catalog" idPrefix="catalog-tab" panelId="catalog-panel" />
     <div id="catalog-panel" key={tab} className="ad-panel hc-tab-content" role="tabpanel" aria-labelledby={`catalog-tab-${tab}`}>
       {tab === 'products' && <ProductsTab categoryOptions={options.categories} brandOptions={options.brands} adding={adding} />}
-      {tab === 'categories' && <SimpleCrud title="Danh mục" service={categories} empty="Chưa có danh mục." adding={adding}
+      {tab === 'categories' && <><SimpleCrud title="Danh mục" service={categories} empty="Chưa có danh mục." adding={adding}
         fields={[{ name: 'name', label: 'Tên danh mục', required: true, maxLength: 150 }, { name: 'slug', label: 'Slug (vd: tu-lanh)', required: true, maxLength: 180 }, { name: 'parent_id', label: 'Danh mục cha', hint: 'Chỉ chọn danh mục gốc (tối đa 2 cấp).', type: 'select', options: options.rootCategories, placeholder: 'Không có' }, sortField, { name: 'is_active', label: 'Đang dùng', type: 'checkbox' }]}
         columns={[['name', 'Tên'], ['slug', 'Slug'], ['parent_id', 'Danh mục cha', item => options.categories.find(([id]) => id === String(item.parent_id))?.[1] || '—'], ['sort_order', 'Thứ tự'], ['is_active', 'Trạng thái', active]]}
-        toPayload={values => ({ ...values, parent_id: nullable(values.parent_id), sort_order: sortValue(values.sort_order), is_active: values.is_active ? 1 : 0 })} />}
+        toPayload={values => ({ ...values, parent_id: nullable(values.parent_id), sort_order: sortValue(values.sort_order), is_active: values.is_active ? 1 : 0 })} /><CategoryPresentationEditor options={options.categories} /></>}
       {tab === 'brands' && <SimpleCrud title="Thương hiệu" service={brands} empty="Chưa có thương hiệu." adding={adding}
         fields={[{ name: 'name', label: 'Tên thương hiệu', required: true, maxLength: 150 }, { name: 'logo_url', label: 'Logo', type: 'image', uploadType: 'brands' }, { name: 'description', label: 'Mô tả', type: 'textarea', maxLength: 1000 }, { name: 'is_active', label: 'Đang dùng', type: 'checkbox' }]}
         columns={[['name', 'Tên'], ['logo_url', 'Logo', item => item.logo_url ? <img className="hc-thumb" src={item.logo_url} alt="" /> : '—'], ['description', 'Mô tả', item => item.description || '—'], ['is_active', 'Trạng thái', active]]}

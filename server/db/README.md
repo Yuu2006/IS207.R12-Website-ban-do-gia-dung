@@ -75,7 +75,7 @@ Script dùng đúng thứ tự này; khi áp thủ công (Workbench, `mysql < fi
 | 25 | `migrations/029_cod_deposits.sql` | Đặt cọc đơn COD giá trị cao (`orders.deposit_amount`) |
 | 26 | `migrations/030_promotions.sql` | Chương trình khuyến mãi (`promotions`, `promotion_items`) đồng bộ giá sale về `product_variants`. Xem [CATALOG-ADMIN-INVENTORY](../../docs/api/CATALOG-ADMIN-INVENTORY.md) |
 
-Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Seed `013_catalog_expansion_images` (chạy sau 012) thêm URL ảnh sản phẩm thật cùng loại từ Điện Máy Xanh cho các sản phẩm của 012 chưa có ảnh (chỉ cho demo; không ghi đè ảnh đã có; 5 danh mục chưa tìm được ảnh phù hợp). Seed `017_warranty_repair` (tài khoản kỹ thuật viên demo, phiếu bảo hành và 3 yêu cầu mẫu; cần migration 028 và seed 010). Seed `018_seed_consistency` (chạy cuối, chạy lại vẫn an toàn) bổ sung `voucher_usages` cho các đơn seed dùng voucher và đưa `HC2026110003` về `PAID` (yêu cầu trả hàng đã duyệt, chờ kho nhận) vì trước đó đơn ghi REFUNDED mà không có dòng hoàn tiền. DB đã nạp seed cũ chạy `seed --backup-confirmed` để nhận 018. Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
+Seed (chỉ database phát triển): `001_auth_demo_users`, rồi `003` → `010`, `011_catalog_real_images` nếu có, rồi `012_catalog_expansion` (5 nhóm + 92 danh mục + 552 sản phẩm đồ gia dụng theo Điện Máy Xanh, sinh bởi `scripts/generate-catalog-expansion.mjs`). Seed `013_catalog_expansion_images` (chạy sau 012) thêm URL ảnh sản phẩm thật cùng loại từ Điện Máy Xanh cho các sản phẩm của 012 chưa có ảnh (chỉ cho demo; không ghi đè ảnh đã có; 5 danh mục chưa tìm được ảnh phù hợp). Seed `017_warranty_repair` (tài khoản kỹ thuật viên demo, phiếu bảo hành và 3 yêu cầu mẫu; cần migration 028 và seed 010). Seed `018_seed_consistency` (chạy cuối, chạy lại vẫn an toàn) bổ sung `voucher_usages` cho các đơn seed dùng voucher và đưa `HC2026110003` về `PAID` (yêu cầu trả hàng đã duyệt, chờ kho nhận) vì trước đó đơn ghi REFUNDED mà không có dòng hoàn tiền. Seed `020_promotion_festive` tạo chương trình khuyến mãi demo "Mùa lễ hội". Seed `021_backfill_missing_product_images` (idempotent) bổ sung 10 ảnh studio nền trắng (`/uploads/products/*.jpg`) cho 5 danh mục còn thiếu ảnh (`dung-cu-vat-cam`, `khay-ly-lam-da`, `may-massage-chan`, `to-chen-dia`, `vot-muoi`) và xoay vòng ảnh thật cùng danh mục cho các sản phẩm thiếu ảnh khác (như bộ `HC-SAMPLE-*`, lọc bỏ URL gán nhầm ở `quat-dieu-hoa`). DB đã nạp seed cũ chạy `seed --backup-confirmed` để nhận 018–021. Bỏ qua `002_demo_data.sql` (dữ liệu cũ, không còn dùng). Seed 011 thay ảnh placeholder bằng URL ảnh model thật gần nhất (Điện Máy Xanh, chỉ cho demo); chạy sau 005 và không ghi đè ảnh admin đã tải lên.
 
 `seeds/001_auth_demo_users.sql` tạo 4 tài khoản phát triển (`customer.homecare@gmail.com`, `admin.homecare@gmail.com`, `sales.homecare@gmail.com`, `warehouse.homecare@gmail.com`, mật khẩu `Demo@1234567890!`); seed `017` thêm `technician.homecare@gmail.com` (cùng mật khẩu). Không dùng trên production. Không cần seed để đăng ký tài khoản khách thật tại `/register`; DB chưa có đơn sẽ hiển thị trạng thái trống.
 
@@ -127,6 +127,16 @@ CHECKOUT_FREE_SHIPPING_MIN_VND=500000
 
 Kiểm tra `http://localhost:8080/auth/me`: trả 200 với `user:null` khi chưa đăng nhập. Đăng nhập rồi mở `/orders`: chỉ thấy đơn của tài khoản đó.
 
+## Dữ liệu mô phỏng cho dashboard (`data/dashboard_sample/`)
+
+Dữ liệu mô phỏng nằm **trong `household_ecommerce`** (cùng DB với app). Không còn DB riêng.
+
+Đã gộp bằng `server/db/sample/merge-sample-into-household.sql` (một transaction). Cách gộp: cộng offset cho ID từ `MAX(id)` hiện có, khách mẫu thành `users.id = id - 1000 + MAX`, danh mục trùng slug và thương hiệu trùng tên dùng lại bản ghi có sẵn. Giờ trong CSV đã được đổi sang UTC khi nạp.
+
+Số kiểm chứng sau khi gộp (chỉ tính dòng mới): 400 khách, 2.000 đơn, 4.000 dòng hàng, 2.300 thanh toán, 300 đơn thuê, 575 bảo hành; gross 16.731.579.000 đ, hoàn tiền 487.804.553 đ.
+
+Muốn dựng lại từ đầu: tạo DB `homecare_dashboard_sample` (script nạp chỉ chấp nhận đúng tên này), migrate, nạp seed 001, chạy `server/db/sample/import-dashboard-sample.php`. Sau đó chạy `server/db/sample/merge-sample-into-household.sql`. File SQL gắn cứng tên nguồn `homecare_dashboard_sample` và đích `household_ecommerce`, nên sửa tên trong file trước khi dùng cho DB khác. Script nạp không xóa dữ liệu và từ chối nếu DB đã có sản phẩm hoặc đơn.
+
 ## Ghi chú module đơn hàng và thanh toán
 
 - `ORDER_STORAGE_MODE` mặc định `disabled`: giỏ hàng, đơn, wishlist, trả hàng trả 503 cho đến khi đặt `mysql`. Chỉ bật sau khi `setup.php status` báo schema đầy đủ.
@@ -152,3 +162,7 @@ Kiểm tra `http://localhost:8080/auth/me`: trả 200 với `user:null` khi chư
 ### 029_cod_deposits.sql
 
 Sau baseline + 008 + 014. Thêm snapshot tiền cọc, trạng thái, hạn 24 giờ, người/thời điểm đối soát vào orders; mặc định 0/NOT_REQUIRED nên không áp hồi tố đơn cũ. Tiền thu/hoàn nằm trong payment_events, không sửa migration cũ. Xem docs/api/COD-DEPOSITS.md; backup trước khi áp trên DB đã có dữ liệu.
+
+### 031_category_presentations.sql
+
+Bổ sung metadata ảnh/mô tả trang riêng theo slug danh mục, FK categories/users. Không seed lại catalog hoặc sửa dữ liệu đăng nhập. Xem [schema](../../docs/database/CATEGORY-PAGES.md) và [API/cách kiểm tra](../../docs/api/CATEGORY-PAGES.md).

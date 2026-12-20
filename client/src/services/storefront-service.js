@@ -52,6 +52,8 @@ const toCard = (p) => {
     specs: {},
   };
 };
+export const mapStorefrontProduct = toCard;
+
 let listPromise;
 export function loadStorefront() {
   listPromise ??= listProducts({ is_active: 1 }).then(rows => {

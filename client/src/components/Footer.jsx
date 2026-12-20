@@ -6,7 +6,7 @@ const headingClass = "mb-gutter-xs font-sans text-title-sm text-light-on-surface
 const productLinks = [
   ["tu-lanh", "Tủ lạnh"],
   ["may-giat", "Máy giặt"],
-  ["dieu-hoa", "Điều hòa"],
+  ["may-lanh", "Máy lạnh"],
   ["may-loc-nuoc", "Máy lọc nước"],
   ["lo-vi-song", "Lò vi sóng"],
   ["may-hut-bui", "Máy hút bụi"],
@@ -19,7 +19,7 @@ export default function Footer() {
         <div className="grid grid-cols-2 gap-gutter-xl border-b border-light-outline-variant pb-gutter-xl lg:grid-cols-4">
           <div className="flex flex-col gap-gutter-xs">
             <h3 className={headingClass}>Sản phẩm</h3>
-            {productLinks.map(([slug, label]) => <Link key={slug} to={`/products?category=${slug}`} className={linkClass}>{label}</Link>)}
+            {productLinks.map(([slug, label]) => <Link key={slug} to={`/products/category/${slug}`} className={linkClass}>{label}</Link>)}
           </div>
 
           <div className="flex flex-col gap-gutter-xs">

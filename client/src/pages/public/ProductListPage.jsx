@@ -20,6 +20,8 @@ import BrandTile from "../../components/common/BrandTile.jsx";
 import FilterPopover from "../../components/common/FilterPopover.jsx";
 import ProductCard from "../../components/ProductCard";
 import StorefrontPageHero from "../../components/common/StorefrontPageHero.jsx";
+import { categories as categoryApi } from "../../services/catalog-service.js";
+import { categoryPath } from "../../utils/category-path.js";
 
 const ALL_PRICES = [0, Number.MAX_SAFE_INTEGER];
 
@@ -55,11 +57,11 @@ function formatRemainingTime(endsAtUtc) {
   return `Còn ${Math.max(1, minutes)} phút`;
 }
 
-export default function ProductListPage({ promotionMode = false }) {
+export default function ProductListPage({ promotionMode = false, categorySlug = "" }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { slug: routePromoSlug } = useParams();
-  // Danh mục nằm trên URL (?category=<id>) để trang chủ trỏ thẳng tới và nút Back hoạt động.
+  // Category pages use a slug in the path; legacy category query links remain compatible.
   const [params, setParams] = useSearchParams();
   const queryPromotion = params.get("promotion") ?? "";
   const [promotionState, setPromotionState] = useState(() => ({
@@ -101,8 +103,9 @@ export default function ProductListPage({ promotionMode = false }) {
   const effectivePromotionSlug = promotionMode ? (activePromotion?.slug || "") : queryPromotion;
   const saleUnavailable = promotionMode && !promotionState.loading && !activePromotion;
 
-  const selectedCat = params.get("category") ?? "";
+  const selectedCat = categorySlug || (params.get("category") ?? "");
   const setSelectedCat = (id) => {
+    if (categorySlug) return;
     const next = {};
     if (id) next.category = String(id);
     if (!promotionMode && queryPromotion) next.promotion = queryPromotion;
@@ -123,13 +126,13 @@ export default function ProductListPage({ promotionMode = false }) {
     setSelectedWarranty([]);
     setPage(1);
     setFacets(null);
-    if (!selectedCat) return undefined;
+    if (!selectedCat || categorySlug) return undefined;
     let live = true;
     listProducts({ category_id: selectedCat, is_active: 1 })
       .then((rows) => { if (live) setFacets(buildCategoryFacets(Array.isArray(rows) ? rows.filter((item) => Number(item.variant_count) > 0) : [])); })
       .catch(() => { if (live) setFacets(buildCategoryFacets([])); });
     return () => { live = false; };
-  }, [selectedCat]);
+  }, [selectedCat, categorySlug]);
 
   useEffect(() => {
     setPriceDraft(facets?.priceBounds ? [facets.priceBounds.min, facets.priceBounds.max] : null);
@@ -224,8 +227,27 @@ export default function ProductListPage({ promotionMode = false }) {
     page_size: 15,
   };
 
-  const { products, categories, brands, pagination, loading, error } =
-    useProductList(filters, { enabled: !promotionMode || Boolean(activePromotion) });
+  const { products, categories, brands, pagination, loading, error, categoryPage, categoryFacets } =
+    useProductList(filters, { enabled: !promotionMode || Boolean(activePromotion), categorySlug });
+
+  useEffect(() => {
+    if (categorySlug && categoryFacets) setFacets(previous => JSON.stringify(previous) === JSON.stringify(categoryFacets) ? previous : categoryFacets);
+  }, [categorySlug, categoryFacets]);
+
+  useEffect(() => {
+    document.title = `${categorySlug ? (categoryPage?.name || "Danh mục") : promotionMode ? "Mùa lễ hội" : "Sản phẩm"} · HomeCare`;
+  }, [categorySlug, categoryPage?.name, promotionMode]);
+
+  // Existing bookmarks using category IDs continue to work, but canonical category pages use slugs.
+  useEffect(() => {
+    if (categorySlug || promotionMode || !selectedCat) return undefined;
+    let live = true;
+    categoryApi.list().then(rows => {
+      const category = rows.find(item => (String(item.id) === String(selectedCat) || item.slug === selectedCat));
+      if (live && category) navigate(categoryPath(category), { replace: true });
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [categorySlug, promotionMode, selectedCat, navigate]);
 
   const toggleWarranty = (warranty) => {
     setSelectedWarranty((prev) =>
@@ -243,6 +265,7 @@ export default function ProductListPage({ promotionMode = false }) {
 
   const clearFilters = () => {
     setSelectedCat("");
+    setPriceDraft(facets?.priceBounds ? [facets.priceBounds.min, facets.priceBounds.max] : null);
     setSelectedBrands([]);
     setPriceRange(ALL_PRICES);
     setSelectedWarranty([]);
@@ -253,8 +276,8 @@ export default function ProductListPage({ promotionMode = false }) {
   };
 
   const chips = [];
-  const currentCat = categories.find((category) => String(category.id) === String(selectedCat));
-  if (currentCat) chips.push({ key: "cat", label: currentCat.name, remove: () => { setSelectedCat(""); setPage(1); } });
+  const currentCat = categoryPage || categories.find((category) => String(category.id) === String(selectedCat));
+  if (currentCat && !categorySlug) chips.push({ key: "cat", label: currentCat.name, remove: () => { setSelectedCat(""); setPage(1); } });
   (facets?.brands ?? []).filter((brand) => selectedBrands.includes(brand.id)).forEach((brand) => chips.push({ key: `brand-${brand.id}`, label: brand.name, remove: () => toggleBrand(brand.id) }));
   const bounds = facets?.priceBounds;
   const priceActive = Boolean(bounds && (priceRange[0] !== 0 || priceRange[1] !== Number.MAX_SAFE_INTEGER));
@@ -268,7 +291,7 @@ export default function ProductListPage({ promotionMode = false }) {
   const logoByBrand = new Map((brands ?? []).map((brand) => [String(brand.id), brand.logo_url]));
   selectedWarranty.forEach((warranty) => chips.push({ key: warranty, label: `Bảo hành ${warranty}`, remove: () => toggleWarranty(warranty) }));
   const activeFilterCount = countActiveFilters({
-    categorySelected: Boolean(selectedCat),
+    categorySelected: Boolean(selectedCat) && !categorySlug,
     brandCount: selectedBrands.length,
     priceActive,
     warrantyCount: selectedWarranty.length,
@@ -306,15 +329,22 @@ export default function ProductListPage({ promotionMode = false }) {
       setAddingProductId("");
     }
   };
+  if (categorySlug && error) return <main className="min-h-screen bg-[#F7FAFC]">
+    <StorefrontPageHero title={error.status === 404 ? "Không tìm thấy danh mục" : "Chưa thể tải danh mục"} image="" breadcrumbs={[{ label: "Sản phẩm", to: "/products" }, { label: "Danh mục" }]} />
+    <div className="mx-auto max-w-7xl px-4 py-8" role="alert"><p>{error.message}</p><Link to="/products" className="underline">Xem tất cả sản phẩm</Link></div>
+  </main>;
   return (
     <main className="min-h-screen bg-[#F7FAFC]">
       <StorefrontPageHero
-        title={promotionMode ? (activePromotion?.name || "Chương trình khuyến mãi Mùa lễ hội") : "Sản phẩm"}
-        description={promotionMode
+        title={categorySlug ? (categoryPage?.name || "Đang tải danh mục…") : promotionMode ? (activePromotion?.name || "Chương trình khuyến mãi Mùa lễ hội") : "Sản phẩm"}
+        description={categorySlug ? (categoryPage?.description || "") : promotionMode
           ? (activePromotion?.description || "Săn ưu đãi chính hãng cho tủ lạnh, máy giặt, máy lạnh và thiết bị nhà bếp.")
           : "Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng đầu."}
         breadcrumb={promotionMode ? "Mùa lễ hội" : "Sản phẩm"}
-        image="/categories/tu-lanh.jpg"
+        image={categorySlug ? (categoryPage?.hero.url || "") : promotionMode ? "/home/festive-hero.jpg" : "/homecare-hero.jpg"}
+        imagePosition={categorySlug ? categoryPage?.hero.position : promotionMode ? "center 55%" : "center 62%"}
+        imageLayout={categorySlug ? categoryPage?.hero.layout : "photo"}
+        breadcrumbs={categorySlug ? [{ label: "Sản phẩm", to: "/products" }, { label: categoryPage?.name || "Danh mục" }] : undefined}
       />
 
       {promotionMode && activePromotion && (
@@ -454,6 +484,7 @@ export default function ProductListPage({ promotionMode = false }) {
               setSearch(event.target.value);
               setPage(1);
             }}
+            aria-label="Tìm kiếm sản phẩm trong danh sách"
             placeholder="Tìm kiếm sản phẩm..."
             className="w-full rounded-xl border border-[#E2E8F0] bg-white py-2.5 pl-10 pr-4 text-sm outline-none transition-colors focus:border-[#022448]"
           />
