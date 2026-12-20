@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import ProductQuickViewModal from '../../components/admin/ProductQuickViewModal.jsx';
 import StockSheetDialog from '../../components/admin/StockSheetDialog.jsx';
 import { Chips, DataTable, EmptyCard, KpiCard, PageHead, SearchBox } from '../../components/admin/ui.jsx';
 import { listInventory } from '../../services/catalog-service.js';
@@ -56,9 +57,11 @@ export default function InventoryPage() {
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
   const [keyword, setKeyword] = useState('');
+  const [appliedKeyword, setAppliedKeyword] = useState('');
   const [page, setPage] = useState(1);
   const [summary, setSummary] = useState({ total: 0, low: 0, out: 0, value: null });
   const [version, setVersion] = useState(0);
+  const [detailItem, setDetailItem] = useState(null);
 
   const [sheet, setSheet] = useState(() =>
     formKinds[params.get('form')]
@@ -88,7 +91,7 @@ export default function InventoryPage() {
     const timer = setTimeout(async () => {
       try {
         const filters = {
-          search: keyword.trim(),
+          search: appliedKeyword,
           page,
           pageSize: 20,
           low_stock: filter === 'low' ? 1 : '',
@@ -132,7 +135,21 @@ export default function InventoryPage() {
       active = false;
       clearTimeout(timer);
     };
-  }, [version, keyword, filter, page]);
+  }, [version, appliedKeyword, filter, page]);
+
+  function handleSearchChange(value) {
+    setKeyword(value);
+    if (!value.trim() && appliedKeyword) {
+      setAppliedKeyword('');
+      setPage(1);
+    }
+  }
+
+  function handleSearchSubmit() {
+    setAppliedKeyword(keyword.trim());
+    setPage(1);
+    setVersion(current => current + 1);
+  }
 
   // Mở phiếu nhập, xuất hoặc kiểm kê.
   function openSheet(kind, sku) {
@@ -215,9 +232,16 @@ export default function InventoryPage() {
     {
       key: 'actions',
       label: 'Thao tác',
-      width: '240px',
+      width: '310px',
       render: item => (
         <div className="ad-acts">
+          <button
+            className="hc-button hc-button--outline ad-sm"
+            type="button"
+            onClick={() => setDetailItem(item)}
+          >
+            Xem chi tiết
+          </button>
           {sheetKinds.map(([kind, label]) => (
             <button
               key={kind}
@@ -325,15 +349,13 @@ export default function InventoryPage() {
       </div>
 
       {/* Tìm kiếm và lọc */}
-      <div className="ad-filters" role="search">
+      <div className="ad-filters">
         <SearchBox
           label="Tìm trong tồn kho"
-          placeholder="Tìm theo tên hoặc mã SKU"
+          placeholder="Nhập mã SKU, mã sản phẩm hoặc tên…"
           value={keyword}
-          onChange={value => {
-            setKeyword(value);
-            setPage(1);
-          }}
+          onChange={handleSearchChange}
+          onSubmit={handleSearchSubmit}
         />
 
         <Chips
@@ -400,6 +422,14 @@ export default function InventoryPage() {
             )}
           </footer>
         </div>
+      )}
+      {detailItem && (
+        <ProductQuickViewModal
+          productId={detailItem.product_id}
+          sku={detailItem.sku}
+          variantName={detailItem.variant_name}
+          onClose={() => setDetailItem(null)}
+        />
       )}
     </section>
   );

@@ -9,7 +9,7 @@ function dispatchAdminUserRoute(string $method, string $path, array $input, ?arr
     if ($path === '/admin/users') $actions = ['GET' => 'list', 'POST' => 'create'];
     elseif (preg_match('#^/admin/users/([1-9][0-9]{0,19})$#', $path, $matches)) {
         $id = $matches[1];
-        $actions = ['PATCH' => 'update'];
+        $actions = ['PATCH' => 'update', 'DELETE' => 'delete'];
     } elseif (preg_match('#^/admin/users/([1-9][0-9]{0,19})/status$#', $path, $matches)) {
         $id = $matches[1];
         $actions = ['PATCH' => 'changeStatus'];

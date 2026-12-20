@@ -10,6 +10,9 @@ import {
   ChevronDown,
   LayoutDashboard,
   ReceiptText,
+  LogIn,
+  UserPlus,
+  KeyRound,
 } from "lucide-react";
 
 import { useContext, useEffect, useRef, useState } from "react";
@@ -113,7 +116,7 @@ export default function Header() {
   }, [megaOpen]);
 
   useEffect(() => {
-    if (!user?.id) {
+    if (!user?.id || user.status === "DISABLED") {
       setUnreadCount(0);
       return undefined;
     }
@@ -195,7 +198,7 @@ export default function Header() {
             <Heart size={20} />
           </Link>}
 
-          {user && <Link
+          {user && user.status !== "DISABLED" && <Link
             to={notificationsPath}
             aria-label={unreadCount > 0 ? `Thông báo (${unreadCount} chưa đọc)` : "Thông báo"}
             title="Thông báo"
@@ -206,36 +209,47 @@ export default function Header() {
             {unreadCount > 0 && <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-sale px-gutter-xs text-label-sm tabular-nums text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
           </Link>}
 
-          {isCustomer ? <div ref={accountRef} className="relative">
+          <div ref={accountRef} className="relative">
             <button
               type="button"
               aria-haspopup="menu"
               aria-expanded={accountOpen}
               aria-controls="storefront-account-menu"
-              aria-label={`Tài khoản của ${user.fullName || "tôi"}`}
+              aria-label={user ? `Tài khoản của ${user.fullName || "tôi"}` : "Tài khoản"}
               onClick={() => setAccountOpen((open) => !open)}
-              className={iconBtn + " sm:w-auto sm:gap-gutter-xs sm:px-gutter-sm focus-visible:outline-2 focus-visible:outline-light-primary"}
+              className={iconBtn + (user ? " sm:w-auto sm:gap-gutter-xs sm:px-gutter-sm" : "") + " focus-visible:outline-2 focus-visible:outline-light-primary"}
             >
               <User size={20} />
-              <span className="hidden max-w-28 truncate text-label-md xl:inline">{user.fullName || "Tài khoản"}</span>
-              <ChevronDown size={14} aria-hidden="true" className={"hidden transition-transform sm:inline " + (accountOpen ? "rotate-180" : "")} />
+              {user && <span className="hidden max-w-28 truncate text-label-md xl:inline">{user.fullName || "Tài khoản"}</span>}
+              {user && <ChevronDown size={14} aria-hidden="true" className={"hidden transition-transform sm:inline " + (accountOpen ? "rotate-180" : "")} />}
             </button>
-            {accountOpen && <div id="storefront-account-menu" role="menu" aria-label="Tài khoản" className="absolute right-0 top-full z-50 mt-gutter-xs w-60 rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-xs shadow-lg">
-              <div className="border-b border-light-outline-variant px-gutter-sm py-gutter-sm">
-                <p className="truncate text-title-sm text-light-on-surface">{user.fullName || "Khách hàng"}</p>
-                <p className="truncate text-body-sm text-light-on-surface-variant">{user.email}</p>
-              </div>
-              {[["/account", "Tài khoản", LayoutDashboard], ["/account/orders", "Đơn hàng", ReceiptText], ["/account/wishlist", "Yêu thích", Heart]].map(([to, label, Icon]) => <Link key={to} to={to} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><Icon size={16} aria-hidden="true" />{label}</Link>)}
-              <button type="button" role="menuitem" disabled={signingOut} onClick={handleSignOut} className="flex w-full items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-left text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-accent-sale focus-visible:outline-2 focus-visible:outline-light-primary disabled:opacity-50"><LogOut size={16} aria-hidden="true" />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>
+            {accountOpen && <div id="storefront-account-menu" role="menu" aria-label="Tài khoản" className="hc-menu-pop absolute right-0 top-full z-50 mt-gutter-xs w-64 rounded-2xl border border-light-outline-variant bg-light-surface-lowest p-gutter-xs shadow-lg">
+              {isCustomer ? <>
+                <div className="border-b border-light-outline-variant px-gutter-sm py-gutter-sm">
+                  <p className="truncate text-title-sm text-light-on-surface">{user.fullName || "Khách hàng"}</p>
+                  <p className="truncate text-body-sm text-light-on-surface-variant">{user.email}</p>
+                </div>
+                {[["/account", "Tài khoản", LayoutDashboard], ["/account/orders", "Đơn hàng", ReceiptText], ["/account/wishlist", "Yêu thích", Heart]].map(([to, label, Icon]) => <Link key={to} to={to} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><Icon size={16} aria-hidden="true" />{label}</Link>)}
+                <button type="button" role="menuitem" disabled={signingOut} onClick={handleSignOut} className="flex w-full items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-left text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-accent-sale focus-visible:outline-2 focus-visible:outline-light-primary disabled:opacity-50"><LogOut size={16} aria-hidden="true" />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>
+              </> : user ? <>
+                <div className="border-b border-light-outline-variant px-gutter-sm py-gutter-sm">
+                  <p className="truncate text-title-sm text-light-on-surface">{user.fullName || "Nhân viên"}</p>
+                  <p className="truncate text-body-sm text-light-on-surface-variant">{user.email}</p>
+                </div>
+                {user.status !== "DISABLED" && <Link to={roleHome[user.role] || "/profile"} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><LayoutDashboard size={16} aria-hidden="true" />Không gian làm việc</Link>}
+                <Link to="/profile" role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><User size={16} aria-hidden="true" />Hồ sơ cá nhân</Link>
+                <button type="button" role="menuitem" disabled={signingOut} onClick={handleSignOut} className="flex w-full items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-left text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-accent-sale focus-visible:outline-2 focus-visible:outline-light-primary disabled:opacity-50"><LogOut size={16} aria-hidden="true" />{signingOut ? "Đang đăng xuất…" : "Đăng xuất"}</button>
+              </> : <>
+                <div className="border-b border-light-outline-variant px-gutter-sm py-gutter-sm">
+                  <p className="text-title-sm text-light-on-surface">Tài khoản HomeCare</p>
+                  <p className="text-body-sm text-light-on-surface-variant">Đăng nhập để theo dõi đơn và bảo hành.</p>
+                </div>
+                <Link to="/login" state={{ backgroundLocation: location }} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><LogIn size={16} aria-hidden="true" />Đăng nhập</Link>
+                <Link to="/register" state={{ backgroundLocation: location }} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><UserPlus size={16} aria-hidden="true" />Đăng ký tài khoản</Link>
+                <Link to="/forgot-password" state={{ backgroundLocation: location }} role="menuitem" onClick={() => setAccountOpen(false)} className="flex items-center gap-gutter-sm rounded-md px-gutter-sm py-gutter-sm text-body-md text-light-on-surface hover:bg-light-surface-low hover:text-light-primary focus-visible:outline-2 focus-visible:outline-light-primary"><KeyRound size={16} aria-hidden="true" />Quên mật khẩu</Link>
+              </>}
             </div>}
-          </div> : <Link
-            to={user ? roleHome[user.role] || "/profile" : "/login"}
-            aria-label={user ? `Không gian của ${user.fullName || "tôi"}` : "Đăng nhập"}
-            className={iconBtn + (user ? " w-auto gap-gutter-sm px-gutter-sm" : "")}
-          >
-            <User size={20} />
-            {user && <span className="hidden max-w-28 truncate text-label-md xl:inline">{user.fullName || "Tài khoản"}</span>}
-          </Link>}
+          </div>
 
           <Link
             to="/cart"

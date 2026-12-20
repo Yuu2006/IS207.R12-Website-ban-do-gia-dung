@@ -22,7 +22,7 @@
 }
 .rr-eyebrow{
   color:#022448;
-  font-size:11px;
+  font-size:12px;
   font-weight:700;
   letter-spacing:.12em
 }
@@ -76,7 +76,8 @@
   align-items:center;
   gap:9px;
   height:42px;
-  padding:0 9px;
+  padding:0 0 0 11px;
+  overflow:hidden;
   border:1px solid #d0d5dd;
   border-radius:7px;
   color:#667085
@@ -97,6 +98,11 @@
   padding:8px 12px;
   font-weight:600;
   cursor:pointer
+}
+.rr-search button{
+  height:100%;
+  border-radius:0;
+  padding:0 16px
 }
 .rr-workspace{
   display:grid;
@@ -141,7 +147,7 @@
 }
 .rr-list-top small,.rr-list-customer{
   color:#667085;
-  font-size:12px
+  font-size:13px
 }
 .rr-list-bottom{
   justify-content:flex-start
@@ -149,10 +155,10 @@
 .rr-badge,.rr-severity{
   display:inline-flex;
   align-items:center;
-  min-height:23px;
-  padding:3px 8px;
+  min-height:24px;
+  padding:3px 9px;
   border-radius:5px;
-  font-size:11px;
+  font-size:12px;
   font-weight:700;
   white-space:nowrap
 }
