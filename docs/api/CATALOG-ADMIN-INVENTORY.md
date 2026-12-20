@@ -83,3 +83,20 @@ Wishlist (Order API, chỉ CUSTOMER, cần CSRF + `Idempotency-Key` cho thao tá
 | `POST /wishlist` | `{ productId }` | Sản phẩm không tồn tại/ngừng bán → 404 `PRODUCT_NOT_FOUND`; thêm lại không tạo dòng trùng. |
 | `DELETE /wishlist/{productId}` | `{}` | Xóa mềm; xóa lặp không lỗi. |
 | `POST /wishlist/{productId}/move-to-cart` | `{ skuId, quantity }` | SKU phải thuộc sản phẩm đã lưu (422 `SKU_PRODUCT_MISMATCH`); thêm vào giỏ qua `POST /cart/items` nên kiểm tồn/version như giỏ hàng (409 `OUT_OF_STOCK`). |
+
+## Chương trình khuyến mãi (migration 030, seed 020)
+
+Mọi thao tác quản trị chương trình khuyến mãi chỉ cho phép `ADMIN` (cookie `HOMECARE_SESSION` + header `X-CSRF-Token` cho thao tác ghi) và đều ghi vào `audit_logs` (`PROMOTION_CREATE`, `PROMOTION_UPDATE`, `PROMOTION_TOGGLE`).
+
+| Method/path | Quyền | Body / Query | Kết quả |
+| --- | --- | --- | --- |
+| `GET /api/promotions/active` | Công khai | `?slug=` (tùy chọn) | Trả chương trình đang bật (`is_active = 1`) và nằm trong `[starts_at, ends_at]` UTC (kèm `item_count`, `max_discount_percent`), hoặc `data: null`. |
+| `GET /api/products` & `GET /api/products/search` | Công khai | `?promotion=<slug>` | Khi truyền `promotion`, chỉ trả sản phẩm có SKU thuộc chương trình đó và sale đang còn hiệu lực. Cả hai endpoint trả thêm `original_price`, `sale_price`, `discount_percent` cho sản phẩm đang sale (null nếu không sale). |
+| `GET /api/admin/promotions` | `ADMIN` | — | Danh sách toàn bộ chương trình khuyến mãi (`items`). |
+| `GET /api/admin/promotions/sku-options` | `ADMIN` | `?keyword=` | Danh sách SKU đang bán để chọn gắn vào chương trình. |
+| `GET /api/admin/promotions/{id}` | `ADMIN` | — | Chi tiết chương trình kèm danh sách `items` (SKU + `discount_percent`). |
+| `POST /api/admin/promotions` | `ADMIN` | `{ name, slug, description?, starts_at, ends_at, is_active?, items: [{ variant_id, discount_percent }] }` | 201; validate `ends_at > starts_at`, `discount_percent` trong `(0, 90]`, slug duy nhất (409). Đồng bộ `product_variants.sale_price = ROUND(price * (1 - pct/100), 0)`, `sale_starts_at`, `sale_ends_at`. |
+| `PUT /api/admin/promotions/{id}` | `ADMIN` | Như POST | Cập nhật chương trình và đồng bộ lại SKU thêm/gỡ trong transaction. |
+| `PATCH /api/admin/promotions/{id}/toggle` | `ADMIN` | `{ is_active?: boolean }` | Bật/tắt chương trình; khi tắt sẽ gỡ `sale_price` của SKU không thuộc chương trình active khác. |
+
+Giá thanh toán và giỏ hàng tiếp tục đọc `product_variants.sale_price` ở backend, không tạo luồng tính giá thứ hai.

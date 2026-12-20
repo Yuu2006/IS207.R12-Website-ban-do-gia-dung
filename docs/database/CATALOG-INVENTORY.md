@@ -15,6 +15,8 @@ Cập nhật 12/11/2026. Bảng xem [ERD.md](ERD.md) mục 2; API xem [docs/api/
 | `product_images` | Ảnh sản phẩm, `is_primary`, `sort_order` | Ảnh tải lên lưu đường dẫn tương đối `/uploads/products/<md5>.(jpg|png|webp)` |
 | `inventory_movements` | Nhật ký mọi thay đổi tồn | `reference_code` duy nhất |
 | `banners` | Banner trang chủ có khung thời gian hiển thị | — |
+| `promotions` | Chương trình khuyến mãi (`name`, `slug`, `description`, `starts_at`, `ends_at`, `is_active`, migration `030_promotions.sql`) | `slug` duy nhất, index `(is_active, starts_at, ends_at)` |
+| `promotion_items` | Liên kết chương trình với SKU và `%` giảm (`discount_percent DECIMAL(5,2)`) | `(promotion_id, variant_id)` duy nhất; khi bật chương trình backend đồng bộ `product_variants.sale_price = ROUND(price * (1 - pct/100), 0)` và `sale_starts_at`/`sale_ends_at` |
 
 ## Thông số dùng chung
 
