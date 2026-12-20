@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDownWideNarrow, ArrowRight, ArrowUpNarrowWide, CalendarRange, Search, Sparkles } from 'lucide-react';
 import BrandTile from '../../components/common/BrandTile.jsx';
 import FilterPopover from '../../components/common/FilterPopover.jsx';
+import StorefrontPageHero from '../../components/common/StorefrontPageHero.jsx';
 import { formatVnd, listRentalProducts, resolveRentalImageUrl } from '../../services/rental-service.js';
 import { buildPriceBounds } from '../../utils/category-facets.js';
 import { countActiveFilters } from '../../utils/filter-popover-state.js';
@@ -312,17 +313,12 @@ export default function RentalsPage() {
 
   return (
     <main className="min-h-screen bg-light-surface">
-      <section className="border-b border-light-outline-variant bg-light-surface-lowest">
-        <div className="mx-auto max-w-page px-gutter-md py-6 lg:px-page-margin">
-          <nav aria-label="Đường dẫn" className="mb-2 flex items-center gap-gutter-sm text-body-md text-light-on-surface-variant">
-            <Link to="/" className="hover:text-light-primary">Trang chủ</Link>
-            <span aria-hidden="true">/</span>
-            <span className="font-semibold text-light-on-surface" aria-current="page">Cho thuê</span>
-          </nav>
-
-          <h1 className="text-3xl font-bold text-light-on-surface">Cho thuê</h1>
-        </div>
-      </section>
+      <StorefrontPageHero
+        title="Cho thuê"
+        description="Khám phá thiết bị cho thuê, chọn thời gian sử dụng phù hợp với nhu cầu của bạn."
+        image="/categories/tivi.jpg"
+        imagePosition="center 52%"
+      />
 
       <div className="mx-auto max-w-page px-gutter-md py-6 lg:px-page-margin">
         <FilterPopover

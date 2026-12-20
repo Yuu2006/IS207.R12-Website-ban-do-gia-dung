@@ -10,11 +10,11 @@ export const HOME_CATEGORY_PHOTOS = {
   "may-loc-nuoc": { position: "center center", fit: "contain", alt: "Máy lọc nước Bluewater màu trắng" },
 };
 
-// The aspect-ratio wrapper reserves space while local photos load; captions stay outside the image.
-export default function HomeCategoryImage({ slug }) {
+// The immersive variant fills a mosaic tile; default images keep the compact category-row ratio.
+export default function HomeCategoryImage({ slug, immersive = false }) {
   const photo = HOME_CATEGORY_PHOTOS[slug];
   return (
-    <div className="aspect-[16/10] overflow-hidden rounded-sm bg-white">
+    <div className={immersive ? "home-category-photo overflow-hidden bg-white" : "aspect-[16/10] overflow-hidden rounded-sm bg-white"}>
       <img
         src={`/categories/${slug}.jpg`}
         alt={photo.alt}

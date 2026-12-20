@@ -1,18 +1,11 @@
 .compare-page {
   min-height: 70vh;
-  padding: 28px 16px 72px;
+  padding: 0;
   background: #f7fafc;
   color: #1f2937;
 }
 
-.compare-container { max-width: 1160px; margin: 0 auto; }
-.compare-breadcrumb { display: flex; align-items: center; gap: 7px; margin-bottom: 22px; color: #667085; font-size: 13px; }
-.compare-breadcrumb a:hover { color: #022448; }
-.compare-title { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
-.compare-title > svg { flex: none; color: #022448; }
-.compare-eyebrow { color: #022448; font-size: 11px; font-weight: 800; letter-spacing: .11em; }
-.compare-title h1 { margin: 7px 0 7px; font-size: clamp(27px, 3vw, 35px); font-weight: 750; line-height: 1.2; }
-.compare-title p { margin: 0; color: #64748b; font-size: 14px; line-height: 1.5; }
+.compare-container { box-sizing: border-box; max-width: 1192px; margin: 0 auto; padding: 28px 16px 72px; }
 .compare-picker-panel { padding: 22px; border: 1px solid #e2e8f0; border-radius: 16px; background: #fff; }
 .compare-pickers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .compare-picker { min-width: 0; }
@@ -67,9 +60,7 @@
 }
 
 @media (max-width: 680px) {
-  .compare-page { padding: 20px 12px 48px; }
-  .compare-title { align-items: flex-start; }
-  .compare-title > svg { width: 23px; }
+  .compare-container { padding: 20px 12px 48px; }
   .compare-picker-panel { padding: 17px; }
   .compare-pickers { grid-template-columns: 1fr; gap: 13px; }
   .compare-picker-actions { align-items: flex-start; flex-direction: column; }
