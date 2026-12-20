@@ -153,7 +153,7 @@ Các địa chỉ `*.homecare@gmail.com` là địa chỉ Gmail thật có thể
 Quy tắc khi đăng nhập:
 
 - Luôn dùng `localhost`, **không trộn** `127.0.0.1`, nếu không cookie phiên bị mất.
-- Sai mật khẩu 5 lần khóa tài khoản 15 phút; hơn 30 lần sai trong 15 phút từ một IP sẽ chặn cả IP. Đăng nhập quá 10 lần/phút trả 429.
+- Sai mật khẩu 5 lần khóa tài khoản 15 phút; nếu 30 tài khoản khác nhau bị sai trong 15 phút từ cùng một IP thì chặn IP đó; sai nhiều lần trên một tài khoản chỉ khóa tài khoản đó, không chặn các máy khác cùng Wi-Fi. Đăng nhập quá 10 lần/phút trả 429.
 - Cần hai vai trò cùng lúc: dùng cửa sổ thường và cửa sổ ẩn danh.
 
 ## 7. Dùng thử nhanh các luồng chính
@@ -236,7 +236,7 @@ Chạy theo cách này, hai job nền không tự chạy. Khi cần: `php server
 | Cổng 5173/8080/3306 đã bị chiếm | Có chương trình khác (ví dụ Vite của dự án khác) đang dùng cổng: tắt nó, hoặc đổi cổng ở `docker-compose.yml`. Không tắt tiến trình bạn không khởi động |
 | Mở trang thấy dữ liệu rỗng, giỏ/đơn báo 503 | `ORDER_STORAGE_MODE` còn `disabled`: đặt `mysql` trong `.env` rồi `docker compose up -d api` |
 | Đăng nhập báo sai mật khẩu với tài khoản demo | DB seed cũ còn email `@example.test`: chạy câu vá `server/db/patches/001_demo_emails_gmail.sql` (xem `server/db/README.md`) hoặc dựng DB mới |
-| Đăng nhập 429 | Đã chạm giới hạn đăng nhập (30 lần sai/15 phút trên IP, 10 lần/phút): chờ 15 phút |
+| Đăng nhập 429 | Đã chạm giới hạn đăng nhập (30 tài khoản sai/15 phút trên một IP, 10 lần/phút): chờ 15 phút |
 | Vừa đăng nhập đã bị đăng xuất | Đang trộn `localhost` và `127.0.0.1`: dùng một địa chỉ duy nhất, ưu tiên `localhost` |
 | Lỗi CORS / API từ chối nguồn lạ | `CLIENT_URL` không khớp địa chỉ bạn mở trình duyệt; có thể liệt kê nhiều nguồn cách nhau dấu phẩy, ví dụ `http://localhost:5173,http://localhost:5175` |
 | Chạy API trực tiếp báo `DB_HOST=db` không phân giải | `db` chỉ tồn tại trong Docker: đặt `DB_HOST=127.0.0.1` |
