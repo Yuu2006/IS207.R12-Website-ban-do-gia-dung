@@ -1,10 +1,11 @@
-import { Download, FileText, RefreshCw } from 'lucide-react';
+import { FileSpreadsheet, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import ReportExportDialog from '../../components/admin/ReportExportDialog.jsx';
 import { AdminField } from '../../components/admin/SimpleCrud.jsx';
 import { Card, Chips, DataTable, KpiCard, PageHead } from '../../components/admin/ui.jsx';
 import { downloadRevenueCsv, getDashboard } from '../../services/reports-service.js';
 import { resolveRange } from '../../utils/report-range.js';
+import { buildWorkbook, downloadBlob, parseCsv } from '../../utils/excel-export.js';
 
 const periods = [['7', '7 ngày'], ['28', '28 ngày'], ['quarter', 'Quý này'], ['custom', 'Tùy chọn']];
 const statusLabels = { pending: 'Chờ xác nhận', confirmed: 'Đã xác nhận', preparing: 'Đang chuẩn bị', shipping: 'Đang giao', delivered: 'Đã giao', completed: 'Hoàn tất', cancelled: 'Đã hủy' };
@@ -48,28 +49,22 @@ export default function ReportAdminPage() {
   }, [from, to, reloadKey]);
   const retry = useCallback(() => setReloadKey(key => key + 1), []);
 
-  async function exportCsv() {
+  // Doanh thu từ máy chủ (CSV) đổi sang Excel để mở trực tiếp trong Excel.
+  async function exportRevenueExcel() {
     if (!from || !to) return;
     setDownloading(true);
     setExportError('');
     try {
-      const blob = await downloadRevenueCsv(from, to);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `homecare-revenue-${from}-to-${to}.csv`;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      const rows = parseCsv(await (await downloadRevenueCsv(from, to)).text());
+      downloadBlob(buildWorkbook([{ name: 'Doanh thu', rows }]), `homecare-revenue-${from}-to-${to}.xls`);
     } catch (error) { setExportError(error.message); }
     finally { setDownloading(false); }
   }
 
   return <section>
     <PageHead title="Báo cáo" subtitle="Doanh thu thuần, đơn hàng, sản phẩm bán chạy và cảnh báo tồn kho theo múi giờ Việt Nam.">
-      <button className="hc-button hc-button--outline" type="button" onClick={() => setExporting(true)}><FileText size={18} aria-hidden="true" />Xuất PDF</button>
-      <button className="hc-button" type="button" disabled={downloading || !from || !to} onClick={exportCsv}><Download size={18} aria-hidden="true" />{downloading ? 'Đang tải…' : 'Xuất CSV'}</button>
+      <button className="hc-button hc-button--outline" type="button" onClick={() => setExporting(true)}><FileSpreadsheet size={18} aria-hidden="true" />Xuất Excel</button>
+      <button className="hc-button" type="button" disabled={downloading || !from || !to} onClick={exportRevenueExcel}><FileSpreadsheet size={18} aria-hidden="true" />{downloading ? 'Đang tải…' : 'Xuất Excel doanh thu'}</button>
     </PageHead>
     <p className="hc-note" role="note">Doanh thu ghi nhận một lần khi đơn chuyển “Hoàn tất” và đã thanh toán, trừ các khoản hoàn tiền mô phỏng ghi sổ trong kỳ; đơn hủy không tính doanh thu. Cảnh báo tồn là ảnh chụp hiện tại, không theo kỳ.</p>
     {exportError && <p className="hc-error" role="alert">{exportError}</p>}
