@@ -20,10 +20,10 @@ class AdminUserModel
         }
     }
 
-    // Fetch internal account fields needed for authorization and locked updates.
+    // Fetch internal account fields needed for authorization, password re-check and locked updates.
     public function findAccount(int $id, bool $lock = false): ?array
     {
-        $sql = 'SELECT id, full_name, email, phone, role, status, is_deleted, admin_lock_reason FROM users WHERE id = ?';
+        $sql = 'SELECT id, full_name, email, phone, password_hash, role, status, is_deleted, admin_lock_reason FROM users WHERE id = ?';
         $stmt = $this->pdo->prepare($sql . ($lock ? ' FOR UPDATE' : ''));
         $stmt->execute([$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
@@ -102,6 +102,22 @@ class AdminUserModel
         }
         $sql = 'UPDATE users SET status = ?, admin_locked_at = NULL, admin_locked_by = NULL, admin_lock_reason = NULL WHERE id = ? AND is_deleted = 0';
         $this->pdo->prepare($sql)->execute([$status, $id]);
+    }
+
+    // Soft-delete an already-locked account and anonymize email/phone so the original contact can be re-registered cleanly.
+    public function softDeleteAndAnonymize(int $id, int $actorId, string $reason): void
+    {
+        $anonEmail = sprintf('deleted_%d_%d@deleted.local', $id, time());
+        $sql = "UPDATE users
+                SET is_deleted = 1,
+                    status = 'DISABLED',
+                    email = ?,
+                    phone = NULL,
+                    admin_locked_at = COALESCE(admin_locked_at, UTC_TIMESTAMP()),
+                    admin_locked_by = ?,
+                    admin_lock_reason = ?
+                WHERE id = ? AND is_deleted = 0";
+        $this->pdo->prepare($sql)->execute([$anonEmail, $actorId, $reason, $id]);
     }
 
     // Return the public account DTO after a successful mutation.

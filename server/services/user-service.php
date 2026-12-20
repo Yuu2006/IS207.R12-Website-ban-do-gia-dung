@@ -12,8 +12,20 @@ class UserService
 
     public function __construct(private UserModel $model) {}
 
-    private function user(?array $principal, array $roles = AUTH_ROLES): array
+    private function user(?array $principal, array $roles = AUTH_ROLES, bool $allowDisabledStaff = false): array
     {
+        if ($allowDisabledStaff) {
+            $principal = requireAuthenticatedPrincipal($principal);
+            if (!in_array($principal['role'] ?? null, AUTH_ROLES, true) || !in_array($principal['role'], $roles, true)) {
+                throw new ApiException('Bạn không có quyền thực hiện thao tác này.', 403);
+            }
+            $user = $this->model->findUser((int) $principal['id']);
+            $isStaff = $user && $user['role'] !== 'CUSTOMER';
+            if (!$user || ($user['status'] !== 'ACTIVE' && !($isStaff && $user['status'] === 'DISABLED'))) {
+                throw new ApiException('Tài khoản không còn khả dụng.', 401);
+            }
+            return $user;
+        }
         $principal = requireRole($principal, $roles);
         $user = $this->model->findUser((int) $principal['id']);
         if (!$user || $user['status'] !== 'ACTIVE') throw new ApiException('Tài khoản không còn khả dụng.', 401);
@@ -22,7 +34,7 @@ class UserService
 
     public function profile(?array $principal): array
     {
-        return UserModel::publicUser($this->user($principal));
+        return UserModel::publicUser($this->user($principal, AUTH_ROLES, true));
     }
 
     public function updateProfile(?array $principal, array $input): array
@@ -41,7 +53,7 @@ class UserService
     // Đăng nhập/đăng xuất gần nhất của chính tài khoản, lấy từ audit_logs (không có IP/thiết bị vì audit không lưu).
     public function loginHistory(?array $principal): array
     {
-        $user = $this->user($principal);
+        $user = $this->user($principal, AUTH_ROLES, true);
         return ['items' => array_map(static fn (array $row): array => [
             'id' => (int) $row['id'], 'action' => $row['action'], 'at' => (new DateTimeImmutable($row['created_at'], new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s\Z'),
         ], $this->model->recentLoginEvents((int) $user['id'], 10))];

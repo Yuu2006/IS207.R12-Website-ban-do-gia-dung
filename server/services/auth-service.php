@@ -52,19 +52,26 @@ class AuthService
         return $this->session();
     }
 
-    // Đối chiếu principal với MySQL mỗi request: khóa tài khoản, đổi role hay đổi mật khẩu đều hủy phiên.
+    // Đối chiếu principal với MySQL mỗi request: xóa tài khoản, đổi role hay đổi mật khẩu đều hủy phiên;
+    // nhân viên bị khóa (DISABLED, chưa xóa) vẫn giữ phiên hạn chế để xem hồ sơ và duyệt cửa hàng.
     public function session(): array
     {
         $principal = $this->state['principal'] ?? null;
         $user = null;
         try {
-            $principal = requireRole($principal, AUTH_ROLES);
+            $principal = requireAuthenticatedPrincipal($principal);
+            if (!in_array($principal['role'] ?? null, AUTH_ROLES, true)) {
+                throw new ApiException('Vai trò không hợp lệ.', 403);
+            }
             $user = $this->model->findUser((int) $principal['id']);
         } catch (ApiException) {}
-        if (!$user || $user['status'] !== 'ACTIVE' || $user['role'] !== $principal['role'] || self::passwordStamp($user) !== ($principal['stamp'] ?? '')) {
+        $isStaff = $user && in_array($user['role'], self::STAFF_ROLES, true);
+        $statusAllowed = $user && ($user['status'] === 'ACTIVE' || ($isStaff && $user['status'] === 'DISABLED'));
+        if (!$user || !$statusAllowed || $user['role'] !== $principal['role'] || self::passwordStamp($user) !== ($principal['stamp'] ?? '')) {
             unset($this->state['principal']);
             return ['user' => null, 'expiresAt' => null];
         }
+        $this->state['principal']['status'] = $user['status'];
         return ['user' => UserModel::publicUser($user), 'expiresAt' => $principal['expiresAt'] * 1000];
     }
 
@@ -89,9 +96,10 @@ class AuthService
         $valid = $user && verifyAccountPassword($input['password'], $user['password_hash']);
         if ($user && !$valid) $this->model->recordLoginFailure((int) $user['id']);
         $roleAllowed = $user && in_array($user['role'], AUTH_ROLES, true) && (!$staff || in_array($user['role'], self::STAFF_ROLES, true));
-        $allowed = $valid && $user['status'] === 'ACTIVE' && $roleAllowed;
+        $isLockedStaff = $user && in_array($user['role'], self::STAFF_ROLES, true) && $user['status'] === 'DISABLED';
+        $allowed = $valid && $roleAllowed && ($user['status'] === 'ACTIVE' || $isLockedStaff);
         if ($this->clientIp !== '') $this->model->recordLoginAttempt($this->clientIp, $user ? (int) $user['id'] : null, $allowed);
-        if ($valid && $roleAllowed && $user['status'] !== 'ACTIVE') {
+        if ($valid && $roleAllowed && !$allowed && $user['status'] !== 'ACTIVE') {
             $this->audit?->record(null, null, 'LOGIN_BLOCKED', 'auth', null, ['audience' => $staff ? 'staff' : 'unified', 'reason' => 'DISABLED']);
             throw new ApiException('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.', 403);
         }

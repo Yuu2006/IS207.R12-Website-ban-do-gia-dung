@@ -9,6 +9,7 @@ function adminUserController(string $action, ?array $principal, array $input, st
         'list' => $service->list($principal, $input),
         'create' => $service->create($principal, $input),
         'update' => $service->update($principal, $id, $input),
+        'delete' => $service->delete($principal, $id, $input),
         'changeStatus' => $service->changeStatus($principal, $id, $input),
     };
     respondJson($data, 'Thành công.', $action === 'create' ? 201 : 200);
