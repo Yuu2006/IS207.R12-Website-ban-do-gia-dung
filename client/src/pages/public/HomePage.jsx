@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
-import { Star, Shield, Truck, Headphones, Award, ArrowLeftRight, Menu } from "lucide-react";
+import { Star, Shield, Truck, Headphones, Award, ArrowLeftRight } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { listProducts, getProduct, categories as categoryApi } from "../../services/catalog-service.js";
 import { API_URL } from "../../services/http-client.js";
 import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import ProductCard from "../../components/ProductCard";
+import HomeHero from "../../components/home/HomeHero.jsx";
+import HomeCategoryImage from "../../components/home/HomeCategoryImage.jsx";
 import { groupCategories } from "../../utils/category-groups.js";
 import { redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
 
 // Danh mục nổi bật: 8 ô + ô "Xem thêm" thành lưới 3x3 ở trang chủ (theo slug, thứ tự cố định); còn lại nằm trong "Xem thêm".
-// Hình minh hoạ: client/public/categories/<slug>.svg
+// Ảnh chụp và nguồn: client/public/categories/<slug>.jpg, docs/guide/HOME-CATEGORY-PHOTOS.md
 const FEATURED = [
   "tu-lanh", "may-giat", "may-lanh", "tivi", "bep-tu", "noi-com-dien", "robot-hut-bui", "may-loc-nuoc",
 ];
@@ -82,7 +84,7 @@ export default function HomePage() {
   const featured = products.slice(0, 4);
   const bestsellers = products.slice(4, 8);
   const featuredCategories = FEATURED
-    .map((slug) => ({ category: allCategories.find((item) => item.slug === slug), icon: `/categories/${slug}.svg` }))
+    .map((slug) => ({ category: allCategories.find((item) => item.slug === slug) }))
     .filter((item) => item.category);
   const groups = groupCategories(allCategories);
 
@@ -143,27 +145,7 @@ export default function HomePage() {
     <div className="min-h-screen bg-light-surface">
       {/* ================= HERO + PROMO STRIP + SERVICES ================= */}
       <section className={`${container} pt-gutter-lg`}>
-        <div className="relative flex min-h-[420px] items-center overflow-hidden rounded-sm bg-light-primary lg:min-h-[460px]">
-          <img
-            src="/homecare-hero.jpg"
-            alt="Căn bếp hiện đại với tủ lạnh, lò nướng và lò vi sóng"
-            className="absolute inset-0 h-full w-full -scale-x-100 object-cover object-[center_65%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-light-primary via-light-primary/85 to-transparent" />
-
-          <div className="relative z-10 flex max-w-lg flex-col items-start gap-gutter-sm px-gutter-xl py-section lg:px-section-lg">
-            <span className="text-title-md text-light-inverse-on-surface">Khuyến mãi lớn – Giảm đến 30%</span>
-            <h1 className="font-display text-display-lg-mobile text-balance text-light-on-primary lg:text-display-lg">Thiết bị gia dụng chính hãng</h1>
-            <p className="text-body-lg text-light-inverse-on-surface">Hơn 500 sản phẩm từ các thương hiệu hàng đầu · bảo hành chính hãng, lắp đặt tại nhà.</p>
-          </div>
-
-          <Link
-            to="/products"
-            className="absolute bottom-5 right-5 z-20 inline-flex items-center justify-center bg-light-inverse-surface px-gutter-xl py-gutter-md text-label-lg uppercase tracking-wider text-light-inverse-on-surface transition-colors duration-120 hover:bg-light-on-surface"
-          >
-            Mua ngay
-          </Link>
-        </div>
+        <HomeHero />
 
         <div className="grid grid-cols-2 gap-gutter-lg pt-gutter-lg lg:grid-cols-4">
           {[
@@ -172,15 +154,13 @@ export default function HomePage() {
             ["Máy lạnh", "may-lanh"],
           ].map(([label, slug]) => (
             <Link key={slug} to={categoryLink(slug)} className="group flex flex-col gap-gutter-sm">
-              <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-light-surface-low">
-                <img src={`/categories/${slug}.svg`} alt="" loading="lazy" className="h-1/2 w-auto transition-transform duration-250 group-hover:scale-110" />
-              </div>
+              <HomeCategoryImage slug={slug} />
               <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">{label}</span>
             </Link>
           ))}
           <Link to="/compare" className="group flex flex-col gap-gutter-sm">
-            <div className="flex aspect-[16/10] items-center justify-center bg-light-primary text-light-on-primary">
-              <ArrowLeftRight size={40} />
+            <div className="aspect-[16/10] overflow-hidden rounded-sm bg-light-surface-low">
+              <img src="/homecare-compare-hero.jpg" alt="Các thiết bị giặt sấy trong gia đình" loading="lazy" decoding="async" className="h-full w-full object-cover object-[center_65%] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
             </div>
             <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">So sánh sản phẩm</span>
           </Link>
@@ -220,24 +200,22 @@ export default function HomePage() {
         <h2 className={`${sectionTitle} mb-gutter-lg`}>Danh mục</h2>
 
         <div className="grid grid-cols-2 gap-gutter-lg sm:grid-cols-3">
-          {featuredCategories.map(({ category, icon }) => (
+          {featuredCategories.map(({ category }) => (
             <Link key={category.id} to={`/products?category=${category.id}`} className="group flex flex-col gap-gutter-xs">
-              <div className="flex aspect-[16/10] items-center justify-center overflow-hidden bg-light-surface-low">
-                <img src={icon} alt="" loading="lazy" className="h-1/2 w-auto transition-transform duration-250 group-hover:scale-110" />
-              </div>
+              <HomeCategoryImage slug={category.slug} />
               <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">{category.name}</span>
             </Link>
           ))}
-          <button type="button" onClick={() => setShowAllCategories((open) => !open)} aria-expanded={showAllCategories} className="group flex flex-col gap-gutter-xs text-left">
-            <div className="flex aspect-[16/10] items-center justify-center bg-light-primary text-light-on-primary">
-              <Menu size={32} />
+          <button type="button" onClick={() => setShowAllCategories((open) => !open)} aria-expanded={showAllCategories} aria-controls="home-all-categories" className="group flex flex-col gap-gutter-xs text-left">
+            <div className="aspect-[16/10] overflow-hidden rounded-sm bg-light-surface-low">
+              <img src="/homecare-compare-hero.jpg" alt="Các thiết bị giặt sấy trong gia đình" loading="lazy" decoding="async" className="h-full w-full object-cover object-[center_65%] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
             </div>
             <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">Xem thêm</span>
           </button>
         </div>
 
         {showAllCategories && (
-          <div className="mt-gutter-lg grid gap-gutter-lg border-t border-light-outline-variant pt-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
+          <div id="home-all-categories" className="mt-gutter-lg grid gap-gutter-lg border-t border-light-outline-variant pt-gutter-lg sm:grid-cols-2 lg:grid-cols-3">
             {groups.map((group) => (
               <div key={group.id}>
                 <div className="mb-gutter-sm text-title-sm text-light-on-surface">{group.name}</div>
