@@ -12,34 +12,46 @@ import {
 const NO_IMAGE = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#F1F5F9"/><text x="200" y="205" font-family="Arial" font-size="18" fill="#94A3B8" text-anchor="middle">Chưa có ảnh</text></svg>');
 const imageUrl = path => (path ? (/^https?:/.test(path) ? path : `${API_URL}${path}`) : NO_IMAGE);
 const CATEGORY_ICON = { 'Tủ lạnh': '🧊', 'Máy giặt': '🧺', 'Máy lạnh': '❄️' };
-const toCard = (p) => ({
-  id: String(p.id),
-  name: p.name,
-  brand: p.brand_name,
-  brandId: p.brand_id,
-  category: p.category_name,
-  categoryId: p.category_id,
+const toCard = (p) => {
+  const effectivePrice = Number(p.min_price);
+  const rawOriginal = p.original_price != null ? Number(p.original_price) : null;
+  const rawSale = p.sale_price != null ? Number(p.sale_price) : null;
+  const hasSale = rawSale !== null && rawOriginal !== null && rawSale < rawOriginal;
+  const originalPrice = hasSale ? rawOriginal : effectivePrice;
+  const discount = hasSale
+    ? Math.max(1, Math.round(Number(p.discount_percent ?? (((rawOriginal - rawSale) * 100) / rawOriginal))))
+    : 0;
 
-  price: Number(p.min_price),
-  originalPrice: Number(p.min_price),
-  discount: 0,
+  return {
+    id: String(p.id),
+    name: p.name,
+    brand: p.brand_name,
+    brandId: p.brand_id,
+    category: p.category_name,
+    categoryId: p.category_id,
 
-  rating: p.rating_average == null
-    ? null
-    : Number(p.rating_average),
+    price: effectivePrice,
+    originalPrice,
+    salePrice: hasSale ? rawSale : null,
+    discount,
 
-  reviews: Number(p.review_count ?? 0),
-  reviewCount: Number(p.review_count ?? 0),
-  soldQuantity: Number(p.sold_quantity ?? 0),
+    rating: p.rating_average == null
+      ? null
+      : Number(p.rating_average),
 
-  inStock: Number(p.total_stock) > 0,
-  variant_count: Number(p.variant_count ?? 0),
-  warranty: `${p.warranty_months} tháng`,
+    reviews: Number(p.review_count ?? 0),
+    reviewCount: Number(p.review_count ?? 0),
+    soldQuantity: Number(p.sold_quantity ?? 0),
 
-  image: imageUrl(p.primary_image),
-  images: [],
-  specs: {},
-});
+    inStock: Number(p.total_stock) > 0,
+    variant_count: Number(p.variant_count ?? 0),
+    warranty: `${p.warranty_months} tháng`,
+
+    image: imageUrl(p.primary_image),
+    images: [],
+    specs: {},
+  };
+};
 let listPromise;
 export function loadStorefront() {
   listPromise ??= listProducts({ is_active: 1 }).then(rows => {

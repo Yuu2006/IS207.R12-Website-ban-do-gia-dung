@@ -20,6 +20,7 @@ import DecisionToolsPage from '../pages/customer/DecisionToolsPage.jsx';
 import FitRulesPreviewPage from '../pages/admin/FitRulesPreviewPage.jsx';
 import CatalogAdminPage from '../pages/admin/CatalogAdminPage.jsx';
 import StaffOverviewPage from '../pages/auth/StaffOverviewPage.jsx';
+import PromotionAdminPage from '../pages/admin/PromotionAdminPage.jsx';
 import VoucherAdminPage from '../pages/admin/VoucherAdminPage.jsx';
 import UserAdminPage from '../pages/admin/UserAdminPage.jsx';
 import ReportAdminPage from '../pages/admin/ReportAdminPage.jsx';
@@ -52,6 +53,7 @@ import AdminRentalConfigsPage from '../pages/admin/AdminRentalConfigsPage.jsx';
 const storefrontPathOrder = [
   pathname => pathname === '/',
   pathname => pathname.startsWith('/products') || pathname.startsWith('/catalog/products'),
+  pathname => pathname === '/sale' || pathname.startsWith('/sale/'),
   pathname => pathname === '/rentals' || pathname.startsWith('/rentals/'),
   pathname => pathname === '/compare',
   pathname => pathname.startsWith('/warranty'),
@@ -91,6 +93,8 @@ function isPublicBackgroundPath(pathname) {
     pathname === '/'
     || pathname === '/products'
     || pathname.startsWith('/products/')
+    || pathname === '/sale'
+    || pathname.startsWith('/sale/')
     || pathname.startsWith('/catalog/products/')
     || pathname === '/rentals'
     || pathname === '/compare'
@@ -139,7 +143,7 @@ export default function AppRoutes() {
   return <RouteTransitionContext.Provider value={{ pathname: displayLocation.pathname, direction }}>
     <div className={isAuthPath ? 'hc-bg-blurred' : undefined} aria-hidden={isAuthPath || undefined}>
       <Routes location={displayLocation}>
-        <Route element={<PublicLayout />}><Route path="/" element={<HomePage />} /><Route path="/products" element={<ProductListPage />} /><Route path="/products/:id" element={<LiveCatalogProductPage />} /><Route path="/catalog/products/:id" element={<LiveCatalogProductPage />} /><Route path="/rentals" element={<RentalsPage />} /><Route path="/compare" element={<ComparePage />} /><Route path="/warranty" element={<WarrantyPage />} /></Route>
+        <Route element={<PublicLayout />}><Route path="/" element={<HomePage />} /><Route path="/products" element={<ProductListPage />} /><Route path="/sale" element={<ProductListPage promotionMode />} /><Route path="/sale/:slug" element={<ProductListPage promotionMode />} /><Route path="/products/:id" element={<LiveCatalogProductPage />} /><Route path="/catalog/products/:id" element={<LiveCatalogProductPage />} /><Route path="/rentals" element={<RentalsPage />} /><Route path="/compare" element={<ComparePage />} /><Route path="/warranty" element={<WarrantyPage />} /></Route>
         <Route element={<CustomerAccountLayout />}>
           <Route path="/account" element={<AccountOverview />} /><Route path="/account/profile" element={<ProfilePage />} /><Route path="/account/addresses" element={<AddressesPage />} />
           <Route path="/account/orders" element={<AccountOrders />} /><Route path="/account/orders/:orderId" element={<AccountOrders />} /><Route path="/account/wishlist" element={<Wishlist />} />
@@ -157,7 +161,7 @@ export default function AppRoutes() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route element={<ProtectedRoute roles={['SALES', 'ADMIN']} />}><Route path="/sales/orders" element={orderWorkspace} /><Route path="/sales/rentals" element={<SalesRentalsPage />} /><Route path="/sales/returns" element={<ReturnManagementPage />} /></Route>
-          <Route element={<ProtectedRoute roles={['ADMIN']} />}><Route path="/admin" element={<StaffOverviewPage />} /><Route path="/admin/fit-rules" element={<FitRulesPreviewPage />} /><Route path="/admin/products" element={<CatalogAdminPage />} /><Route path="/admin/rental-configs" element={<AdminRentalConfigsPage />} /><Route path="/admin/care-rules" element={<CareRulesPage />} /><Route path="/admin/chatbot-faqs" element={<ChatbotFaqPage />} /><Route path="/admin/users" element={<UserAdminPage />} /><Route path="/admin/vouchers" element={<VoucherAdminPage />} /><Route path="/admin/reviews" element={<ReviewModerationPage />} /><Route path="/admin/reports" element={<ReportAdminPage />} /><Route path="/admin/audit-logs" element={<AuditLogPage />} /><Route path="/admin/warranty" element={<WarrantyQueuePage />} /></Route>
+          <Route element={<ProtectedRoute roles={['ADMIN']} />}><Route path="/admin" element={<StaffOverviewPage />} /><Route path="/admin/fit-rules" element={<FitRulesPreviewPage />} /><Route path="/admin/products" element={<CatalogAdminPage />} /><Route path="/admin/rental-configs" element={<AdminRentalConfigsPage />} /><Route path="/admin/care-rules" element={<CareRulesPage />} /><Route path="/admin/chatbot-faqs" element={<ChatbotFaqPage />} /><Route path="/admin/users" element={<UserAdminPage />} /><Route path="/admin/promotions" element={<PromotionAdminPage />} /><Route path="/admin/vouchers" element={<VoucherAdminPage />} /><Route path="/admin/reviews" element={<ReviewModerationPage />} /><Route path="/admin/reports" element={<ReportAdminPage />} /><Route path="/admin/audit-logs" element={<AuditLogPage />} /><Route path="/admin/warranty" element={<WarrantyQueuePage />} /></Route>
           <Route element={<ProtectedRoute roles={['SALES']} />}><Route path="/sales" element={<StaffOverviewPage />} /><Route path="/sales/warranty" element={<WarrantyQueuePage />} /></Route>
           <Route element={<ProtectedRoute roles={['WAREHOUSE']} />}><Route path="/warehouse" element={<StaffOverviewPage />} /><Route path="/warehouse/rentals" element={<WarehouseRentalsPage />} /><Route path="/warehouse/returns" element={<ReturnManagementPage />} /><Route path="/warehouse/warranty" element={<WarrantyQueuePage />} /></Route>
           <Route element={<ProtectedRoute roles={['TECHNICIAN']} />}><Route path="/technician" element={<WarrantyQueuePage />} /></Route>

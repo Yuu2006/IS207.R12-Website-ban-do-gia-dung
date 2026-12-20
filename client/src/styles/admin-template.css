@@ -2648,3 +2648,30 @@
   .ad-report-filter-grid { grid-template-columns: 1fr; }
   .ad-report-reset { margin-left: 0; }
 }
+
+/* Modal quản trị chương trình khuyến mãi: mở rộng bề ngang để bảng SKU không bị cuộn ngang */
+.hc-app--staff .hc-modal.hc-promo-modal,
+.hc-modal.hc-promo-modal {
+  width: min(1080px, 94vw);
+  max-width: 1080px;
+  max-height: 92vh;
+}
+.ad-datetime-wrap { position: relative; display: grid; }
+.ad-datetime-wrap > input[type="text"] { width: 100%; padding-right: 40px !important; }
+.ad-datetime-native { position: absolute; right: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.ad-datetime-btn { position: absolute; right: 6px; top: 6px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
+.ad-datetime-btn:hover:not(:disabled) { background: var(--bg-page); color: var(--text); }
+
+/* Phiên thêm sản phẩm khuyến mãi riêng & tô đậm dòng mới thêm */
+.hc-app--staff .hc-modal.hc-promo-picker-modal,
+.hc-modal.hc-promo-picker-modal {
+  width: min(860px, 92vw);
+  max-width: 860px;
+  max-height: 88vh;
+}
+.ad-promo-row-added td { background: #ecfdf5 !important; }
+.ad-promo-row-added td:first-child { box-shadow: inset 4px 0 0 #0e9f6e; }
+.ad-promo-name-added { color: #065f46; font-weight: 700; font-size: 13px; }
+.ad-promo-picker-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #fff; }
+.ad-promo-picker-row.is-selected { background: #f8fafc; }
+.ad-promo-picker-row.is-new { background: #ecfdf5; box-shadow: inset 4px 0 0 #0e9f6e; }

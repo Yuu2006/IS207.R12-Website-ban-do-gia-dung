@@ -27,6 +27,7 @@ import { groupCategories } from "../utils/category-groups.js";
 const storefrontLinks = [
   ["/", "Trang chủ"],
   ["/products", "Sản phẩm"],
+  ["/sale", "Mùa lễ hội"],
   ["/rentals", "Thuê đồ"],
   ["/compare", "So sánh"],
   ["/warranty", "Bảo hành"],
@@ -36,6 +37,7 @@ const storefrontLinks = [
 function activeStorefrontPath(pathname) {
   if (pathname === "/") return "/";
   if (pathname.startsWith("/products")) return "/products";
+  if (pathname === "/sale" || pathname.startsWith("/sale/")) return "/sale";
   if (pathname === "/rentals" || pathname.startsWith("/rentals/")) return "/rentals";
   if (pathname === "/compare") return "/compare";
   if (pathname.startsWith("/warranty")) return "/warranty";
@@ -166,6 +168,12 @@ export default function Header() {
           <nav aria-label="Điều hướng chính" className="hidden items-center gap-gutter-md lg:flex xl:gap-gutter-xl">
             {storefrontLinks.map(([path, label]) => {
               const active = activePath === path;
+              const isSale = path === "/sale";
+              const saleClasses = isSale
+                ? `hc-store-nav-link--sale ${active ? "is-active border-accent-sale text-accent-sale" : "border-transparent text-accent-sale hover:border-accent-sale hover:text-accent-sale"}`
+                : active
+                  ? "is-active border-light-primary text-light-on-surface"
+                  : "border-transparent text-light-on-surface-variant hover:border-light-primary hover:text-light-primary";
               return <Link
                 key={path}
                 to={linkFor(path)}
@@ -174,7 +182,7 @@ export default function Header() {
                 aria-expanded={path === "/products" ? megaOpen : undefined}
                 onMouseEnter={() => setMegaOpen(path === "/products")}
                 onFocus={() => setMegaOpen(path === "/products")}
-                className={"hc-store-nav-link shrink-0 whitespace-nowrap border-b-2 py-gutter-xs text-label-lg uppercase tracking-wide transition-colors " + (active ? "is-active border-light-primary text-light-on-surface" : "border-transparent text-light-on-surface-variant hover:border-light-primary hover:text-light-primary")}
+                className={"hc-store-nav-link shrink-0 whitespace-nowrap border-b-2 py-gutter-xs text-label-lg uppercase tracking-wide transition-colors " + saleClasses}
               >{label}</Link>;
             })}
           </nav>
@@ -294,7 +302,13 @@ export default function Header() {
       {menuOpen && <nav id="storefront-mobile-nav" aria-label="Điều hướng trên điện thoại" className="grid gap-gutter-xs border-t border-light-outline-variant bg-light-surface-lowest px-gutter-md py-gutter-sm lg:hidden">
         {storefrontLinks.map(([path, label]) => {
           const active = activePath === path;
-          return <Link key={path} to={linkFor(path)} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${active ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}>{label}</Link>;
+          const isSale = path === "/sale";
+          const mobileTone = isSale
+            ? `hc-store-mobile-link--sale ${active ? "is-active border-l-2 border-accent-sale text-accent-sale" : "text-accent-sale"}`
+            : active
+              ? "is-active text-light-primary"
+              : "text-light-on-surface-variant";
+          return <Link key={path} to={linkFor(path)} aria-current={active ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${mobileTone}`}>{label}</Link>;
         })}
         {isCustomer && <Link to="/account" aria-current={location.pathname === "/account" ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${location.pathname.startsWith("/account") ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}>Tài khoản</Link>}
         {user && <Link to={notificationsPath} aria-current={location.pathname === notificationsPath ? "page" : undefined} onClick={() => setMenuOpen(false)} className={`hc-store-mobile-link flex items-center justify-between px-gutter-md py-gutter-md text-label-lg uppercase tracking-wide ${location.pathname === notificationsPath ? "is-active text-light-primary" : "text-light-on-surface-variant"}`}><span>Thông báo</span>{unreadCount > 0 && <span className="rounded-full bg-accent-sale px-gutter-sm text-label-sm text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}</Link>}
