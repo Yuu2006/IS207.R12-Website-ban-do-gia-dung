@@ -53,13 +53,20 @@ final class CheckoutService implements CheckoutServiceInterface
         if ($totals['subtotal'] !== $subtotal || $totals['discount'] > $subtotal || $subtotal - $totals['discount'] > MAX_ORDER_INTEGER - $totals['shipping'] || $totals['total'] !== $subtotal - $totals['discount'] + $totals['shipping']) throw new \LogicException('Invalid server quote totals.');
         if ($totals['total'] === 0 && $input['paymentMethod'] !== 'COD') throw new ApiException(422, 'ZERO_PAYMENT', 'Đơn không cần thu tiền phải dùng phương thức COD để xác nhận khi giao.');
         if (($quote['voucherId'] ?? null) !== null) orderDatabaseId($quote['voucherId'], 'voucherId');
+        $plan = codDepositPlan($totals['total'], $input['paymentMethod']);
+        if ($plan) {
+            (new CodDepositModel($this->model->pdo))->assertReady();
+            try { bankTransferConfig(); $plan['bankReady'] = true; }
+            catch (ApiException) { $plan['bankReady'] = false; }
+            $quote['deposit'] = $plan;
+        }
         return $quote;
     }
 
     // Fingerprint excludes internal adapter metadata, but binds actor/address/cart/payment/voucher.
     private function fingerprint(array $principal, array $input, array $quote): string
     {
-        return orderCanonicalHash(['actorId' => $principal['id'], 'input' => array_intersect_key($input, array_flip(['cartVersion', 'addressId', 'paymentMethod', 'voucherCode'])), 'items' => $quote['items'], 'address' => $quote['shippingAddress'], 'totals' => $quote['totals'], 'voucherId' => $quote['voucherId'] ?? null]);
+        return orderCanonicalHash(['actorId' => $principal['id'], 'input' => array_intersect_key($input, array_flip(['cartVersion', 'addressId', 'paymentMethod', 'voucherCode'])), 'items' => $quote['items'], 'address' => $quote['shippingAddress'], 'totals' => $quote['totals'], 'voucherId' => $quote['voucherId'] ?? null, 'deposit' => $quote['deposit'] ?? null]);
     }
 
     private function validatePaymentQuote(array $input, array $quote): void
@@ -83,7 +90,7 @@ final class CheckoutService implements CheckoutServiceInterface
         try {
             $quote = $this->normalize($this->dependencies->quote($pdo, $principal, $input), $input);
             $this->validatePaymentQuote($input, $quote);
-            $result = array_intersect_key($quote, array_flip(['cartVersion', 'items', 'shippingAddress', 'totals']));
+            $result = array_intersect_key($quote, array_flip(['cartVersion', 'items', 'shippingAddress', 'totals', 'deposit']));
             $result['quoteFingerprint'] = $this->fingerprint($principal, $input, $quote);
             $pdo->commit();
             return $result;
@@ -105,6 +112,7 @@ final class CheckoutService implements CheckoutServiceInterface
             $quote = $this->normalize($this->dependencies->lockForCreate($this->model->pdo, $principal, $input), $input);
             $this->validatePaymentQuote($input, $quote);
             if (!hash_equals($this->fingerprint($principal, $input, $quote), $input['quoteFingerprint'])) throw new ApiException(409, 'CHECKOUT_CHANGED', 'Giá, địa chỉ hoặc ưu đãi đã thay đổi. Hãy xác nhận lại.');
+            if (!empty($quote['deposit'])) bankTransferConfig();
             $expiresAt = $input['paymentMethod'] === 'VNPAY' ? time() + 900 : null;
             $order = (new CheckoutModel($this->model))->insert($principal, $input, $quote, $expiresAt);
             $this->dependencies->commitCheckout($this->model->pdo, $principal, $quote, $order);

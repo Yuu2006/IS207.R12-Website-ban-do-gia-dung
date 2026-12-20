@@ -4800,6 +4800,64 @@
       }
     },
     "schemas": {
+      "CodDeposit": {
+        "type": "object",
+        "required": [
+          "required",
+          "amount",
+          "remainingAmount"
+        ],
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "remainingAmount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "paid",
+              "cancelled",
+              "expired",
+              "refunded"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paidAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "bankReady": {
+            "type": "boolean"
+          },
+          "percent": {
+            "type": "integer",
+            "enum": [
+              20
+            ]
+          },
+          "holdHours": {
+            "type": "integer",
+            "enum": [
+              24
+            ]
+          }
+        }
+      },
       "ReturnInput": {
         "type": "object",
         "additionalProperties": false,
@@ -5179,7 +5237,7 @@
               "paid",
               "failed",
               "refunded",
-                            "partially_refunded"
+              "partially_refunded"
             ]
           },
           "paymentMethod": {
@@ -5202,6 +5260,9 @@
           },
           "totals": {
             "$ref": "#/components/schemas/Totals"
+          },
+          "deposit": {
+            "$ref": "#/components/schemas/CodDeposit"
           }
         }
       },
@@ -5435,7 +5496,12 @@
               }
             }
           }
-        ]
+        ],
+        "properties": {
+          "deposit": {
+            "$ref": "#/components/schemas/CodDeposit"
+          }
+        }
       },
       "CartAddInput": {
         "type": "object",

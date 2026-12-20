@@ -26,6 +26,13 @@ export function validateTotals(totals) {
   return totals;
 }
 
+// Keep the server-owned deposit split; a partial receipt never implies full payment.
+export function mapDeposit(value, total) {
+  if (value == null) return undefined;
+  if (value.required !== true || !isMoney(value.amount) || value.amount < 1 || !isMoney(value.remainingAmount) || value.amount + value.remainingAmount !== total || (value.status !== undefined && !['pending','paid','cancelled','expired','refunded'].includes(value.status))) badResponse();
+  return { ...value };
+}
+
 // A return request is separate from order/refund status; never infer approval from creation.
 export function mapReturnRequest(dto) {
   if (!isId(dto?.id) || !isId(dto.orderId) || !['requested', 'pending_manager', 'approved', 'rejected', 'refunded'].includes(dto.status) || typeof dto.reason !== 'string' || !dto.reason.trim() || Number.isNaN(Date.parse(dto.createdAt)) || typeof dto.issueCategory !== 'string') badResponse();
@@ -39,6 +46,7 @@ export function mapOrder(dto, detail = false) {
   if (detail && (!dto.shippingAddress || !['recipientName', 'phone', 'addressLine'].every(key => typeof dto.shippingAddress[key] === 'string') || !Array.isArray(dto.history))) badResponse();
   if (dto.returnRequest != null && mapReturnRequest(dto.returnRequest).orderId !== dto.id) badResponse();
   return {
+    ...(dto.deposit ? { deposit: mapDeposit(dto.deposit, totals.total) } : {}),
     id: dto.id, code: dto.code, version: dto.version, status: dto.orderStatus, payment: dto.paymentStatus, method: dto.paymentMethod,
     date: dateLabel(dto.createdAt), items: dto.items.map(mapLine), totals, discount: totals.discount, shipping: totals.shipping,
     note: dto.note || '', refundRequired: Boolean(dto.refundRequired), paymentExpiresAt: dto.paymentExpiresAt || null,
@@ -70,7 +78,7 @@ export function mapCart(dto) {
 
 export function mapQuote(dto) {
   if (!isId(dto?.quoteFingerprint) || !dto.shippingAddress) badResponse();
-  return { ...mapCart(dto), quoteFingerprint: dto.quoteFingerprint, shippingAddress: dto.shippingAddress, totals: validateTotals(dto.totals) };
+  return { ...mapCart(dto), quoteFingerprint: dto.quoteFingerprint, shippingAddress: dto.shippingAddress, totals: validateTotals(dto.totals), ...(dto.deposit ? { deposit: mapDeposit(dto.deposit, dto.totals.total) } : {}) };
 }
 
 function mapPage(dto) {

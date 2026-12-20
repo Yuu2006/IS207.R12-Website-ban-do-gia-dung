@@ -141,6 +141,7 @@ final class OrderModel
             'items' => array_map(fn ($item) => ['orderItemId' => (string) $item['id'], 'skuId' => (string) $item['variant_id'], 'skuCode' => $item['sku'],
                 'productName' => $item['product_name'], 'variantName' => $item['variant_name'], 'unitPrice' => orderMoney($item['unit_price']),
                 'quantity' => (int) $item['quantity'], 'warrantyMonths' => (int) $item['warranty_months'], 'imageUrl' => $item['image_url'] ?? ''], $items)];
+        if ($deposit = codDepositSummary($row)) $result['deposit'] = $deposit;
         if ($sales) { $result['customerName'] = $row['recipient_name']; $result['customerPhone'] = $row['recipient_phone']; }
         if ($detail) {
             $result['shippingAddress'] = ['recipientName' => $row['recipient_name'], 'phone' => $row['recipient_phone'], 'addressLine' => $row['shipping_address']];

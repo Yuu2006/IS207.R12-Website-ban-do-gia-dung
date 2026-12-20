@@ -71,13 +71,14 @@ try {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   if (!ready) throw new Error(`MySQL did not become ready: ${log}`);
-  for (const file of ['tco-service.test.php', 'chatbot-rules.test.php', 'room-fit-evaluate.test.php', 'db-setup.test.php', 'notification-audit.test.php', 'admin-user-management-test.php', 'return-refund-amount.test.php']) {
+  for (const file of ['tco-service.test.php', 'chatbot-rules.test.php', 'room-fit-evaluate.test.php', 'db-setup.test.php', 'notification-audit.test.php', 'admin-user-management-test.php', 'return-refund-amount.test.php', 'cod-deposit-policy.test.php']) {
     console.log((await run(php, [...phpArgs, fileURLToPath(new URL(file, import.meta.url))])).output.trim());
   }
   console.log((await call('init')).output.trim());
   console.log((await callTco('init')).output.trim());
   console.log((await callCare('init')).output.trim());
   console.log((await call('apply-shared-migrations')).output.trim());
+  if (!process.argv.includes('--cod-deposits-only')) {
   console.log((await call('test')).output.trim());
   console.log((await callTco('test')).output.trim());
   console.log((await callCare('test')).output.trim());
@@ -178,7 +179,19 @@ try {
   assert.equal(rentalRaceResults.filter(r => r.ok).length, 1, `Expected 1 rental race winner, got ${JSON.stringify(rentalRaceResults)}`);
   assert.equal(rentalRaceResults.filter(r => !r.ok && r.status === 409 && r.code === 'NOT_AVAILABLE').length, 1, `Expected 1 NOT_AVAILABLE loser, got ${JSON.stringify(rentalRaceResults)}`);
   console.log((await callRental('verify-last-unit-race')).output.trim());
-  console.log('PASS: isolated MySQL integration, payment ledger, care, chatbot/dashboard, week4, notification/audit, reviews, rentals and two-process races.');
+  }
+  const depositSuite = fileURLToPath(new URL('./cod-deposits-mysql.test.php', import.meta.url));
+  const depositCall = (...args) => run(php, [...phpArgs, depositSuite, ...args]);
+  console.log((await depositCall('test')).output.trim());
+  for (const kind of ['confirm', 'refund']) for (const sameKey of [true, false]) {
+    const fixture = JSON.parse((await depositCall(`prepare-${kind}-race`)).output);
+    const contenders = ['a', 'b'].map(suffix => ({ ...fixture, key: `deposit-${kind}-${fixture.id}-${sameKey ? 'same' : suffix}`, reference: `DEMO-RACE-${fixture.id}` }));
+    const results = (await Promise.all(contenders.map(input => depositCall(`${kind}-worker`, JSON.stringify(input))))).map(value => JSON.parse(value.output));
+    if (sameKey) { assert.ok(results.every(value => value.ok)); assert.deepEqual(results[0], results[1]); }
+    else { assert.equal(results.filter(value => value.ok).length, 1); assert.equal(results.filter(value => value.code === 'ORDER_VERSION_CONFLICT').length, 1); }
+    console.log((await depositCall(`verify-${kind}-race`, fixture.id)).output.trim());
+  }
+  console.log(process.argv.includes('--cod-deposits-only') ? 'PASS: isolated COD deposit integration and two-process races.' : 'PASS: isolated MySQL integration, payment ledger, care, chatbot/dashboard, week4, notification/audit, reviews, rentals and two-process races.');
 } finally {
   // Remove only container IDs created by this invocation, including their own anonymous test volume.
   for (const container of [phpContainer, databaseContainer]) {

@@ -42,6 +42,7 @@ final class PaymentModel
     {
         if (count($payments) !== 1) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Đơn phải có một ledger thanh toán duy nhất.');
         $paid = array_values(array_filter($payments, fn ($payment) => $payment['status'] === 'PAID'));
+        if (orderMoney($order['deposit_amount'] ?? 0) > 0 && count($payments) === 1) (new CodDepositModel($this->pdo))->assertReceived($order, $payments[0]);
         if (count($paid) !== 1 || $paid[0]['payment_method'] !== $order['payment_method'] || orderMoney($paid[0]['amount']) !== orderMoney($order['total_amount']) || $paid[0]['paid_at'] === null || ($order['payment_method'] !== 'COD' && empty($paid[0]['provider_transaction_code']))) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản thanh toán chưa có dữ liệu xác nhận hợp lệ.');
     }
 
@@ -51,6 +52,7 @@ final class PaymentModel
         if (count($payments) !== 1 || $payments[0]['payment_method'] !== 'COD' || $payments[0]['status'] !== 'UNPAID' || orderMoney($payments[0]['amount']) !== orderMoney($order['total_amount'])) {
             throw new ApiException(409, 'PAYMENT_CONFLICT', 'Không thể xác nhận khoản thu COD.');
         }
+        if (orderMoney($order['deposit_amount'] ?? 0) > 0) (new CodDepositModel($this->pdo))->assertReceived($order, $payments[0]);
         $statement = $this->pdo->prepare('UPDATE payments SET status = ?, paid_at = UTC_TIMESTAMP() WHERE id = ? AND status = ?');
         $statement->execute(['PAID', $payments[0]['id'], 'UNPAID']);
         if ($statement->rowCount() !== 1) throw new ApiException(409, 'PAYMENT_CONFLICT', 'Khoản thanh toán đã thay đổi.');
@@ -78,17 +80,17 @@ final class PaymentModel
     }
 
     // Append-only financial audit; the unique reference also prevents allocating one transfer twice.
-    public function audit(array $payment, array $actor, string $type, ?string $reference, string $reason): void
+    public function audit(array $payment, array $actor, string $type, ?string $reference, string $reason, ?int $receivedAmount = null): void
     {
         $query = $this->pdo->prepare('INSERT INTO payment_events (payment_id, event_type, amount, actor_id, actor_role, reference_code, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())');
-        $query->execute([$payment['id'], $type, $payment['amount'], $actor['id'], $actor['role'], $reference, $reason]);
+        $query->execute([$payment['id'], $type, $receivedAmount ?? $payment['amount'], $actor['id'], $actor['role'], $reference, $reason]);
         (new \AuditModel($this->pdo))->record(
             isset($actor['id']) ? (int) $actor['id'] : null,
             $actor['role'] ?? null,
             'PAYMENT_' . strtoupper($type),
             'payment',
             (int) $payment['id'],
-            ['amount' => orderMoney($payment['amount']), 'hasReference' => $reference !== null]
+            ['amount' => $receivedAmount ?? orderMoney($payment['amount']), 'hasReference' => $reference !== null]
         );
     }
 
@@ -148,7 +150,7 @@ final class PaymentModel
     // Owner-safe summary distinguishes the classroom simulation from an actual bank refund.
     public function simulatedRefund(string $orderId): ?array
     {
-        $query = $this->pdo->prepare("SELECT e.amount, e.created_at, e.reference_code FROM payment_events e JOIN payments p ON p.id = e.payment_id WHERE p.order_id = ? AND e.event_type = 'REFUND_SIMULATED' ORDER BY e.id LIMIT 1");
+        $query = $this->pdo->prepare("SELECT e.amount, e.created_at, e.reference_code FROM payment_events e JOIN payments p ON p.id = e.payment_id WHERE p.order_id = ? AND e.event_type IN ('REFUND_SIMULATED', 'DEPOSIT_REFUND_SIMULATED') ORDER BY e.id LIMIT 1");
         $query->execute([$orderId]);
         $row = $query->fetch(\PDO::FETCH_ASSOC);
         return $row ? ['amount' => orderMoney($row['amount']), 'refundedAt' => orderIsoDate($row['created_at']), 'reference' => $row['reference_code'], 'simulated' => true] : null;

@@ -29,7 +29,11 @@ final class CheckoutModel
         foreach ($quote['items'] as $item) {
             $statement->execute([$id, $item['skuId'], $item['productName'], $item['skuCode'], $item['variantName'], $item['unitPrice'], $item['quantity'], orderLineTotal($item['unitPrice'], $item['quantity']), $item['warrantyMonths'], $item['imageUrl']]);
         }
-        $metadata = $method === 'BANK_TRANSFER' ? bankTransferConfig() : null;
+        $metadata = $method === 'BANK_TRANSFER' || !empty($quote['deposit']) ? bankTransferConfig() : null;
+        if (!empty($quote['deposit'])) {
+            (new CodDepositModel($pdo))->initialize((string) $id, $quote['deposit']);
+            $paymentCode = 'DEP-' . $code;
+        }
         $statement = $pdo->prepare("INSERT INTO payments (order_id, payment_code, payment_method, amount, status, expires_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?)");
         $statement->execute([$id, $paymentCode, $method, $totals['total'], $paymentStatus, $expiresAt, $metadata ? json_encode($metadata, JSON_THROW_ON_ERROR) : null]);
         $this->orders->appendHistory($id, null, 'pending', $actor, null);
