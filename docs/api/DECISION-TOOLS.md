@@ -85,7 +85,7 @@ Kiểm thử độc lập từ gốc repo: `powershell -NoProfile -ExecutionPoli
 
 ### Lọc trang sản phẩm theo hồ sơ (21/12/2026)
 
-`GET /api/products/search?room_profile_id={id}` kết hợp được với các bộ lọc và phân trang sẵn có. Chỉ CUSTOMER chủ hồ sơ: chưa đăng nhập 401, sai role 403, hồ sơ không tồn tại/của người khác 404; không có tham số thì endpoint vẫn công khai như cũ. Server chấm từng sản phẩm đang bán bằng đúng quy tắc FitCheck và chỉ giữ sản phẩm có kết quả khác `NOT_FIT` **và** ít nhất một tiêu chí `PASS` dùng thông số sản phẩm (đạt riêng điện/nước không đủ). Sản phẩm thiếu thông số, loại chưa có quy tắc, hoặc hồ sơ chưa nhập số đo liên quan đều bị loại. Lọc không ghi `decision_events`. Kích thước mô phỏng cho 10 loại: seed `019_product_dimensions`.
+`GET /api/products/search?room_profile_id={id}` kết hợp được với các bộ lọc và phân trang sẵn có. Chỉ CUSTOMER chủ hồ sơ: chưa đăng nhập 401, sai role 403, hồ sơ không tồn tại/của người khác 404; không có tham số thì endpoint vẫn công khai như cũ. Server chấm từng sản phẩm đang bán bằng đúng quy tắc FitCheck và chỉ giữ sản phẩm có kết quả khác `NOT_FIT` **và** ít nhất một tiêu chí `BLOCK` đạt `PASS` bằng thông số sản phẩm (đạt riêng điện/nước hoặc cảnh báo "qua cửa" không đủ). Sản phẩm thiếu thông số, loại chưa có quy tắc, hoặc hồ sơ chưa nhập số đo liên quan đều bị loại. Lọc không ghi `decision_events`. Kích thước mô phỏng cho 10 loại: seed `019_product_dimensions`.
 
 ## 4. TCO (`POST /api/tco/calculate`)
 

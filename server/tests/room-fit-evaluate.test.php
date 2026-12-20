@@ -61,6 +61,7 @@ $cases = [
     'rộng vượt thì loại' => [false, [fitRule()], $sized, ['width_mm' => '900']],
     'chỉ đạt điện nước, thiếu thông số thì loại' => [false, [fitRule(), waterRule()], $sized, []],
     'thiếu số đo cửa nhưng chỗ đặt đạt thì giữ' => [true, [fitRule(), fitRule(['id' => 4, 'rule_key' => 'fit_door', 'right_key' => 'door_width_mm', 'severity' => 'WARN'])], $sized, $width],
+    'chỉ lọt qua cửa (cảnh báo) mà chưa biết chỗ đặt thì loại' => [false, [fitRule(), fitRule(['id' => 4, 'rule_key' => 'fit_door', 'right_key' => 'door_width_mm', 'severity' => 'WARN'])], ['door_width_mm' => '800'], $width],
     'phòng chưa nhập kích thước thì loại' => [false, [fitRule(), waterRule()], ['placement_width_mm' => null, 'water_supply' => 1], $width],
     'không có quy tắc thì loại' => [false, [], $sized, $width],
 ];

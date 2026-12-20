@@ -77,14 +77,14 @@ class RoomFitService
         return ['result' => $result, 'label' => self::LABELS[$result], 'checks' => $checks];
     }
 
-    // Lọc trang sản phẩm: bỏ NOT_FIT và sản phẩm chưa có tiêu chí nào đạt nhờ chính thông số của nó.
+    // Lọc trang sản phẩm: bỏ NOT_FIT và sản phẩm chưa đạt tiêu chí BLOCK nào bằng thông số của nó (qua cửa chỉ là cảnh báo).
     public static function passesFilter(array $rules, array $room, array $attributes): bool
     {
         $result = self::evaluate($rules, $room, $attributes);
         if ($result['result'] === 'NOT_FIT') return false;
         $productRuleIds = [];
         foreach ($rules as $rule) {
-            if (in_array('PRODUCT_ATTRIBUTE', [$rule['left_source'], $rule['right_source']], true)) $productRuleIds[(int) $rule['id']] = true;
+            if ($rule['severity'] === 'BLOCK' && in_array('PRODUCT_ATTRIBUTE', [$rule['left_source'], $rule['right_source']], true)) $productRuleIds[(int) $rule['id']] = true;
         }
         foreach ($result['checks'] as $check) {
             if ($check['status'] === 'PASS' && isset($productRuleIds[$check['ruleId']])) return true;

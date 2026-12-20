@@ -24,7 +24,7 @@
 | Viết điều kiện SQL so kích thước | Nhanh hơn nhưng lặp lại quy tắc, dễ lệch với FitCheck | Không |
 | Lọc ở trình duyệt | Sai phân trang và tổng số | Không |
 
-**Quy tắc lọc:** giữ sản phẩm khi kết quả FitCheck khác `NOT_FIT` **và** có ít nhất một tiêu chí `PASS` dùng thông số sản phẩm. Sản phẩm thiếu thông số bị loại. Bộ lọc không ghi `decision_events`.
+**Quy tắc lọc:** giữ sản phẩm khi kết quả FitCheck khác `NOT_FIT` **và** có ít nhất một tiêu chí `BLOCK` đạt `PASS` dùng thông số sản phẩm. Sản phẩm thiếu thông số bị loại. Bộ lọc không ghi `decision_events`.
 
 **Mặc định đã chọn (đổi nếu cần)**
 
