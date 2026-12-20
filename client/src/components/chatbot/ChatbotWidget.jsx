@@ -62,7 +62,7 @@ export default function ChatbotWidget() {
     try {
       const result = await sendChatbotMessage(value, context);
       setContext(result.context || null);
-      setMessages(current => [...current.slice(-24), { id: nextId.current++, role: 'assistant', text: result.reply, followUp: result.followUpQuestion, items: result.recommendations || [], categoryId: result.categoryId || '', faq: result.faq }]);
+      setMessages(current => [...current.slice(-24), { id: nextId.current++, role: 'assistant', text: result.reply, followUp: result.followUpQuestion, items: result.recommendations || [], categoryId: result.categoryId || '', faq: result.faq, aiGenerated: result.aiGenerated === true }]);
     } catch (failure) {
       setMessages(current => [...current.slice(-24), { id: nextId.current++, role: 'assistant', text: failure.message || 'Chưa thể trả lời lúc này.', isError: true, retry: value }]);
     } finally { inFlight.current = false; setLoading(false); }
@@ -96,10 +96,11 @@ export default function ChatbotWidget() {
   return <div className="hc-chatbot-root">
     <button ref={launcherRef} type="button" className="hc-chatbot-launcher" aria-expanded={open} aria-controls="homecare-chatbot-panel" onClick={() => open ? closeChat() : setOpen(true)}><MessageCircle size={20} aria-hidden="true" /><span>Tư vấn chọn mua</span></button>
     {open && <section id="homecare-chatbot-panel" className="hc-chatbot-panel" aria-label="Tư vấn sản phẩm HomeCare" onKeyDown={event => { if (event.key === 'Escape') closeChat(); }}>
-      <header className="hc-chatbot-header"><div><strong>Tư vấn chọn mua</strong><span>Theo quy tắc · dữ liệu catalog hiện tại</span></div><button type="button" aria-label="Đóng hộp thoại" onClick={closeChat}><X size={20} aria-hidden="true" /></button></header>
+      <header className="hc-chatbot-header"><div><strong>Tư vấn chọn mua</strong><span>Dữ liệu cửa hàng · AI hỗ trợ kiến thức chung</span></div><button type="button" aria-label="Đóng hộp thoại" onClick={closeChat}><X size={20} aria-hidden="true" /></button></header>
       <div className="hc-chatbot-history" ref={historyRef} aria-live="polite" aria-relevant="additions text">
         {messages.map(message => <div className={`hc-chatbot-message hc-chatbot-message--${message.role}`} key={message.id}>
           <span className="hc-chatbot-speaker">{message.role === 'assistant' ? 'HomeCare' : 'Bạn'}</span>
+          {message.aiGenerated && <small className="hc-chatbot-source">Gemini AI · Thông tin tham khảo, không phải chính sách cửa hàng.</small>}
           <p>{message.text}</p>
           {message.faq && <small className="hc-chatbot-source">Câu hỏi thường gặp: {message.faq.question}</small>}
           {message.items?.length > 0 && <div className="hc-chatbot-results">{message.items.map(item => {
@@ -129,7 +130,7 @@ export default function ChatbotWidget() {
       {selected.length > 0 && <div className="hc-chatbot-compare-bar"><span>Đã chọn {selected.length}/4 để so sánh</span>{selected.length >= 2 ? <Link to={compareHref(selected)} onClick={closeChat}>So sánh ngay</Link> : <small>Chọn thêm ít nhất 1 sản phẩm</small>}<button type="button" onClick={() => setCompare({ categoryId: '', items: [] })}>Bỏ chọn</button></div>}
       <div className="hc-chatbot-input-area"><div className="hc-chatbot-quick-heading">Hỏi nhanh</div><div className="hc-chatbot-quick-list">{[...categoryPrompts, ...quickQuestions.map(item => item.question)].map(query => <button key={query} type="button" disabled={loading} onClick={() => send(query)}>{query}</button>)}</div>
         <form onSubmit={submit}><label className="hc-chatbot-sr-only" htmlFor="chatbot-message">Câu hỏi cho trợ lý</label><input ref={inputRef} id="chatbot-message" value={draft} onChange={event => setDraft(event.target.value)} maxLength={500} placeholder="Ví dụ: máy giặt LG dưới 10 triệu tiết kiệm điện" disabled={loading} /><button type="submit" aria-label="Gửi câu hỏi" disabled={!draft.trim() || loading}><Send size={17} aria-hidden="true" /></button></form>
-        <p className="hc-chatbot-disclaimer">Giá và tồn kho là dữ liệu catalog tại thời điểm trả lời, có thể thay đổi trước khi đặt hàng.</p>
+        <p className="hc-chatbot-disclaimer">Giá và tồn kho có thể thay đổi trước khi đặt hàng. Câu hỏi kiến thức chung được gửi tới Gemini (Google); không nhập thông tin cá nhân.</p>
       </div>
     </section>}
   </div>;
