@@ -413,13 +413,13 @@ export default function ProductListPage() {
                   <option value="">Không lọc</option>
                   {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
                 </select>
-                <Link to="/account/profile#fitcheck" className="text-[#022448] underline">Quản lý hồ sơ</Link>
+                <Link to="/account/fitcheck" className="text-[#022448] underline">Quản lý hồ sơ</Link>
                 {fitRoom && !fitRoom.placementWidthMm && !fitRoom.placementDepthMm && !fitRoom.placementHeightMm && (
                   <span role="status" className="w-full text-[#B45309]">Hồ sơ này chưa có kích thước chỗ đặt nên chỉ lọc được theo diện tích phòng.</span>
                 )}
               </>
             ) : !roomList.loading && (
-              <Link to="/account/profile#fitcheck" className="font-medium text-[#022448] underline">
+              <Link to="/account/fitcheck" className="font-medium text-[#022448] underline">
                 Tạo hồ sơ FitCheck để lọc sản phẩm vừa nhà bạn
               </Link>
             )}

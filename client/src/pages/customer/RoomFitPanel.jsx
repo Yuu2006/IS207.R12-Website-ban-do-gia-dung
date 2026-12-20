@@ -59,12 +59,12 @@ export default function RoomFitPanel() {
 
   const categories = [...new Set(products.map(product => product.category_name))];
   return <div className="dt-stack">
-    <section className="hc-card"><h2>Kiểm tra sản phẩm với không gian</h2><p className="hc-muted">Kết quả dựa trên kích thước sản phẩm, khoảng hở lắp đặt, diện tích, điện nước và quy tắc theo danh mục. <Link to="/account/profile#fitcheck">Quản lý hồ sơ FitCheck</Link></p>
+    <section className="hc-card"><h2>Kiểm tra sản phẩm với không gian</h2><p className="hc-muted">Kết quả dựa trên kích thước sản phẩm, khoảng hở lắp đặt, diện tích, điện nước và quy tắc theo danh mục. <Link to="/account/fitcheck">Quản lý hồ sơ FitCheck</Link></p>
       <div className="hc-form-grid">
         <div className="hc-field"><label htmlFor="fit-room">Hồ sơ phòng</label><select id="fit-room" value={roomId} disabled={checking.busy} onChange={event => { setRoomId(event.target.value); setResult(null); }}>{rooms.length === 0 && <option value="">Chưa có hồ sơ</option>}{rooms.map(room => <option key={room.id} value={room.id}>{room.name}</option>)}</select></div>
         <div className="hc-field"><label htmlFor="fit-product">Sản phẩm</label><select id="fit-product" value={productId} disabled={checking.busy} onChange={event => { setProductId(event.target.value); setResult(null); }}><option value="">Chọn sản phẩm</option>{categories.map(category => <optgroup key={category} label={category}>{products.filter(product => product.category_name === category).map(product => <option key={product.id} value={product.id}>{product.name}</option>)}</optgroup>)}</select></div>
       </div>
-      {rooms.length === 0 && <p className="hc-muted" role="status">Bạn chưa có hồ sơ FitCheck. <Link to="/account/profile#fitcheck">Tạo hồ sơ</Link> trước khi chạy.</p>}
+      {rooms.length === 0 && <p className="hc-muted" role="status">Bạn chưa có hồ sơ FitCheck. <Link to="/account/fitcheck">Tạo hồ sơ</Link> trước khi chạy.</p>}
       {products.length === 0 && <p className="hc-muted" role="status">Hiện chưa có sản phẩm đang bán để kiểm tra.</p>}
       <button className="hc-button dt-fit-run" type="button" disabled={checking.busy || !roomId || !productId} onClick={check}>{checking.busy ? 'Đang kiểm tra…' : 'Chạy FitCheck'}</button>
       {checking.error && <p className="hc-error" role="alert">{checking.error}</p>}

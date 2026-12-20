@@ -1,4 +1,4 @@
-import { Bell, CalendarClock, Heart, LayoutDashboard, MapPin, PackageCheck, ReceiptText, ShieldCheck, UserRound } from 'lucide-react';
+import { Bell, CalendarClock, Heart, LayoutDashboard, MapPin, PackageCheck, ReceiptText, Ruler, ShieldCheck, UserRound } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { API_URL } from '../../services/http-client.js';
 
@@ -8,6 +8,7 @@ const assetUrl = value => (!value || /^https?:\/\//i.test(value) ? value : `${AP
 export const accountMenu = [
   { to: '/account', label: 'Tổng quan', icon: LayoutDashboard, end: true },
   { to: '/account/profile', label: 'Hồ sơ', icon: UserRound },
+  { to: '/account/fitcheck', label: 'Hồ sơ FitCheck', icon: Ruler },
   { to: '/account/addresses', label: 'Địa chỉ', icon: MapPin },
   { to: '/account/orders', label: 'Đơn hàng', icon: ReceiptText },
   { to: '/account/wishlist', label: 'Yêu thích', icon: Heart },

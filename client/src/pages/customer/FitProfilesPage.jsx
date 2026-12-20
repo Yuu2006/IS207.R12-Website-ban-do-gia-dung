@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import { Pencil, Ruler, Trash2 } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
-import ConfirmDialog from '../admin/ConfirmDialog.jsx';
-import FormField from '../common/FormField.jsx';
+import { useEffect, useState } from 'react';
+import { Pencil, Trash2 } from 'lucide-react';
+import AccountSection from '../../components/account/AccountSection.jsx';
+import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx';
+import FormField from '../../components/common/FormField.jsx';
 import { deleteRoom, listRooms, saveRoom } from '../../services/room-fit-service.js';
-import '../../pages/customer/decision-tools.css';
+import './decision-tools.css';
 
 const numberFields = [
   ['placementWidthMm', 'Chiều rộng vị trí đặt (mm)'],
@@ -31,10 +31,8 @@ const toForm = room => ({
 });
 const roomSummary = room => [room.placementWidthMm && `R ${room.placementWidthMm}`, room.placementDepthMm && `S ${room.placementDepthMm}`, room.placementHeightMm && `C ${room.placementHeightMm}`].filter(Boolean).join(' × ') || 'Chưa có kích thước vị trí đặt';
 
-// HOME-01: khách quản lý hồ sơ FitCheck ở trang hồ sơ cá nhân; FitCheck và bộ lọc sản phẩm dùng lại hồ sơ này.
-export default function RoomProfiles() {
-  const { hash } = useLocation();
-  const section = useRef(null);
+// HOME-01: tab tài khoản quản lý hồ sơ FitCheck; trang FitCheck và bộ lọc sản phẩm dùng lại hồ sơ này.
+export default function FitProfilesPage() {
   const [rooms, setRooms] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [reload, setReload] = useState(0);
@@ -52,9 +50,6 @@ export default function RoomProfiles() {
       .catch(error => { if (active) setLoadError(error.message); });
     return () => { active = false; };
   }, [reload]);
-
-  // React Router không tự cuộn tới #fitcheck, và khối này chỉ xuất hiện sau khi hồ sơ cá nhân tải xong.
-  useEffect(() => { if (hash === '#fitcheck' && rooms !== null) section.current?.scrollIntoView(); }, [hash, rooms === null]);
 
   const resetForm = () => { setForm(blankRoom); setEditingId(null); setSaving(idle); };
   const editRoom = room => { setForm(toForm(room)); setEditingId(room.id); setSaving(idle); };
@@ -84,8 +79,7 @@ export default function RoomProfiles() {
     } catch (error) { setRemoveState({ busy: false, error: error.message }); }
   };
 
-  return <section ref={section} id="fitcheck" className="hc-card scroll-mt-24" aria-labelledby="fitcheck-title">
-    <div className="dt-section-head"><Ruler size={21} aria-hidden="true" /><div><h2 id="fitcheck-title">Hồ sơ FitCheck</h2><p className="hc-muted">Kích thước chỗ đặt trong nhà, dùng để kiểm tra và lọc sản phẩm. Nhập theo mm (32 cm = 320 mm), bỏ trống nếu chưa biết.</p></div></div>
+  return <AccountSection eyebrow="Tài khoản" title="Hồ sơ FitCheck" description="Kích thước chỗ đặt trong nhà, dùng để kiểm tra và lọc sản phẩm. Nhập theo mm (32 cm = 320 mm), bỏ trống nếu chưa biết." className="acc-legacy"><div className="hc-card">
     {loadError ? <><p className="hc-error" role="alert">{loadError}</p><button className="hc-button hc-button--outline" type="button" onClick={() => setReload(value => value + 1)}>Thử lại</button></>
       : rooms === null ? <p className="hc-muted" role="status">Đang tải hồ sơ FitCheck…</p>
         : <>
@@ -101,5 +95,5 @@ export default function RoomProfiles() {
           </form>
         </>}
     {removing && <ConfirmDialog title="Xóa hồ sơ này?" description="Hồ sơ sẽ không còn dùng được cho FitCheck và bộ lọc sản phẩm." summary={removing.name} confirmLabel="Xóa hồ sơ" busy={removeState.busy} error={removeState.error} onConfirm={confirmRemove} onCancel={() => setRemoving(null)} />}
-  </section>;
+  </div></AccountSection>;
 }

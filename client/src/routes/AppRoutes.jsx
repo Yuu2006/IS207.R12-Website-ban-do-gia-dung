@@ -48,6 +48,7 @@ import CustomerRentalsPage from '../pages/customer/CustomerRentalsPage.jsx';
 import SalesRentalsPage from '../pages/sales/SalesRentalsPage.jsx';
 import WarehouseRentalsPage from '../pages/warehouse/WarehouseRentalsPage.jsx';
 import AdminRentalConfigsPage from '../pages/admin/AdminRentalConfigsPage.jsx';
+import FitProfilesPage from '../pages/customer/FitProfilesPage.jsx';
 
 const storefrontPathOrder = [
   pathname => pathname === '/',
@@ -143,6 +144,7 @@ export default function AppRoutes() {
         <Route element={<CustomerAccountLayout />}>
           <Route path="/account" element={<AccountOverview />} /><Route path="/account/profile" element={<ProfilePage />} /><Route path="/account/addresses" element={<AddressesPage />} />
           <Route path="/account/orders" element={<AccountOrders />} /><Route path="/account/orders/:orderId" element={<AccountOrders />} /><Route path="/account/wishlist" element={<Wishlist />} />
+          <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/account/fitcheck" element={<FitProfilesPage />} /></Route>
           <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/account/warranty" element={<MyWarrantyPage />} /><Route path="/account/warranty/:id" element={<WarrantyRequestPage />} /></Route>
           <Route element={<ProtectedRoute roles={['CUSTOMER']} />}><Route path="/account/rentals" element={<CustomerRentalsPage />} /><Route path="/account/rentals/:rentalId" element={<CustomerRentalsPage />} /><Route path="/customer/rentals" element={<CustomerRentalsPage />} /><Route path="/customer/rentals/:rentalId" element={<CustomerRentalsPage />} /></Route>
           <Route path="/account/devices" element={<MyDevicesPage />} /><Route path="/account/notifications" element={<NotificationsPage />} /><Route path="/customer/decision-tools" element={<DecisionToolsPage />} />

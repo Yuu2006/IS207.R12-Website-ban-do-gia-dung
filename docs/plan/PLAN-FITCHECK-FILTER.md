@@ -36,6 +36,8 @@
 
 **Không làm:** khối kiểm tra trên trang chi tiết, nhập nhanh cho khách vãng lai, nhãn "Phù hợp" trên thẻ sản phẩm.
 
+**Đổi sau khi duyệt (21/12):** hồ sơ FitCheck là tab tài khoản riêng `/account/fitcheck` (`client/src/pages/customer/FitProfilesPage.jsx`), không còn nằm trong trang hồ sơ cá nhân như Task 3 mô tả.
+
 ## Global Constraints
 
 - Đơn vị mm, số nguyên dương; `null` là chưa biết. Không dùng `eval`.
@@ -104,7 +106,7 @@ Nạp quy tắc và thuộc tính bằng một truy vấn cho cả lô (không t
 
 **Produces:** `<RoomProfiles />` tự nạp và lưu qua `room-fit-service.js`; khối có `id="fitcheck"`, tiêu đề "Hồ sơ FitCheck".
 
-`ProfilePage` dùng chung với nhân viên nên chỉ hiện khối này khi `user.role === 'CUSTOMER'`. Nhãn: "Chiều rộng", "Chiều dài / sâu", "Chiều cao" (mm). `RoomFitPanel` giữ phần chọn hồ sơ và chạy kiểm tra, thêm link `/account/profile#fitcheck`.
+`ProfilePage` dùng chung với nhân viên nên chỉ hiện khối này khi `user.role === 'CUSTOMER'`. Nhãn: "Chiều rộng", "Chiều dài / sâu", "Chiều cao" (mm). `RoomFitPanel` giữ phần chọn hồ sơ và chạy kiểm tra, thêm link `/account/fitcheck`.
 
 - [x] Tách component, gắn vào hai trang.
 - [x] `npm test --prefix client` → đạt hết.
@@ -115,7 +117,7 @@ Nạp quy tắc và thuộc tính bằng một truy vấn cho cả lô (không t
 
 **Files:** Modify `client/src/pages/public/ProductListPage.jsx`, `client/src/hooks/use-product-list.js`.
 
-**Consumes:** `room_profile_id` (Task 2), `listRooms()`, `/account/profile#fitcheck` (Task 3).
+**Consumes:** `room_profile_id` (Task 2), `listRooms()`, `/account/fitcheck` (Task 3).
 
 Ô chọn "Vừa với hồ sơ FitCheck" nằm cạnh ô tìm kiếm, dùng được cả khi chưa chọn loại. Khách chưa đăng nhập: link "Đăng nhập để lọc theo hồ sơ". Chưa có hồ sơ: link "Tạo hồ sơ FitCheck". Nhân viên: ẩn. Đổi hồ sơ thì về trang 1; "Xóa bộ lọc" bỏ luôn hồ sơ. Kết quả rỗng khi đang lọc thì gợi ý bổ sung kích thước vào hồ sơ. Thêm `filters.room_profile_id` vào dependency của `useProductList`, nếu không danh sách sẽ không tải lại.
 
