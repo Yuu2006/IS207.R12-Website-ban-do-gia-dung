@@ -55,6 +55,20 @@ test('Hồ sơ phòng chỉ CUSTOMER chủ sở hữu dùng được; FitCheck t
   assert.equal(fit.json.data.label, 'Phù hợp');
   assert.ok(fit.json.data.checks.length >= 4 && fit.json.data.checks.every(item => item.status === 'PASS' && item.explanation));
 
+  const search = (client, query) => client.request(`/api/products/search?page_size=50&category_id=${fridge.category_id}${query}`);
+  const everything = (await search(owner, '')).json.data.pagination.total_items;
+  const fitted = await search(owner, `&room_profile_id=${room.id}`);
+  assert.equal(fitted.status, 200);
+  assert.ok(fitted.json.data.pagination.total_items > 0 && fitted.json.data.pagination.total_items <= everything);
+  assert.ok(fitted.json.data.items.some(item => item.id === fridge.id));
+  assert.equal((await search(anonymous, `&room_profile_id=${room.id}`)).status, 401);
+  assert.equal((await search(sales, `&room_profile_id=${room.id}`)).status, 403);
+  assert.equal((await search(other, `&room_profile_id=${room.id}`)).status, 404);
+  assert.equal((await search(owner, '&room_profile_id=abc')).status, 404);
+  await owner.request(`/api/room-profiles/${room.id}`, 'PATCH', { placementWidthMm: 100 });
+  assert.equal((await search(owner, `&room_profile_id=${room.id}`)).json.data.pagination.total_items, 0);
+  await owner.request(`/api/room-profiles/${room.id}`, 'PATCH', { placementWidthMm: 5000 });
+
   await owner.request(`/api/room-profiles/${room.id}`, 'PATCH', { placementHeightMm: null });
   const unknown = await check(owner, room.id);
   assert.equal(unknown.json.data.result, 'NEEDS_CHECK');

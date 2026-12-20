@@ -13,7 +13,9 @@ import { getActivePromotion } from "../../services/promotion-service.js";
 import { loadRentableProductIds } from "../../services/rental-service.js";
 import { buildCategoryFacets } from "../../utils/category-facets.js";
 import { countActiveFilters } from "../../utils/filter-popover-state.js";
-import { redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
+import { isCustomerUser, redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
+import { useAuth } from "../../context/auth-context.js";
+import { listRooms } from "../../services/room-fit-service.js";
 import { formatPrice } from "../../data";
 import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import BrandTile from "../../components/common/BrandTile.jsx";
@@ -204,6 +206,19 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
     return () => clearTimeout(timer);
   }, [search]);
 
+  // Lọc theo hồ sơ FitCheck: lựa chọn gắn với tài khoản nên đăng xuất hoặc đổi người là tự bỏ.
+  const { user, loading: authLoading } = useAuth();
+  const isCustomer = isCustomerUser(user);
+  const [fit, setFit] = useState({ userId: null, roomId: "" });
+  const fitRoomId = isCustomer && fit.userId === user.id ? fit.roomId : "";
+  const roomList = useOrderQuery(() => (isCustomer ? listRooms() : Promise.resolve([])), [user?.id, isCustomer]);
+  const rooms = isCustomer ? (roomList.data ?? []) : [];
+  const fitRoom = rooms.find((room) => String(room.id) === fitRoomId);
+  const chooseRoom = (roomId) => {
+    setFit({ userId: user?.id ?? null, roomId });
+    setPage(1);
+  };
+
   const sortMapping = {
     "Mới nhất": "newest",
     "Bán chạy nhất": "best_selling",
@@ -222,6 +237,7 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
       .map((item) => item.replace(" tháng", ""))
       .join(","),
     promotion: effectivePromotionSlug,
+    room_profile_id: fitRoomId,
     sort: sortMapping[sort],
     page,
     page_size: 15,
@@ -272,10 +288,11 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
     setSearch("");
     setDebouncedSearch("");
     setSort("Bán chạy nhất");
-    setPage(1);
+    chooseRoom("");
   };
 
   const chips = [];
+  if (fitRoomId) chips.push({ key: "fit", label: `Vừa hồ sơ: ${fitRoom?.name ?? "đã chọn"}`, remove: () => chooseRoom("") });
   const currentCat = categoryPage || categories.find((category) => String(category.id) === String(selectedCat));
   if (currentCat && !categorySlug) chips.push({ key: "cat", label: currentCat.name, remove: () => { setSelectedCat(""); setPage(1); } });
   (facets?.brands ?? []).filter((brand) => selectedBrands.includes(brand.id)).forEach((brand) => chips.push({ key: `brand-${brand.id}`, label: brand.name, remove: () => toggleBrand(brand.id) }));
@@ -295,7 +312,7 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
     brandCount: selectedBrands.length,
     priceActive,
     warrantyCount: selectedWarranty.length,
-  });
+  }) + (fitRoomId ? 1 : 0);
 
   const handleProductClick = (id) => {
     navigate(`/products/${encodeURIComponent(id)}`);
@@ -490,6 +507,38 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
           />
         </div>
 
+        {/* LỌC THEO HỒ SƠ FITCHECK */}
+        {!authLoading && (!user || isCustomer) && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+            {!user ? (
+              <Link to="/login" state={{ returnTo: "/products" }} className="font-medium text-[#022448] underline">
+                Đăng nhập để lọc theo hồ sơ FitCheck
+              </Link>
+            ) : roomList.error ? (
+              <p role="alert" className="text-[#B91C1C]">
+                Không tải được hồ sơ FitCheck.{" "}
+                <button type="button" onClick={roomList.reload} className="font-semibold underline">Thử lại</button>
+              </p>
+            ) : rooms.length > 0 ? (
+              <>
+                <label htmlFor="fit-profile" className="text-[#64748B]">Vừa với hồ sơ FitCheck:</label>
+                <select id="fit-profile" value={fitRoomId} onChange={(event) => chooseRoom(event.target.value)} className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 outline-none focus:border-[#022448]">
+                  <option value="">Không lọc</option>
+                  {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
+                </select>
+                <Link to="/account/fitcheck" className="text-[#022448] underline">Quản lý hồ sơ</Link>
+                {fitRoom && !fitRoom.placementWidthMm && !fitRoom.placementDepthMm && !fitRoom.placementHeightMm && (
+                  <span role="status" className="w-full text-[#B45309]">Hồ sơ này chưa có kích thước chỗ đặt nên chỉ lọc được theo diện tích phòng.</span>
+                )}
+              </>
+            ) : !roomList.loading && (
+              <Link to="/account/fitcheck" className="font-medium text-[#022448] underline">
+                Tạo hồ sơ FitCheck để lọc sản phẩm vừa nhà bạn
+              </Link>
+            )}
+          </div>
+        )}
+
         {/* SORT */}
         <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
           <span className="text-[#64748B]">Sắp xếp theo:</span>
@@ -554,6 +603,11 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
                 className="rounded-2xl border border-[#E2E8F0] bg-white p-16 text-center text-sm text-[#B91C1C]"
               >
                 {error.message}
+                {fitRoomId && (
+                  <button type="button" onClick={() => { chooseRoom(""); roomList.reload(); }} className="mt-4 block w-full font-semibold text-[#022448] underline">
+                    Bỏ lọc theo hồ sơ
+                  </button>
+                )}
               </div>
             ) : products.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -584,7 +638,9 @@ export default function ProductListPage({ promotionMode = false, categorySlug = 
                 </div>
 
                 <div className="text-sm text-[#64748B]">
-                  Vui lòng thay đổi bộ lọc để xem thêm sản phẩm.
+                  {fitRoomId
+                    ? "Chưa có sản phẩm nào vừa hồ sơ này. Hãy kiểm tra lại kích thước trong hồ sơ hoặc bỏ lọc; loại đồ chưa có số đo sẽ không hiện khi đang lọc."
+                    : "Vui lòng thay đổi bộ lọc để xem thêm sản phẩm."}
                 </div>
 
                 <button
