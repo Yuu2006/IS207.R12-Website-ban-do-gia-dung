@@ -123,6 +123,16 @@ CHECKOUT_FREE_SHIPPING_MIN_VND=500000
 
 Kiểm tra `http://localhost:8080/auth/me`: trả 200 với `user:null` khi chưa đăng nhập. Đăng nhập rồi mở `/orders`: chỉ thấy đơn của tài khoản đó.
 
+## Dữ liệu mô phỏng cho dashboard (`data/dashboard_sample/`)
+
+Dữ liệu mô phỏng nằm **trong `household_ecommerce`** (cùng DB với app). Không còn DB riêng.
+
+Đã gộp bằng `server/db/sample/merge-sample-into-household.sql` (một transaction). Cách gộp: cộng offset cho ID từ `MAX(id)` hiện có, khách mẫu thành `users.id = id - 1000 + MAX`, danh mục trùng slug và thương hiệu trùng tên dùng lại bản ghi có sẵn. Giờ trong CSV đã được đổi sang UTC khi nạp.
+
+Số kiểm chứng sau khi gộp (chỉ tính dòng mới): 400 khách, 2.000 đơn, 4.000 dòng hàng, 2.300 thanh toán, 300 đơn thuê, 575 bảo hành; gross 16.731.579.000 đ, hoàn tiền 487.804.553 đ.
+
+Muốn dựng lại từ đầu: tạo DB `homecare_dashboard_sample` (script nạp chỉ chấp nhận đúng tên này), migrate, nạp seed 001, chạy `server/db/sample/import-dashboard-sample.php`. Sau đó chạy `server/db/sample/merge-sample-into-household.sql`. File SQL gắn cứng tên nguồn `homecare_dashboard_sample` và đích `household_ecommerce`, nên sửa tên trong file trước khi dùng cho DB khác. Script nạp không xóa dữ liệu và từ chối nếu DB đã có sản phẩm hoặc đơn.
+
 ## Ghi chú module đơn hàng và thanh toán
 
 - `ORDER_STORAGE_MODE` mặc định `disabled`: giỏ hàng, đơn, wishlist, trả hàng trả 503 cho đến khi đặt `mysql`. Chỉ bật sau khi `setup.php status` báo schema đầy đủ.
