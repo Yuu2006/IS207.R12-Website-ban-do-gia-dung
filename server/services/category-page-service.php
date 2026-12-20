@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../models/category-page-model.php';
 require_once __DIR__ . '/../models/product-model.php';
+require_once __DIR__ . '/room-fit-service.php';
 require_once __DIR__ . '/../config/category-photos.php';
 require_once __DIR__ . '/../utils/catalog-audit.php';
 require_once __DIR__ . '/../middleware/validation-middleware.php';
@@ -10,11 +11,12 @@ require_once __DIR__ . '/../middleware/validation-middleware.php';
 function categoryPageFilters(array $query, int $categoryId): array
 {
     $filters = [];
-    foreach (['keyword', 'brand_id', 'min_price', 'max_price', 'warranty_months', 'sort', 'page', 'page_size'] as $key) {
+    foreach (['keyword', 'brand_id', 'min_price', 'max_price', 'warranty_months', 'sort', 'page', 'page_size', 'room_profile_id'] as $key) {
         if (!isset($query[$key]) || $query[$key] === '') continue;
         if (!is_scalar($query[$key]) || strlen((string) $query[$key]) > 500) throw new ApiException('Bộ lọc chưa hợp lệ.', 422);
         $filters[$key] = trim((string) $query[$key]);
     }
+    if (isset($filters['room_profile_id']) && filter_var($filters['room_profile_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) throw new ApiException('Hồ sơ phòng chưa hợp lệ.', 422);
     foreach (['page', 'page_size'] as $key) {
         if (isset($filters[$key]) && !preg_match('/^[1-9][0-9]{0,8}$/D', $filters[$key])) throw new ApiException('Phân trang chưa hợp lệ.', 422);
     }
@@ -63,12 +65,17 @@ final class CategoryPageService
         ];
     }
 
-    public function page(string $slug, array $query): array
+    // Optional FitCheck scope uses only the session customer and their own room profile.
+    public function page(string $slug, array $query, ?int $customerId = null): array
     {
         if (!preg_match('/^[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*$/D', $slug) || strlen($slug) > 180) throw new ApiException('Không tìm thấy danh mục.', 404);
         $row = $this->model->find($slug);
         if (!$row) throw new ApiException('Không tìm thấy danh mục.', 404);
         $filters = categoryPageFilters($query, (int) $row['id']);
+        if (isset($filters['room_profile_id'])) {
+            if ($customerId === null) throw new ApiException('Vui lòng đăng nhập để lọc theo hồ sơ phòng.', 401);
+            $filters['ids'] = (new RoomFitService(new RoomFitModel($this->pdo)))->matchingProductIds($customerId, (int) $filters['room_profile_id'], (int) $row['id']);
+        }
         $result = getProductsPaginated($filters, true);
         $facetRows = $this->model->facetProducts((int) $row['id']);
         $brands = []; $warranties = []; $prices = [];

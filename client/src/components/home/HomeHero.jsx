@@ -45,15 +45,24 @@ export const HOME_HERO_SLIDES = [
     description: 'So sánh 2–4 sản phẩm cùng loại về giá, thông số, bảo hành và chi phí sở hữu trước khi quyết định.',
     action: 'So sánh ngay', href: '/compare',
   },
+  {
+    id: 'fitcheck',
+    src: '/home/fitcheck.jpg',
+    alt: 'Kỹ thuật viên kiểm tra vị trí lắp đặt thiết bị điều hòa tại nhà',
+    position: 'center 35%',
+    eyebrow: 'Không gian & FitCheck',
+    title: 'Vừa nhà rồi mới mua',
+    description: 'Kiểm tra kích thước, khoảng hở lắp đặt và điều kiện điện nước theo hồ sơ không gian trước khi chọn mua.',
+    action: 'Kiểm tra ngay', href: '/customer/decision-tools',
+  },
 ];
 const SLIDES = HOME_HERO_SLIDES;
-const SLIDE_INTERVAL = 5500;
+const SLIDE_INTERVAL = 8000;
 const TRANSITION_DURATION = 850;
 
-// Slide copy and destination change together; pause autoplay during interaction or reduced motion.
+// Keep copy and destination in sync; wait a full eight seconds after each completed transition.
 export default function HomeHero() {
   const [slide, setSlide] = useState({ active: 0, previous: null, direction: 'next' });
-  const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [paused, setPaused] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -61,7 +70,7 @@ export default function HomeHero() {
   const transitionLocked = useRef(false);
   const transitioning = slide.previous !== null;
   const currentSlide = SLIDES[slide.active];
-  const autoPlaying = !hovered && !focused && !paused && !reducedMotion && !hidden;
+  const autoPlaying = !focused && !paused && !reducedMotion && !hidden;
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -122,12 +131,12 @@ export default function HomeHero() {
     aria-roledescription="trình chiếu"
     data-direction={slide.direction}
     style={{ '--hero-transition-duration': `${TRANSITION_DURATION}ms` }}
-    onMouseEnter={() => setHovered(true)}
-    onMouseLeave={() => setHovered(false)}
-    onFocusCapture={() => setFocused(true)}
+    onPointerDownCapture={() => setFocused(false)}
+    onFocusCapture={event => setFocused(event.target.matches(':focus-visible'))}
     onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false); }}
     onKeyDown={event => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (['Tab', 'ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(event.key)) setFocused(true);
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         move(event.key === 'ArrowLeft' ? 'previous' : 'next');
@@ -139,18 +148,20 @@ export default function HomeHero() {
       {imageLayer(slide.active)}
     </div>
     <div className="home-hero__shade" aria-hidden="true" />
-    <div className="home-hero__copy" key={currentSlide.id}>
-      <span className="text-title-md">{currentSlide.eyebrow}</span>
-      <h1 className="font-display text-display-lg-mobile text-balance lg:text-display-lg">{currentSlide.title}</h1>
-      <p className="text-body-lg">{currentSlide.description}</p>
-    </div>
     <button className="home-hero__arrow home-hero__arrow--previous" type="button" onClick={() => move('previous')} disabled={transitioning} aria-label="Ảnh giới thiệu trước"><ChevronLeft size={16} aria-hidden="true" /></button>
     <button className="home-hero__arrow home-hero__arrow--next" type="button" onClick={() => move('next')} disabled={transitioning} aria-label="Ảnh giới thiệu tiếp theo"><ChevronRight size={16} aria-hidden="true" /></button>
-    <div className="home-hero__footer">
-      <div className="home-hero__dots" role="group" aria-label="Chọn mục giới thiệu">
-        {SLIDES.map((item, index) => <button key={item.id} type="button" className="home-hero__dot" aria-label={`Xem mục ${item.action}`} aria-current={slide.active === index ? 'true' : undefined} disabled={transitioning} onClick={() => selectSlide(index)}><span aria-hidden="true" /></button>)}
+    <div className="home-hero__content mx-auto w-full max-w-page px-gutter-md lg:px-page-margin">
+      <div className="home-hero__copy" key={currentSlide.id}>
+        <span className="home-hero__eyebrow">{currentSlide.eyebrow}</span>
+        <h1 className="font-display text-balance">{currentSlide.title}</h1>
+        <p>{currentSlide.description}</p>
       </div>
-      <Link to={currentSlide.href} className="home-hero__cta">{currentSlide.action}</Link>
+      <div className="home-hero__footer">
+        <div className="home-hero__dots" role="group" aria-label="Chọn mục giới thiệu">
+          {SLIDES.map((item, index) => <button key={item.id} type="button" className="home-hero__dot" aria-label={`Xem mục ${item.action}`} aria-current={slide.active === index ? 'true' : undefined} disabled={transitioning} onClick={() => selectSlide(index)}><span aria-hidden="true" /></button>)}
+        </div>
+        <Link to={currentSlide.href} className="home-hero__cta">{currentSlide.action}</Link>
+      </div>
     </div>
     {!reducedMotion && <button className="home-hero__autoplay" type="button" aria-pressed={paused} onClick={() => setPaused(value => !value)}>{paused ? 'Bật tự chuyển ảnh' : 'Tạm dừng tự chuyển ảnh'}</button>}
     <span className="oc-sr-only" role="status" aria-live={autoPlaying ? 'off' : 'polite'}>Ảnh {slide.active + 1} trên {SLIDES.length}</span>

@@ -4,9 +4,11 @@
 
 ## API công khai
 
-`GET /api/catalog/categories/{slug}` — không cần đăng nhập.
+`GET /api/catalog/categories/{slug}` — không cần đăng nhập khi không lọc hồ sơ. Query `room_profile_id` yêu cầu session CUSTOMER và hồ sơ thuộc chính khách đó.
 
 Query: `keyword`, `brand_id` (ID phân cách dấu phẩy), `min_price`, `max_price` (VND), `warranty_months` (số tháng phân cách dấu phẩy), `sort` (`newest`, `best_selling`, `price_asc`, `price_desc`, `rating_desc`), `page` (từ 1), `page_size` (mặc định 12, tối đa 100). Danh mục lấy từ slug trên URL; `category_id`, `is_active` và `promotion` trong query không đổi được phạm vi này. Bộ lọc trên giao diện và nút Xóa bộ lọc luôn giữ nguyên trang danh mục.
+
+FitCheck: thêm `room_profile_id=<ID dương>` để dùng cùng quy tắc lọc hồ sơ với trang tổng sản phẩm, kết hợp bộ lọc giá/thương hiệu và vẫn giữ phạm vi danh mục trên URL. Backend lấy khách từ session, không nhận user ID hoặc danh sách ID sản phẩm từ query. Hồ sơ của người khác/đã xóa/không tồn tại trả 404; chưa đăng nhập trả 401; sai role trả 403; ID sai kiểu/phạm vi trả 422. Xóa lựa chọn hồ sơ khôi phục danh sách thông thường. Lỗi hồ sơ sau khi đã tải danh mục giữ lại bộ lọc để khách bỏ lựa chọn và thử lại.
 
 Ví dụ: `GET /api/catalog/categories/may-vat-cam?sort=price_asc&page=1&page_size=15`
 
@@ -57,4 +59,4 @@ docker run --rm --network container:homecare-category-test-db --mount "type=bind
 docker rm -f -v homecare-category-test-db
 ```
 
-Test phủ scope cố định, giá sale, facet/ẩn thương hiệu/SKU, phân trang, rỗng/404, dữ liệu sai, role, round trip banner và rollback audit. Build và SSR không thay thế kiểm tra giao diện thật trên trình duyệt. Có thể mở lần lượt Máy giặt / Máy vắt cam / Mặt nạ chăm sóc da, kiểm ảnh/tiêu đề/breadcrumb; chọn rồi xóa bộ lọc để xác nhận vẫn ở cùng loại; kiểm điện thoại và thao tác upload/lưu trong admin.
+Test phủ FitCheck theo chủ sở hữu, kết hợp bộ lọc và chặn ghi đè scope/ID, ID hồ sơ sai, quyền CUSTOMER; scope cố định, giá sale, facet/ẩn thương hiệu/SKU, phân trang, rỗng/404, dữ liệu sai, role, round trip banner và rollback audit. Build và SSR không thay thế kiểm tra giao diện thật trên trình duyệt. Có thể mở lần lượt Máy giặt / Máy vắt cam / Mặt nạ chăm sóc da, kiểm ảnh/tiêu đề/breadcrumb; chọn rồi xóa bộ lọc để xác nhận vẫn ở cùng loại; kiểm điện thoại và thao tác upload/lưu trong admin.

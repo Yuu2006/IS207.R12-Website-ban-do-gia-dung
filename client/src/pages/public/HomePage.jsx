@@ -171,9 +171,7 @@ export default function HomePage() {
   return (
     <div className="min-h-screen bg-light-surface">
       {/* ================= HERO ================= */}
-      <section className={`${container} pt-gutter-lg`}>
-        <HomeHero />
-      </section>
+      <HomeHero />
 
       {/* ================= FESTIVE PROMOTION ================= */}
       {(festiveLoading || (activePromotion && festiveProducts.length > 0)) && (

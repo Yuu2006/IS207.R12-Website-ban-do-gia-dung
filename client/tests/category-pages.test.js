@@ -34,9 +34,9 @@ test('category API adapter fixes scope to the slug and preserves server prices a
     } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   try {
-    const data = await loadCategoryProductListing('may-vat-cam', { category_id: 2, is_active: 0, promotion: 'other', page: 2, sort: 'price_asc', brand_id: '1' });
+    const data = await loadCategoryProductListing('may-vat-cam', { category_id: 2, is_active: 0, promotion: 'other', page: 2, sort: 'price_asc', brand_id: '1', room_profile_id: '7' });
     assert.equal(requested.pathname, '/api/catalog/categories/may-vat-cam');
-    assert.deepEqual(Object.fromEntries(requested.searchParams), { page: '2', sort: 'price_asc', brand_id: '1' });
+    assert.deepEqual(Object.fromEntries(requested.searchParams), { page: '2', sort: 'price_asc', brand_id: '1', room_profile_id: '7' });
     assert.equal(data.categoryPage.name, 'Máy vắt cam');
     assert.equal(data.products[0].categoryId, 34);
     assert.deepEqual([data.products[0].price, data.products[0].originalPrice, data.products[0].discount], [800000, 1000000, 20]);
