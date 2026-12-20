@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../../data.js';
 import { addProductImage, createCategoryAttribute, deleteProductImage, deleteVariant, getProductAttributes, listProductImages, listProducts, listVariants, products, saveProductAttributes, saveVariant, updateProductImage, uploadImage } from '../../services/catalog-service.js';
+import { keepMm, mmToM } from '../../utils/length.js';
 import { toMoneyValue } from '../../utils/money-input.js';
 import { sortByCodeThenName } from '../../utils/search-priority.js';
 import { slugify } from '../../utils/slugify.js';
@@ -89,7 +90,7 @@ function SpecPanel({ product }) {
   const definition = useForm({ new_name: '', new_key: '', new_type: 'number', new_unit: '' });
   const reload = () => getProductAttributes(product.id).then(rows => {
     setAttributes(rows);
-    setValues(Object.fromEntries(rows.map(row => [row.attribute_id, row.data_type === 'boolean' ? (row.value_boolean === null ? '' : String(row.value_boolean)) : row.data_type === 'number' ? (row.value_number === null ? '' : String(Number(row.value_number))) : row.value_text ?? ''])));
+    setValues(Object.fromEntries(rows.map(row => [row.attribute_id, row.data_type === 'boolean' ? (row.value_boolean === null ? '' : String(row.value_boolean)) : row.data_type === 'number' ? (row.value_number === null ? '' : row.unit === 'mm' ? mmToM(row.value_number) : String(Number(row.value_number))) : row.value_text ?? ''])));
   }).catch(err => setError(err.message));
   useEffect(() => { setAttributes(null); reload(); }, [product.id]);
 
@@ -98,7 +99,7 @@ function SpecPanel({ product }) {
     if (busy) return;
     setBusy(true); setError(''); setNotice('');
     try {
-      const filled = attributes.filter(row => values[row.attribute_id] !== '').map(row => ({ attribute_id: Number(row.attribute_id), value: row.data_type === 'number' ? Number(values[row.attribute_id]) : row.data_type === 'boolean' ? values[row.attribute_id] === '1' : values[row.attribute_id] }));
+      const filled = attributes.filter(row => values[row.attribute_id] !== '').map(row => ({ attribute_id: Number(row.attribute_id), value: row.data_type === 'number' ? (row.unit === 'mm' ? keepMm(values[row.attribute_id].replace(',', '.'), row.value_number) : Number(values[row.attribute_id])) : row.data_type === 'boolean' ? values[row.attribute_id] === '1' : values[row.attribute_id] }));
       await saveProductAttributes(product.id, filled);
       setNotice('Đã lưu thông số.'); await reload();
     } catch (err) { setError(err.message); }
@@ -120,7 +121,7 @@ function SpecPanel({ product }) {
   return <section className="hc-subform hc-form"><h3>Thông số kỹ thuật<span className="hc-count">{product.category_name}</span></h3>
     {error && <p className="hc-error" role="alert">{error}</p>}{notice && <p className="hc-success" role="status">{notice}</p>}
     {!attributes ? !error && <p role="status" className="hc-muted">Đang tải thông số…</p> : attributes.length === 0 ? <p className="hc-muted">Danh mục chưa có thuộc tính. Thêm thuộc tính bên dưới.</p>
-      : <form className="hc-form" noValidate onSubmit={save}><div className="hc-form-grid">{attributes.map(row => <AdminField key={row.attribute_id} field={{ name: `spec-${row.attribute_id}`, label: `${row.name}${row.unit ? ` (${row.unit})` : ''}`, type: row.data_type === 'boolean' ? 'select' : 'text', inputMode: row.data_type === 'number' ? 'decimal' : undefined, options: [['1', 'Có'], ['0', 'Không']], placeholder: 'Chưa có dữ liệu' }} value={values[row.attribute_id]} disabled={busy} onChange={value => setValues(current => ({ ...current, [row.attribute_id]: value }))} />)}</div>
+      : <form className="hc-form" noValidate onSubmit={save}><div className="hc-form-grid">{attributes.map(row => <AdminField key={row.attribute_id} field={{ name: `spec-${row.attribute_id}`, label: `${row.name}${row.unit ? ` (${row.unit === 'mm' ? 'm' : row.unit})` : ''}`, type: row.data_type === 'boolean' ? 'select' : 'text', inputMode: row.data_type === 'number' ? 'decimal' : undefined, options: [['1', 'Có'], ['0', 'Không']], placeholder: 'Chưa có dữ liệu' }} value={values[row.attribute_id]} disabled={busy} onChange={value => setValues(current => ({ ...current, [row.attribute_id]: value }))} />)}</div>
         <div className="hc-form-footer"><span className="hc-muted">Để trống nếu chưa có dữ liệu — FitCheck/TCO sẽ báo thiếu thay vì coi là 0.</span><button className="hc-button" type="submit" disabled={busy}>Lưu thông số</button></div></form>}
     <form className="hc-form hc-inline-form" noValidate onSubmit={addDefinition} aria-label="Thêm thuộc tính cho danh mục">
       <AdminField {...definition.bind({ name: 'new_name', label: 'Tên thuộc tính mới', maxLength: 100 })} disabled={busy} />

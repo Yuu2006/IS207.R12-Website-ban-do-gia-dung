@@ -1,3 +1,4 @@
+import { formatM } from '../utils/length.js';
 import { API_URL } from './http-client.js';
 import {
   getProduct,
@@ -66,7 +67,7 @@ export async function loadProductListing(filters = {}) {
   };
 }
 
-const attributeText = a => (a.data_type === 'boolean' ? (a.value_boolean ? 'Có' : 'Không')
+const attributeText = a => (a.unit === 'mm' && a.value_number !== null ? formatM(a.value_number) : a.data_type === 'boolean' ? (a.value_boolean ? 'Có' : 'Không')
   : a.data_type === 'number' ? `${Number(a.value_number).toLocaleString('vi-VN')}${a.unit ? ` ${a.unit}` : ''}`
     : a.value_text);
 

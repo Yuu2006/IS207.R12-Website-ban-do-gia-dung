@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom';
 import InstallationChecklist from '../../components/decision/InstallationChecklist.jsx';
 import { listProducts } from '../../services/catalog-service.js';
 import { listRooms, runFitCheck } from '../../services/room-fit-service.js';
+import { formatM, textInM } from '../../utils/length.js';
 
 const resultStyles = { FIT: ['fit', CheckCircle2], NEEDS_CHECK: ['check', CircleHelp], NOT_FIT: ['no-fit', TriangleAlert] };
-const units = { mm: 'mm', m2: 'm²', people: 'người' };
+const units = { m2: 'm²', people: 'người' };
 
 const defaultRoomId = rooms => String(rooms.find(room => room.isDefault)?.id ?? rooms[0]?.id ?? '');
-const formatValue = (value, unit) => value === null || value === undefined || value === '' ? 'Chưa có' : unit === 'boolean' ? (value ? 'Có' : 'Không') : `${Number(value).toLocaleString('vi-VN')} ${units[unit] || ''}`.trim();
+const formatValue = (value, unit) => value === null || value === undefined || value === '' ? 'Chưa có' : unit === 'boolean' ? (value ? 'Có' : 'Không') : unit === 'mm' ? formatM(value) : `${Number(value).toLocaleString('vi-VN')} ${units[unit] || ''}`.trim();
 const checkLabel = check => check.status === 'PASS' ? 'Đạt' : check.status === 'MISSING' ? 'Thiếu dữ liệu' : check.severity === 'BLOCK' ? 'Vi phạm' : 'Cần lưu ý';
 
 export function FitResult({ result }) {
@@ -19,8 +20,8 @@ export function FitResult({ result }) {
     {result.checks.length === 0 && <p>Sản phẩm này chưa có quy tắc FitCheck nên cần được tư vấn thêm.</p>}
     <ul className="dt-check-list">{result.checks.map(check => <li key={check.ruleId} className={`dt-check dt-check--${check.status === 'PASS' ? 'pass' : check.status === 'MISSING' ? 'missing' : 'fail'}`}>
       <div className="dt-check-head"><b>{check.title}</b><span>{checkLabel(check)}</span></div>
-      <p>{check.explanation}</p>
-      <small>Giá trị: {formatValue(check.actual, check.unit)} · So với: {formatValue(check.limit, check.unit)}{check.margin > 0 && ` · Khoảng hở: ${check.margin} mm`}</small>
+      <p>{textInM(check.explanation)}</p>
+      <small>Giá trị: {formatValue(check.actual, check.unit)} · So với: {formatValue(check.limit, check.unit)}{check.margin > 0 && ` · Khoảng hở: ${formatM(check.margin)}`}</small>
     </li>)}</ul>
   </div>;
 }

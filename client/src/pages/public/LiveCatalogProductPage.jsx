@@ -8,6 +8,7 @@ import { listRentalProducts } from '../../services/rental-service.js';
 import { useOrderService } from '../../context/OrderServiceContext.jsx';
 import ProductReviews from '../../components/reviews/ProductReviews.jsx';
 import ProductRentalPanel from '../../components/rental/ProductRentalPanel.jsx';
+import { formatM } from '../../utils/length.js';
 import '../customer/care-pages.css';
 
 const money = value => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(Number(value || 0));
@@ -31,6 +32,7 @@ export function attributeValue(attribute) {
   }
   const value = attribute.data_type === 'number' ? attribute.value_number : attribute.value_text;
   if (value === null || value === undefined || value === '') return 'Chưa cập nhật';
+  if (attribute.unit === 'mm') return formatM(value);
   const formatted = attribute.data_type === 'number' && Number.isFinite(Number(value))
     ? new Intl.NumberFormat('vi-VN').format(Number(value)) : String(value);
   return `${formatted}${attribute.unit ? ` ${attribute.unit}` : ''}`;
