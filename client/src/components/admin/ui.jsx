@@ -7,8 +7,38 @@ export function PageHead({ title, subtitle, children }) {
   return <header className="ad-head"><div><h1>{title}</h1>{subtitle && <p>{subtitle}</p>}</div>{children && <div className="ad-head-actions">{children}</div>}</header>;
 }
 
-export function SearchBox({ label, placeholder, value, onChange, disabled = false }) {
-  return <label className="ad-search"><Search size={18} aria-hidden="true" /><input type="search" placeholder={placeholder} aria-label={label} value={value} disabled={disabled} onChange={event => onChange(event.target.value)} /></label>;
+export function SearchBox({ label, placeholder, value, onChange, onSubmit, submitLabel = 'Tìm', disabled = false }) {
+  const input = (
+    <label className="ad-search">
+      <Search size={18} aria-hidden="true" />
+      <input
+        type="search"
+        name="search-filter"
+        autoComplete="off"
+        placeholder={placeholder}
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onChange={event => onChange(event.target.value)}
+      />
+    </label>
+  );
+  if (!onSubmit) return input;
+  return (
+    <form
+      className="ad-search-form"
+      role="search"
+      onSubmit={event => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      {input}
+      <button className="hc-button ad-search-btn" type="submit" disabled={disabled}>
+        {submitLabel}
+      </button>
+    </form>
+  );
 }
 
 // options: [[giá trị, nhãn]]; bấm lại chip đang chọn không bỏ chọn.
