@@ -535,6 +535,11 @@ function getProductsPaginated(array $filters = [], bool $publicOnly = true): arr
         )";
         $params['promotion_slug'] = trim((string) $filters['promotion']);
     }
+    // Bộ lọc FitCheck đưa sẵn danh sách ID; mảng rỗng nghĩa là không sản phẩm nào vừa.
+    if (isset($filters['ids'])) {
+        $where .= $filters['ids'] === [] ? ' AND 1 = 0' : ' AND p.id IN (' . implode(',', array_map('intval', $filters['ids'])) . ')';
+    }
+
     $countSql = "SELECT COUNT(*) " . $from . $where;
     $countStmt = $pdo->prepare($countSql);
     $countStmt->execute($params);

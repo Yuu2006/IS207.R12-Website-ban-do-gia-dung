@@ -64,6 +64,19 @@ class RoomFitModel
         return $query->fetchAll();
     }
 
+    public function allActiveRules(): array
+    {
+        return $this->pdo->query("SELECT * FROM fit_rules WHERE status = 'ACTIVE' ORDER BY id")->fetchAll();
+    }
+
+    // Một truy vấn cho cả lô sản phẩm đang bán (lọc trang sản phẩm).
+    public function filterAttributeValues(?int $categoryId): array
+    {
+        $query = $this->pdo->prepare('SELECT p.id AS product_id, p.category_id, a.attribute_key, a.data_type, a.unit, v.value_number, v.value_boolean FROM products p JOIN product_attribute_values v ON v.product_id = p.id JOIN product_attributes a ON a.id = v.attribute_id WHERE p.is_active = 1 AND p.is_deleted = 0' . ($categoryId === null ? '' : ' AND p.category_id = ?'));
+        $query->execute($categoryId === null ? [] : [$categoryId]);
+        return $query->fetchAll();
+    }
+
     // Retry cùng requestKey không tăng lượt dùng trên dashboard và không nhân đôi audit; khác payload trả 409.
     public function recordFitCheck(string $requestKey, int $userId, string $result, ?int $productId = null, ?int $roomProfileId = null): void
     {

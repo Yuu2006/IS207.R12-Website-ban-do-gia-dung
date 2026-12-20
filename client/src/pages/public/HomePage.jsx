@@ -275,7 +275,7 @@ export default function HomePage() {
               alt: "Kỹ thuật viên mở kiểm tra kích thước và lắp đặt thiết bị gia dụng",
               title: "FitCheck – vừa nhà rồi mới mua",
               text: "Kiểm tra kích thước, khoảng hở lắp đặt, điện nước so với hồ sơ không gian, trả về 3 mức Phù hợp / Cần kiểm tra thêm / Không phù hợp kèm giải thích.",
-              to: "/account/profile#fitcheck",
+              to: "/customer/decision-tools",
               cta: "Kiểm tra ngay",
             },
           ].map((item) => (

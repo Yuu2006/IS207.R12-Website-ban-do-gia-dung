@@ -54,4 +54,19 @@ foreach ([[$category, $product], [$product, $category]] as $rules) {
     if (count($override['checks']) !== 1 || $override['checks'][0]['ruleId'] !== 9) throw new RuntimeException('Ghi đè phải giữ đúng một quy tắc');
 }
 
+// Bộ lọc trang sản phẩm: không NOT_FIT và có ít nhất một tiêu chí đạt dựa trên thông số sản phẩm.
+$sized = ['placement_width_mm' => '700', 'water_supply' => 1];
+$cases = [
+    'vừa thì giữ' => [true, [fitRule()], $sized, $width],
+    'rộng vượt thì loại' => [false, [fitRule()], $sized, ['width_mm' => '900']],
+    'chỉ đạt điện nước, thiếu thông số thì loại' => [false, [fitRule(), waterRule()], $sized, []],
+    'thiếu số đo cửa nhưng chỗ đặt đạt thì giữ' => [true, [fitRule(), fitRule(['id' => 4, 'rule_key' => 'fit_door', 'right_key' => 'door_width_mm', 'severity' => 'WARN'])], $sized, $width],
+    'chỉ lọt qua cửa (cảnh báo) mà chưa biết chỗ đặt thì loại' => [false, [fitRule(), fitRule(['id' => 4, 'rule_key' => 'fit_door', 'right_key' => 'door_width_mm', 'severity' => 'WARN'])], ['door_width_mm' => '800'], $width],
+    'phòng chưa nhập kích thước thì loại' => [false, [fitRule(), waterRule()], ['placement_width_mm' => null, 'water_supply' => 1], $width],
+    'không có quy tắc thì loại' => [false, [], $sized, $width],
+];
+foreach ($cases as $name => [$expected, $rules, $roomValues, $attributes]) {
+    if (RoomFitService::passesFilter($rules, $roomValues, $attributes) !== $expected) throw new RuntimeException("Lọc: $name");
+}
+
 echo "room-fit evaluate: OK\n";

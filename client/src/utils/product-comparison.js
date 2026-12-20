@@ -1,3 +1,4 @@
+import { formatM } from './length.js';
 const hasValue = value => value !== null && value !== undefined && value !== '';
 
 // So sánh bằng ID danh mục của API, tránh ghép hai loại chỉ vì tên hiển thị gần giống.
@@ -77,6 +78,7 @@ function attributeValue(attribute) {
   }
   const value = attribute.data_type === 'number' ? attribute.value_number : attribute.value_text;
   if (!hasValue(value)) return null;
+  if (attribute.unit === 'mm') return formatM(value);
   const formatted = attribute.data_type === 'number' && Number.isFinite(Number(value))
     ? new Intl.NumberFormat('vi-VN').format(Number(value)) : String(value);
   return `${formatted}${attribute.unit ? ` ${attribute.unit}` : ''}`;
