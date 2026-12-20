@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { formatPrice } from '../../data.js';
 import { addProductImage, createCategoryAttribute, deleteProductImage, deleteVariant, getProductAttributes, listProductImages, listProducts, listVariants, products, saveProductAttributes, saveVariant, updateProductImage, uploadImage } from '../../services/catalog-service.js';
 import { toMoneyValue } from '../../utils/money-input.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 import { slugify } from '../../utils/slugify.js';
 import ConfirmDialog from './ConfirmDialog.jsx';
 import Modal from './Modal.jsx';
@@ -267,12 +268,12 @@ export default function ProductAdmin({ categoryOptions, brandOptions, adding, li
     {deleting && <ConfirmDialog title="Xóa sản phẩm này?" description="Sản phẩm bị gỡ khỏi catalog và cửa hàng; dữ liệu đơn hàng cũ được giữ nguyên. Chỉ muốn tạm ngừng bán thì bỏ chọn Đang bán." summary={deleting.name} detail={deleting.product_code} badge={deleting.total_stock === undefined ? undefined : `Còn ${deleting.total_stock} trong kho`} confirmLabel="Xóa sản phẩm" busy={busy} error={error} onConfirm={removeProduct} onCancel={() => { setDeleting(null); setError(''); }} />}
     {!listless && <>
     <div className="ad-filters" role="search">
-      <SearchBox label="Tìm sản phẩm" placeholder="Tìm theo tên hoặc mã sản phẩm" value={filters.keyword} onChange={keyword => setFilters(current => ({ ...current, keyword }))} />
+      <SearchBox label="Tìm sản phẩm theo mã hoặc tên" placeholder="Tìm theo mã sản phẩm hoặc tên sản phẩm" value={filters.keyword} onChange={keyword => setFilters(current => ({ ...current, keyword }))} />
       <select className="ad-select" aria-label="Danh mục" value={filters.category_id} onChange={event => setFilters(current => ({ ...current, category_id: event.target.value }))}><option value="">Tất cả danh mục</option>{categoryOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select>
     </div>
     <Chips label="Trạng thái bán" options={statusOptions} value={filters.is_active} onChange={is_active => setFilters(current => ({ ...current, is_active }))} />
     {!items ? !error && <p role="status" className="hc-muted">Đang tải sản phẩm…</p> : items.length === 0 ? <EmptyCard>Không có sản phẩm phù hợp.</EmptyCard>
-      : <div><DataTable label="Danh sách sản phẩm" cols={columns} rows={items} rowKey={item => item.id} /><p className="ad-foot">Hiển thị {items.length} sản phẩm</p></div>}
+      : <div><DataTable label="Danh sách sản phẩm" cols={columns} rows={sortByCodeThenName(items, filters.keyword, item => [item.product_code, item.sku, item.id], item => [item.name])} rowKey={item => item.id} /><p className="ad-foot">Hiển thị {items.length} sản phẩm</p></div>}
     </>}
   </>;
 }

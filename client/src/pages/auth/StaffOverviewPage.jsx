@@ -1,7 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LowStockCard, useLowStock } from '../../components/admin/LowStockAlert.jsx';
 import { Card, Chips, DataTable, KpiCard, PageHead } from '../../components/admin/ui.jsx';
+import EChartBox from '../../components/common/EChartBox.jsx';
+import {
+  buildDailyRevenueOption,
+  buildDecisionToolsOption,
+  buildOrderStatusOption,
+  buildSalesOrderGroupsOption,
+  buildTopProductsOption,
+  buildWarehouseMovementsOption,
+  buildWarehouseStockOption,
+  buildWarrantyStatusOption,
+} from '../../components/admin/admin-charts.js';
 import { useAuth } from '../../context/auth-context.js';
 import { useOrderService } from '../../context/OrderServiceContext.jsx';
 import { createReturnRefundService } from '../../services/return-refund-service.js';
@@ -43,16 +54,17 @@ function WarrantyCard({ to }) {
     return () => { active = false; };
   }, [attempt]);
   const data = state.data;
-  return <Card title="Bảo hành & sửa chữa" subtitle="Toàn bộ yêu cầu" action={<Link className="ad-link" to={to}>Mở hàng chờ</Link>}>
+  const chartOption = useMemo(() => buildWarrantyStatusOption(data), [data]);
+  return <Card title="Bảo hành & sửa chữa" subtitle="Phân bổ theo trạng thái xử lý" action={<Link className="ad-link" to={to}>Mở hàng chờ</Link>}>
     {state.status === 'error' && <p className="hc-error" role="alert">{state.message} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
     {state.status === 'loading' && <p className="hc-muted" role="status">Đang tải số liệu bảo hành…</p>}
-    {data && <ul className="ad-status-bars">
-      <li><span>Chờ tiếp nhận</span><b>{data.byStatus.SUBMITTED}</b></li>
-      <li><span>Đang xử lý</span><b>{data.openCount}</b></li>
-      <li><span>Chờ khách xác nhận báo giá</span><b>{data.byStatus.QUOTED}</b></li>
-      <li><span>Đã trả thiết bị</span><b>{data.byStatus.RETURNED}</b></li>
-      <li><span>Thời gian xử lý trung bình</span><b>{data.averageHandlingHours === null ? '—' : `${data.averageHandlingHours} giờ`}</b></li>
-    </ul>}
+    {data && <>
+      <EChartBox option={chartOption} height={225} empty="Chưa có yêu cầu bảo hành nào." ariaLabel="Biểu đồ trạng thái yêu cầu bảo hành và sửa chữa" />
+      <div className="ad-chart-meta">
+        <span>Đang mở: <strong>{data.openCount}</strong></span>
+        <span>Thời gian xử lý trung bình: <strong>{data.averageHandlingHours === null ? '—' : `${data.averageHandlingHours} giờ`}</strong></span>
+      </div>
+    </>}
   </Card>;
 }
 
@@ -74,6 +86,33 @@ function RecentMovements() {
     {items?.length === 0 && <p className="hc-muted ad-pad">Chưa có phiếu nhập xuất nào.</p>}
     {items?.length > 0 && <DataTable bare label="Hoạt động kho gần đây" cols={movementColumns} rows={items} rowKey={item => item.id} nowrap minCol={90} />}
   </section>;
+}
+
+// Biểu đồ tổng quan Kho hàng: cơ cấu cảnh báo tồn kho (Donut) + biến động nhập/xuất theo loại phiếu (Bar).
+function WarehouseCharts({ lowStock }) {
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setItems(null); setError('');
+    listMovements({ page: 1, pageSize: 20 }).then(data => { if (active) setItems(data.items); }).catch(err => { if (active) setError(err.message); });
+    return () => { active = false; };
+  }, [attempt]);
+  const stockOption = useMemo(() => buildWarehouseStockOption(lowStock.summary), [lowStock.summary]);
+  const movementOption = useMemo(() => buildWarehouseMovementsOption(items || []), [items]);
+  return <div className="ad-cols">
+    <Card title="Cơ cấu cảnh báo tồn kho" subtitle="Tỷ lệ SKU hết hàng và sắp hết theo ngưỡng cảnh báo">
+      {lowStock.error ? <p className="hc-error" role="alert">{lowStock.error}</p>
+        : !lowStock.summary ? <p className="hc-muted" role="status">Đang tải biểu đồ tồn kho…</p>
+        : <EChartBox option={stockOption} height={240} empty="Tồn kho ổn định, không có SKU dưới ngưỡng." ariaLabel="Biểu đồ cơ cấu cảnh báo tồn kho" />}
+    </Card>
+    <div className="ad-grow2"><Card title="Biến động nhập / xuất kho gần đây" subtitle="Tổng hợp số lượng theo loại phiếu (20 giao dịch gần nhất)">
+      {error && <p className="hc-error" role="alert">{error} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
+      {!items && !error && <p className="hc-muted" role="status">Đang tải biểu đồ biến động kho…</p>}
+      {items && <EChartBox option={movementOption} height={240} empty="Chưa có phiếu nhập xuất nào." ariaLabel="Biểu đồ biến động nhập xuất kho gần đây" />}
+    </Card></div>
+  </div>;
 }
 
 // Hai chỉ số của SALES lấy từ tổng số bản ghi của API danh sách (pageSize=1 để chỉ tải một dòng).
@@ -99,8 +138,7 @@ function SalesKpis() {
   </>;
 }
 
-// Biểu đồ cột ngang một màu: mỗi nhóm có nhãn và số ngay trên cột nên không phụ thuộc vào màu.
-// "Yêu cầu hoàn tiền" = yêu cầu trả hàng chưa xong (chờ phân loại, chờ quản lý duyệt, đã duyệt chờ nhận hàng); từ chối không tính.
+// Biểu đồ cột ngang ECharts: số đơn theo nhóm xử lý (Hoàn thành, chờ xác nhận, yêu cầu hoàn tiền, đã hoàn tiền).
 function SalesOrderChart() {
   const orders = useOrderService();
   const [data, setData] = useState(null);
@@ -124,17 +162,11 @@ function SalesOrderChart() {
     ])).catch(err => { if (!signal.aborted) setError(err.message || 'Không tải được số liệu.'); });
     return () => controller.abort();
   }, [orders, attempt]);
-  const max = Math.max(1, ...(data ?? []).map(([, value]) => value));
+  const chartOption = useMemo(() => (data ? buildSalesOrderGroupsOption(data) : null), [data]);
   return <Card title="Đơn hàng theo nhóm xử lý" subtitle="Hoàn thành, chờ xác nhận, yêu cầu hoàn tiền, đã hoàn tiền">
     {error && <p className="hc-error" role="alert">{error} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
     {!data && !error && <p className="hc-muted" role="status">Đang tải biểu đồ…</p>}
-    {data && <ul className="ad-hbars" aria-label="Số đơn theo nhóm xử lý">
-      {data.map(([label, value, tone]) => <li key={label}>
-        <span className="ad-hbar-label">{label}</span>
-        <span className="ad-hbar-track"><span className={`ad-hbar-fill ad-hbar-fill--${tone}`} style={{ width: `${(value / max) * 100}%` }} /></span>
-        <b className="ad-hbar-value">{value}</b>
-      </li>)}
-    </ul>}
+    {chartOption && <EChartBox option={chartOption} height={240} ariaLabel="Biểu đồ số đơn hàng theo nhóm xử lý" />}
   </Card>;
 }
 
@@ -178,10 +210,15 @@ function AdminOverview({ lowStock, stockKpi, period }) {
   const weekNet = data?.week.sales.netRevenueVnd;
   const previousNet = data?.previousWeek.sales.netRevenueVnd;
   const change = data && previousNet ? Math.round((weekNet - previousNet) * 1000 / Math.abs(previousNet)) / 10 : null;
-  const max = Math.max(1, ...(data?.daily ?? []).map(([, value]) => Math.abs(value)));
   const statuses = data?.week.ordersByStatus ?? [];
-  const placed = data?.week.sales.placedOrders || 0;
+  const topProducts = data?.week.topProducts ?? [];
   const tools = data?.week.decisionTools;
+
+  const dailyOption = useMemo(() => (data?.daily ? buildDailyRevenueOption(data.daily) : null), [data?.daily]);
+  const statusOption = useMemo(() => (statuses.length ? buildOrderStatusOption(statuses) : null), [statuses]);
+  const topOption = useMemo(() => (topProducts.length ? buildTopProductsOption(topProducts) : null), [topProducts]);
+  const toolsOption = useMemo(() => (tools ? buildDecisionToolsOption(tools) : null), [tools]);
+
   return <>
     {error && <p className="hc-error" role="alert">{error} <button className="hc-text-button" type="button" onClick={() => setAttempt(current => current + 1)}>Thử lại</button></p>}
     <div className="ad-kpis" aria-label="Chỉ số chính" aria-busy={!data && !error}>
@@ -193,35 +230,34 @@ function AdminOverview({ lowStock, stockKpi, period }) {
     <div className="ad-cols">
       <div className="ad-grow2"><Card title="Doanh thu 7 ngày gần nhất" subtitle={change === null ? 'Doanh thu thuần theo ngày hoàn tất đơn' : `So với 7 ngày trước đó: ${change > 0 ? '+' : ''}${change}%`}>
         {!data && !error && <p className="hc-muted" role="status">Đang tải biểu đồ…</p>}
-        {data && <ul className="ad-hbars ad-hbars--money" aria-label="Doanh thu thuần theo ngày">{data.daily.map(([day, value]) => <li key={day}>
-          <span className="ad-hbar-label">{shortDay(day)}</span>
-          <span className="ad-hbar-track"><span className="ad-hbar-fill" style={{ width: `${Math.abs(value) / max * 100}%` }} /></span>
-          <b className="ad-hbar-value">{vnd(value)}</b>
-        </li>)}</ul>}
+        {dailyOption && <EChartBox option={dailyOption} height={270} ariaLabel="Biểu đồ đường doanh thu thuần 7 ngày gần nhất" />}
       </Card></div>
       <LowStockCard state={lowStock} />
     </div>
     <div className="ad-cols">
       <Card title="Trạng thái đơn hàng" subtitle="Đơn đặt trong 7 ngày qua">
-        {statuses.length ? <ul className="ad-status-bars">{statuses.map(row => <li key={row.status}><span>{orderStatusLabels[row.status] || row.status}</span><span className="ad-status-track" aria-hidden="true"><span style={{ width: `${placed ? Math.round(row.orders * 100 / placed) : 0}%` }} /></span><b>{count(row.orders)}</b></li>)}</ul> : <p className="ad-sub">{data ? 'Không có đơn đặt trong 7 ngày qua.' : '—'}</p>}
+        {statusOption ? <EChartBox option={statusOption} height={240} ariaLabel="Biểu đồ tròn trạng thái đơn hàng" /> : <p className="ad-chart-empty">{data ? 'Không có đơn đặt trong 7 ngày qua.' : '—'}</p>}
       </Card>
-      <Card title="Sản phẩm bán chạy" subtitle="Đơn hoàn tất trong 7 ngày qua">
-        {data?.week.topProducts.length ? <ul className="ad-status-bars">{data.week.topProducts.map(row => <li key={row.productId}><span>{row.productName}</span><b>{count(row.soldUnits)}</b></li>)}</ul> : <p className="ad-sub">{data ? 'Chưa có đơn hoàn tất trong 7 ngày qua.' : '—'}</p>}
-      </Card>
-      <Card title="Công cụ hỗ trợ chọn mua" subtitle="Sự kiện trong 7 ngày qua">
-        <ul className="ad-status-bars"><li><span>Lượt FitCheck</span><b>{count(tools?.fitChecks)}</b></li><li><span>Lượt tính TCO</span><b>{count(tools?.tcoCalculations)}</b></li><li><span>Bảo trì hoàn tất</span><b>{count(tools?.careCompleted)}</b></li><li><span>Checklist giao/lắp hoàn tất</span><b>{count(tools?.installationChecklistsCompleted)}</b></li></ul>
-      </Card>
+      <div className="ad-grow2"><Card title="Sản phẩm bán chạy" subtitle="Top sản phẩm từ đơn hoàn tất trong 7 ngày qua">
+        {topOption ? <EChartBox option={topOption} height={240} ariaLabel="Biểu đồ cột ngang sản phẩm bán chạy" /> : <p className="ad-chart-empty">{data ? 'Chưa có đơn hoàn tất trong 7 ngày qua.' : '—'}</p>}
+      </Card></div>
+    </div>
+    <div className="ad-cols">
+      <div className="ad-grow2"><Card title="Công cụ hỗ trợ chọn mua" subtitle="Sự kiện FitCheck, TCO, bảo trì và checklist trong 7 ngày qua">
+        {toolsOption ? <EChartBox option={toolsOption} height={235} ariaLabel="Biểu đồ cột công cụ hỗ trợ chọn mua" /> : <p className="ad-chart-empty">—</p>}
+      </Card></div>
       <WarrantyCard to="/admin/warranty" />
     </div>
   </>;
 }
 
-// Tổng quan ADMIN/WAREHOUSE/SALES theo template: chỉ số, biểu đồ, cảnh báo tồn kho, hoạt động kho.
+// Tổng quan ADMIN/WAREHOUSE/SALES theo template: chỉ số, biểu đồ Apache ECharts, cảnh báo tồn kho, hoạt động kho.
 export default function StaffOverviewPage() {
   const { user } = useAuth();
   const lowStock = useLowStock(user.role !== 'SALES');
   const admin = user.role === 'ADMIN';
   const sales = user.role === 'SALES';
+  const warehouse = user.role === 'WAREHOUSE';
   const [period, setPeriod] = useState('week');
   const { summary } = lowStock;
   useEffect(() => { document.title = 'Tổng quan · HomeCare'; }, []);
@@ -232,7 +268,10 @@ export default function StaffOverviewPage() {
 
   return <section>
     <PageHead title="Tổng quan" subtitle={`Tình hình cửa hàng hôm nay, ${today}`}>
-      {admin && <><Chips label="Kỳ của chỉ số" options={[['today', 'Hôm nay'], ['week', '7 ngày qua']]} value={period} onChange={setPeriod} /><Link className="hc-button" to="/admin/reports">Xem báo cáo</Link></>}
+      {admin && <>
+        <Chips label="Kỳ của chỉ số" options={[['today', 'Hôm nay'], ['week', '7 ngày qua']]} value={period} onChange={setPeriod} />
+        <Link className="hc-button" to="/admin/reports">Xem báo cáo</Link>
+      </>}
       {sales && <Link className="hc-button" to="/sales/orders">Xử lý đơn hàng</Link>}
       {!admin && !sales && <><Link className="hc-button hc-button--outline" to="/warehouse/inventory?form=stock-out">Xuất kho</Link><Link className="hc-button" to="/warehouse/inventory?form=stock-in">Nhập kho</Link></>}
     </PageHead>
@@ -241,9 +280,12 @@ export default function StaffOverviewPage() {
       {sales && <SalesKpis />}
       {!sales && <>{stockKpi}{outKpi}</>}
     </div>}
-    {user.role === 'WAREHOUSE' && <LowStockCard state={lowStock} />}
-    {sales && <SalesOrderChart />}
-    {sales && <WarrantyCard to="/sales/warranty" />}
+    {sales && <div className="ad-cols">
+      <div className="ad-grow2"><SalesOrderChart /></div>
+      <WarrantyCard to="/sales/warranty" />
+    </div>}
+    {warehouse && <WarehouseCharts lowStock={lowStock} />}
+    {warehouse && <LowStockCard state={lowStock} />}
     {!sales && <RecentMovements />}
   </section>;
 }

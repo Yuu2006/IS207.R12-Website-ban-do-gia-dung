@@ -4,6 +4,7 @@ import { useAuth } from '../../context/auth-context.js';
 import { createReturnRefundService } from '../../services/return-refund-service.js';
 import { API_URL } from '../../services/http-client.js';
 import { paymentLabel } from '../../services/order-ui-data.js';
+import { sortByCodeThenName } from '../../utils/search-priority.js';
 import './return-management.css';
 
 const refundStatusLabels = { simulated: 'mô phỏng' };
@@ -149,7 +150,7 @@ export default function ReturnManagementPage() {
     {error && <div className="rr-alert" role="alert"><AlertTriangle size={18} /><span>{error}</span>{errorStatus === 409 && <button className="rr-reload" type="button" onClick={() => { setError(''); setErrorStatus(0); setRefresh(value => value + 1); }}>Tải lại yêu cầu</button>}<button type="button" onClick={() => { setError(''); setErrorStatus(0); }} aria-label="Đóng thông báo">×</button></div>}
     <div className="rr-workspace">
       <aside className="rr-list" aria-label="Danh sách yêu cầu trả hàng">
-        {loading ? <div className="rr-state"><RefreshCw size={20} className="rr-spin" />Đang tải yêu cầu…</div> : rows.length === 0 ? <div className="rr-state"><PackageCheck size={28} /><strong>Không có yêu cầu phù hợp</strong><span>Thử bỏ bớt bộ lọc để xem yêu cầu khác.</span></div> : rows.map(item => <button key={item.id} type="button" className={'rr-list-item' + (selectedId === item.id ? ' is-active' : '')} onClick={() => selectRequest(item.id)}>
+        {loading ? <div className="rr-state"><RefreshCw size={20} className="rr-spin" />Đang tải yêu cầu…</div> : rows.length === 0 ? <div className="rr-state"><PackageCheck size={28} /><strong>Không có yêu cầu phù hợp</strong><span>Thử bỏ bớt bộ lọc để xem yêu cầu khác.</span></div> : sortByCodeThenName(rows, search, item => [item.orderCode, item.id], item => [item.customerName]).map(item => <button key={item.id} type="button" className={'rr-list-item' + (selectedId === item.id ? ' is-active' : '')} onClick={() => selectRequest(item.id)}>
           <span className="rr-list-top"><strong>#{item.orderCode}</strong><small>{formatDate(item.createdAt)}</small></span>
           <span className="rr-list-customer">{item.customerName}</span>
           <span className="rr-list-bottom"><Badge status={item.status} />{item.severity && <span className={'rr-severity rr-severity--' + item.severity}>{severityLabels[item.severity]}</span>}</span>

@@ -10,6 +10,7 @@ import { Select } from '../../../components/ui/Select.jsx';
 import { Toast } from '../../../components/ui/Toast.jsx';
 import { useAdminProducts } from '../../../hooks/use-admin-products.js';
 import { setProductActive } from '../../../services/product-service.js';
+import { sortByCodeThenName } from '../../../utils/search-priority.js';
 import AddProductDialog from './AddProductDialog.jsx';
 import css from './ProductsTab.module.css';
 
@@ -57,9 +58,10 @@ export default function ProductsTab({ categoryOptions, brandOptions, adding }) {
   useEffect(() => { if (error) setToast({ tone: 'danger', title: 'Không tải được danh sách', message: `${error} Kiểm tra kết nối rồi bấm Thử lại.` }); }, [error]);
 
   const hasFilter = Boolean(q || category || brand || status);
-  const pages = Math.max(1, Math.ceil((items?.length ?? 0) / PAGE_SIZE));
+  const rankedItems = sortByCodeThenName(items ?? [], q, item => [item.product_code, item.sku, item.id], item => [item.name]);
+  const pages = Math.max(1, Math.ceil(rankedItems.length / PAGE_SIZE));
   const current = Math.min(page, pages);
-  const visible = (items ?? []).slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
+  const visible = rankedItems.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
 
   async function toggle(item) {
     if (busyId) return;
@@ -84,7 +86,7 @@ export default function ProductsTab({ categoryOptions, brandOptions, adding }) {
 
   return <section className={css.tab} aria-label="Sản phẩm">
     <div className={css.toolbar} role="search">
-      <Input className={css.search} icon="search" type="search" aria-label="Tìm sản phẩm" placeholder="Tìm theo tên hoặc mã sản phẩm" value={search} onChange={event => setSearch(event.target.value)} />
+      <Input className={css.search} icon="search" type="search" aria-label="Tìm sản phẩm theo mã hoặc tên" placeholder="Tìm theo mã sản phẩm hoặc tên sản phẩm" value={search} onChange={event => setSearch(event.target.value)} />
       <Button className={css.filterToggle} variant="outline" icon="filter" aria-expanded={filtersOpen} aria-controls="catalog-filters" onClick={() => setFiltersOpen(open => !open)}>Bộ lọc</Button>
       <div id="catalog-filters" className={`${css.filters}${filtersOpen ? ` ${css.open}` : ''}`}>
         <Select aria-label="Danh mục" value={category} options={[{ value: '', label: 'Tất cả danh mục' }, ...categoryOptions.map(([value, label]) => ({ value, label }))]} onChange={event => setFilter({ category: event.target.value })} />
