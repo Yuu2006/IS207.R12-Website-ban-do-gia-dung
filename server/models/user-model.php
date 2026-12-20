@@ -165,7 +165,7 @@ class UserModel
 
     public static function publicUser(array $user): array
     {
-        return ['id' => (string) $user['id'], 'fullName' => $user['full_name'], 'email' => $user['email'], 'phone' => $user['phone'] ?? '', 'birthDate' => $user['birth_date'] ?? '', 'avatarUrl' => $user['avatar_url'] ?? '', 'role' => $user['role']];
+        return ['id' => (string) $user['id'], 'fullName' => $user['full_name'], 'email' => $user['email'], 'phone' => $user['phone'] ?? '', 'birthDate' => $user['birth_date'] ?? '', 'avatarUrl' => $user['avatar_url'] ?? '', 'role' => $user['role'], 'status' => $user['status'] ?? 'ACTIVE'];
     }
 
     public static function publicAddress(array $address): array

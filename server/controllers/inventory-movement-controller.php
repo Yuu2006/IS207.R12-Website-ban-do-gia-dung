@@ -17,8 +17,13 @@ function listInventoryMovements(): void
             SELECT
                 im.id,
                 im.variant_id,
+                pv.product_id,
+                p.product_code,
+                p.name AS product_name,
                 pv.sku,
                 pv.variant_name,
+                pv.price,
+                pv.stock_quantity AS current_stock,
                 im.movement_type,
                 im.quantity_change,
                 im.quantity_before,
@@ -42,10 +47,26 @@ function listInventoryMovements(): void
 
         $params = [];
 
-        // Lọc theo SKU
+        // Lọc chính xác theo SKU (giữ tương thích API hiện có)
         if (isset($_GET['sku']) && trim($_GET['sku']) !== '') {
             $sql .= " AND pv.sku = :sku";
             $params['sku'] = trim($_GET['sku']);
+        }
+
+        // Tìm kiếm gần đúng theo mã SKU, mã phiếu, mã sản phẩm hoặc tên sản phẩm
+        $keyword = trim((string) ($_GET['search'] ?? $_GET['q'] ?? ''));
+        if ($keyword !== '') {
+            $escaped = '%' . str_replace(['=', '%', '_'], ['==', '=%', '=_'], $keyword) . '%';
+            $sql .= " AND (
+                pv.sku LIKE :search_sku ESCAPE '='
+                OR im.reference_code LIKE :search_ref ESCAPE '='
+                OR p.product_code LIKE :search_code ESCAPE '='
+                OR p.name LIKE :search_name ESCAPE '='
+            )";
+            $params['search_sku'] = $escaped;
+            $params['search_ref'] = $escaped;
+            $params['search_code'] = $escaped;
+            $params['search_name'] = $escaped;
         }
 
         // Lọc theo loại biến động

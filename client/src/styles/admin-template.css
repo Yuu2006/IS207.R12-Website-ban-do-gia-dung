@@ -901,7 +901,8 @@
   background: #1f2733;
   color: #fff;
 }
-.hc-app--staff .hc-main > section {
+.hc-app--staff .hc-main > section,
+.hc-app--staff .hc-main > .hc-route-transition > section {
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -960,6 +961,81 @@
   background: transparent;
   color: var(--text);
   font: inherit;
+}
+.ad-search-form {
+  flex: 1 1 320px;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+}
+.ad-search-form .ad-search {
+  flex: 1 1 auto;
+}
+.ad-search-btn {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  white-space: nowrap;
+}
+.ad-prod-head {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.ad-prod-thumb {
+  width: 88px;
+  height: 88px;
+  flex: none;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  object-fit: cover;
+  background: var(--bg-table-head);
+}
+.ad-prod-title {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.ad-prod-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-table-head);
+  margin-bottom: 14px;
+}
+.ad-prod-grid dt {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.ad-prod-grid dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+.ad-prod-section-title {
+  margin: 14px 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+@media (max-width: 560px) {
+  .ad-prod-head {
+    flex-direction: column;
+  }
+  .ad-prod-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .ad-select {
   flex: 0 0 190px;
@@ -1254,7 +1330,8 @@
 }
 
 @media (max-width: 760px) {
-  .hc-app--staff .hc-main > section {
+  .hc-app--staff .hc-main > section,
+  .hc-app--staff .hc-main > .hc-route-transition > section {
     gap: 18px;
   }
   .ad-select {
@@ -1962,11 +2039,11 @@
 }
 /* =========================================
    ADMIN TYPOGRAPHY SYSTEM
-   Font: Be Vietnam Pro
+   Font: iCiel Gotham (local)
 ========================================= */
 
 .hc-app--staff {
-  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.5;
   font-weight: 400;
@@ -2095,7 +2172,7 @@
 ================================= */
 
 .hc-app--staff .hc-main {
-  font-family: "Be Vietnam Pro", "Segoe UI", sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   line-height: 1.5;
 }

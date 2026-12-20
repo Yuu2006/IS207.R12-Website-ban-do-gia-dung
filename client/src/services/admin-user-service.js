@@ -9,4 +9,17 @@ export function listManagedUsers(filters = {}) {
 
 export const createManagedUser = values => requestApi('/admin/users', { method: 'POST', body: values });
 export const updateManagedUser = (id, values) => requestApi(`/admin/users/${encodeURIComponent(id)}`, { method: 'PATCH', body: values });
-export const setManagedUserStatus = (id, status, reason) => requestApi(`/admin/users/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status, reason } });
+export const setManagedUserStatus = (id, status, { adminPassword, reason } = {}) =>
+  requestApi(`/admin/users/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: {
+      status,
+      ...(adminPassword !== undefined ? { adminPassword } : {}),
+      ...(reason ? { reason } : {}),
+    },
+  });
+export const deleteManagedUser = (id, { adminPassword, reason }) =>
+  requestApi(`/admin/users/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    body: { adminPassword, reason },
+  });

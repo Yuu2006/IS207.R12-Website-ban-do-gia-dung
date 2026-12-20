@@ -15,7 +15,7 @@
 .hc-menu-toggle { display: none; }
 .hc-mobile-menu { display: grid; gap: 12px; padding: 16px 22px; border-top: 1px solid #e5e7eb; }
 .hc-mobile-menu a { color: #022448; }
-.hc-app { min-height: 100vh; background: #f7f8fa; color: #1f2937; font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
+.hc-app { min-height: 100vh; background: #f7f8fa; color: #1f2937; font-family: var(--font-body); }
 .hc-app-body { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 36px; max-width: 1360px; margin: auto; padding: 34px 28px 60px; min-height: calc(100vh - 140px); }
 .hc-sidebar { min-width: 0; align-self: start; border-right: 1px solid #e5e7eb; padding-right: 22px; }
 .hc-role { display: flex; align-items: center; gap: 12px; padding: 14px 8px 22px; color: #022448; }
@@ -102,10 +102,10 @@
 .hc-shortcut-text strong { font-size: 15px; }
 .hc-shortcut-text small { color: #667085; font-size: 12px; }
 .hc-shortcuts a > svg { color: #98a2b3; }
-.hc-status { padding: 40px 24px; text-align: center; font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
+.hc-status { padding: 40px 24px; text-align: center; font-family: var(--font-body); }
 .hc-status h1 { font-size: 26px; font-weight: 700; }
 .hc-status a { color: #022448; text-decoration: underline; }
-.hc-access-denied { display: flex; align-items: center; justify-content: center; padding: 56px 20px; width: 100%; font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif; }
+.hc-access-denied { display: flex; align-items: center; justify-content: center; padding: 56px 20px; width: 100%; font-family: var(--font-body); }
 .hc-access-denied__card { width: 100%; max-width: 480px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 40px 32px; text-align: center; box-shadow: 0 10px 30px rgba(2, 36, 72, 0.06); }
 .hc-access-denied__icon { width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 50%; background: #eef4fa; color: #022448; display: flex; align-items: center; justify-content: center; }
 .hc-access-denied__title { margin: 0 0 8px; font-size: 22px; font-weight: 700; color: #0f172a; line-height: 1.3; }

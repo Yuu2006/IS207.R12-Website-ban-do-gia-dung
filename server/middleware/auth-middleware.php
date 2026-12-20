@@ -46,6 +46,17 @@ function requirePrincipal(?array $principal): array
     return $principal;
 }
 
+// Cho phép phiên của nhân viên đang bị khóa (DISABLED, chưa xóa) xem hồ sơ cá nhân và duy trì phiên duyệt web.
+function requireAuthenticatedPrincipal(?array $principal): array
+{
+    if (!$principal || !is_string($principal['id'] ?? null) || $principal['id'] === '' ||
+        !in_array($principal['status'] ?? '', ['ACTIVE', 'DISABLED'], true) ||
+        !is_int($principal['expiresAt'] ?? null) || $principal['expiresAt'] <= time()) {
+        throw new ApiException('Bạn cần đăng nhập hoặc phiên đã hết hạn.', 401);
+    }
+    return $principal;
+}
+
 // Một cookie phiên HttpOnly cho mọi module; Secure khi chạy HTTPS.
 function startAppSession(): void
 {

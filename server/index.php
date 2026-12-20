@@ -129,7 +129,7 @@ try {
     // Order API nhận bản sao phiên theo contract của nó; đóng session để request đơn không khóa nhau.
     $principal = currentPrincipal();
     $orderSession = ['csrfToken' => $_SESSION['csrfToken']];
-    if ($principal) $orderSession += ['user' => ['id' => $principal['id'], 'role' => $principal['role']], 'expiresAt' => $principal['expiresAt']];
+    if ($principal && ($principal['status'] ?? '') === 'ACTIVE') $orderSession += ['user' => ['id' => $principal['id'], 'role' => $principal['role']], 'expiresAt' => $principal['expiresAt']];
     session_write_close();
     $raw = $readOnly ? '' : file_get_contents('php://input', false, null, 0, MAX_ORDER_BODY_BYTES + 1);
     $response = handleOrderApi($method, $path, $_GET, $raw === false ? '' : $raw, function_exists('getallheaders') ? getallheaders() : [], $orderSession);

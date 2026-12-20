@@ -126,10 +126,10 @@ test('admin user service forwards filters and status mutation payloads through s
   await adminUserService.listManagedUsers({ q: 'lan', role: 'CUSTOMER', status: '', page: 1, perPage: 10 });
   assert.match(calls[0].url, /\/admin\/users\?q=lan&role=CUSTOMER&page=1&perPage=10$/);
 
-  await adminUserService.setManagedUserStatus('9', 'DISABLED', 'Vi phạm chính sách');
+  await adminUserService.setManagedUserStatus('9', 'DISABLED', { adminPassword: 'test-only-password', reason: 'Vi phạm chính sách' });
   const patch = calls.find(entry => entry.method === 'PATCH');
   assert.match(patch.url, /\/admin\/users\/9\/status$/);
-  assert.deepEqual(JSON.parse(patch.body), { status: 'DISABLED', reason: 'Vi phạm chính sách' });
+  assert.deepEqual(JSON.parse(patch.body), { status: 'DISABLED', adminPassword: 'test-only-password', reason: 'Vi phạm chính sách' });
 });
 
 test('notification, audit, user pages and storefront header render valid button classes and accessibility elements', () => {

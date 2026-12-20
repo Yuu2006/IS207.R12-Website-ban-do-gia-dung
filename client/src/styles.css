@@ -2,9 +2,9 @@
 
 /* Bộ token NORDKASA cho storefront (Header, Footer, ProductCard, HomePage). Tên lớp trùng với bản thiết kế mẫu. */
 @theme {
-  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Alata", "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+  --font-sans: "iCiel Gotham", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "iCiel Gotham", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
 
   --color-accent-sale: #B83B28;
   --color-light-primary: #022448;
@@ -44,7 +44,7 @@
   --text-display-lg--letter-spacing: -0.5px;
   --text-display-lg-mobile: 32px;
   --text-display-lg-mobile--line-height: 38px;
-  --text-headline-md: 28px;
+  --text-headline-md: 26px;
   --text-headline-md--line-height: 34px;
   --text-title-lg: 20px;
   --text-title-lg--line-height: 26px;
@@ -181,12 +181,49 @@ body { background: var(--color-light-surface); color: var(--color-light-on-surfa
 
 .hc-route-transition--forward { animation: hc-route-enter-forward var(--hc-motion-duration) var(--hc-motion-ease) both; }
 .hc-route-transition--backward { animation: hc-route-enter-backward var(--hc-motion-duration) var(--hc-motion-ease) both; }
+.hc-menu-pop { transform-origin: top right; animation: hc-menu-pop-enter 180ms var(--hc-motion-ease) both; }
 @keyframes hc-route-enter-forward { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
 @keyframes hc-route-enter-backward { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } }
+@keyframes hc-menu-pop-enter { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+/* Làm mờ trang hiện tại phía sau khung đăng nhập / đăng ký / quên mật khẩu */
+.hc-bg-blurred {
+  pointer-events: none;
+  user-select: none;
+  filter: blur(6px) brightness(0.9);
+  transition: filter 220ms var(--hc-motion-ease);
+}
+.hc-auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow-y: auto;
+  background: rgba(15, 23, 42, 0.34);
+  backdrop-filter: blur(4px);
+  animation: hc-auth-backdrop-enter 220ms var(--hc-motion-ease) both;
+}
+.hc-auth-overlay .page,
+.hc-auth-overlay .staff-page {
+  background: transparent;
+}
+.hc-auth-overlay .shell,
+.hc-auth-overlay .staff-shell {
+  box-shadow: 0 32px 90px rgba(10, 29, 46, 0.36), 0 8px 24px rgba(10, 29, 46, 0.16);
+  animation: hc-auth-card-enter 280ms var(--hc-motion-ease) both;
+}
+@keyframes hc-auth-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hc-auth-card-enter {
+  from { opacity: 0; transform: translateY(20px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .hc-store-nav-link, .hc-store-mobile-link, .hc-store-nav-indicator { transition-duration: 1ms; }
-  .hc-route-transition--forward, .hc-route-transition--backward { animation-duration: 1ms; }
+  .hc-route-transition--forward, .hc-route-transition--backward, .hc-menu-pop,
+  .hc-auth-overlay, .hc-auth-overlay .shell, .hc-auth-overlay .staff-shell { animation-duration: 1ms; }
 }
 
 .pl-price-slider {

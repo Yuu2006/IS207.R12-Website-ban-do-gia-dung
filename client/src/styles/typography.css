@@ -1,0 +1,56 @@
+/* Static local faces: normalize legacy 400/600/800 declarations without synthetic weights. */
+@font-face {
+  font-family: 'iCiel Gotham';
+  src: url('../assets/fonts/iciel-gotham-medium.otf') format('opentype');
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'iCiel Gotham';
+  src: url('../assets/fonts/iciel-gotham-bold.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 700 900;
+  font-display: swap;
+}
+
+body {
+  font-family: var(--font-body);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-normal);
+  font-synthesis: none;
+}
+
+button, input, select, textarea, optgroup {
+  font-family: inherit;
+}
+
+/* Small functional text stays Medium even when legacy page styles requested semibold/bold. */
+#root :is(label, th, button, input, select, textarea, optgroup) {
+  font-weight: var(--weight-medium);
+}
+
+/* Main titles carry emphasis; section/card headings rely on size and spacing. */
+#root :is(h1, [role="heading"][aria-level="1"]) {
+  font-weight: var(--weight-bold);
+  letter-spacing: -.015em;
+}
+
+#root :is(h2, h3, h4, h5, h6, [role="heading"]:not([aria-level="1"])) {
+  font-weight: var(--weight-medium);
+  letter-spacing: normal;
+}
+
+/* Reserve Bold on controls for the purchase action and final checkout submission. */
+#root :is(.live-product__buy, .live-product__add, .oc-checkout-grid button[type="submit"]) {
+  font-weight: var(--weight-bold);
+}
+
+/* Secondary explanations use Medium too, keeping small text readable. */
+#root :where(figcaption, .hc-muted, .oc-muted, .ds-field__hint,
+  .hc-combobox__hint, .field-hint, .staff-field-hint, .intro, .staff-intro,
+  .hc-page-heading > p, .oc-title-row p, .ad-head p, .ad-card-head .ad-sub,
+  .font-display + p.mt-gutter-xs) {
+  font-weight: var(--weight-caption);
+}

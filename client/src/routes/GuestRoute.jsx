@@ -7,6 +7,9 @@ import { postLoginPath } from '../utils/account-validation.js';
 export default function GuestRoute({ children }) {
   const { user } = useAuth();
   const location = useLocation();
-  if (user) return <Navigate to={postLoginPath(user.role, roleHome, location)} replace />;
+  if (user) {
+    if (user.role !== 'CUSTOMER' && user.status === 'DISABLED') return <Navigate to="/profile" replace />;
+    return <Navigate to={postLoginPath(user.role, roleHome, location)} replace />;
+  }
   return children;
 }
