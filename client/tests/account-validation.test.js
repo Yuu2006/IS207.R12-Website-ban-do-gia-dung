@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addressErrors, emailChangeErrors, emailError, normalizeContact, passwordError, phoneError, postLoginPath, profileErrors, registerErrors, roleReturnPath, safeReturnPath } from '../src/utils/account-validation.js';
+import { addressErrors, emailChangeErrors, emailError, loginCredentialsFromForm, normalizeContact, passwordError, phoneError, postLoginPath, profileErrors, registerErrors, roleReturnPath, safeReturnPath } from '../src/utils/account-validation.js';
 
 const address = { recipientName: 'Khách demo', phone: '+84 901 234 567', addressLine: '12 Đường thử nghiệm', province: 'TP. Hồ Chí Minh', district: '', ward: '', isDefault: false };
 
@@ -92,4 +92,23 @@ test('postLoginPath: trang đăng nhập khi đã có phiên đưa về đúng n
   assert.equal(postLoginPath('CUSTOMER', home, { state: { returnTo: '/checkout' } }), '/checkout');
   assert.equal(postLoginPath('CUSTOMER', home, { state: { returnTo: '/admin/users' } }), '/orders');
   assert.equal(postLoginPath('ADMIN', home, { search: '?redirect=/account/orders' }), '/admin');
+});
+
+test('login reads current submitted controls after browser autofill rather than stale component state', () => {
+  const previousState = { identifier: 'old@gmail.com', password: 'PreviousPassword1' };
+  const formData = new FormData();
+  formData.set('identifier', ' New.Customer@Gmail.COM ');
+  formData.set('password', 'UpdatedPassword2!');
+  const submitted = loginCredentialsFromForm(formData);
+  assert.deepEqual(submitted, { identifier: 'new.customer@gmail.com', password: 'UpdatedPassword2!' });
+  assert.notEqual(submitted.identifier, previousState.identifier);
+  assert.notEqual(submitted.password, previousState.password);
+});
+
+test('login preserves intentional password whitespace and Unicode; no password normalization', () => {
+  const formData = new FormData();
+  formData.set('identifier', '+84 901.234-567');
+  formData.set('password', ' MậtKhẩu123! ');
+  assert.deepEqual(loginCredentialsFromForm(formData), { identifier: '0901234567', password: ' MậtKhẩu123! ' });
+  assert.deepEqual(loginCredentialsFromForm(new FormData()), { identifier: '', password: '' });
 });

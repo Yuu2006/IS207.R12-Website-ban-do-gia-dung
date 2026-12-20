@@ -18,6 +18,7 @@ import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import BrandTile from "../../components/common/BrandTile.jsx";
 import FilterPopover from "../../components/common/FilterPopover.jsx";
 import ProductCard from "../../components/ProductCard";
+import StorefrontPageHero from "../../components/common/StorefrontPageHero.jsx";
 
 const ALL_PRICES = [0, Number.MAX_SAFE_INTEGER];
 
@@ -245,34 +246,11 @@ export default function ProductListPage() {
   };
   return (
     <main className="min-h-screen bg-[#F7FAFC]">
-      {/* PAGE HEADER */}
-      <section className="border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-6">
-          <nav aria-label="Đường dẫn" className="mb-2 flex items-center gap-2 text-sm text-[#64748B]">
-            <Link to="/" className="hover:text-[#022448]">
-              Trang chủ
-            </Link>
-
-            <span aria-hidden="true">/</span>
-
-            <span className="font-medium text-[#1F2937]" aria-current="page">Sản phẩm</span>
-          </nav>
-
-          <h1
-            className="text-[28px] font-bold leading-tight text-[#1F2937] sm:text-[32px]"
-            style={{
-              fontFamily: "var(--font-body)",
-            }}
-          >
-            Sản phẩm
-          </h1>
-
-          <p className="mt-2 text-sm text-[#64748B]">
-            Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng
-            đầu.
-          </p>
-        </div>
-      </section>
+      <StorefrontPageHero
+        title="Sản phẩm"
+        description="Khám phá các thiết bị gia dụng chính hãng từ những thương hiệu hàng đầu."
+        image="/categories/tu-lanh.jpg"
+      />
 
       <div className="mx-auto max-w-7xl px-4 py-6">
         {/* TOP BAR + FILTER POPOVER: mặc định đóng, mở khi hover hoặc chọn (RENT-UI-04) */}

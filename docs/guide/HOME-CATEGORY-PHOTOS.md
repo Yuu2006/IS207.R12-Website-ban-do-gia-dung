@@ -1,6 +1,6 @@
 # Ảnh danh mục trang chủ
 
-`client/src/components/home/HomeCategoryImage.jsx` → ảnh JPEG cục bộ và điểm căn ảnh dùng chung cho hàng danh mục dưới banner và lưới Danh mục trong `HomePage.jsx`. Đầu vào `slug` thuộc tám danh mục nổi bật, đầu ra là khung ảnh 16:10 có alt, lazy loading và zoom nhẹ khi hover; tôn trọng reduced motion. Tên danh mục nằm dưới ảnh và link tiếp tục dùng ID danh mục từ API.
+`client/src/components/home/HomeCategoryImage.jsx` → ảnh JPEG cục bộ và điểm căn ảnh dùng chung cho hàng danh mục dưới banner và lưới Danh mục trong `HomePage.jsx`. Đầu vào `slug` thuộc tám danh mục nổi bật; biến thể mặc định là ảnh 16:10, biến thể `immersive` lấp đầy ô trong lưới. Ảnh có alt, lazy loading và zoom nhẹ khi hover; tôn trọng reduced motion. Trong khu vực **Danh mục sản phẩm**, tên màu trắng nằm ở góc dưới trái trên lớp chuyển sắc đen → trong suốt. `HomeCategories.css` quản lý lưới liền ảnh, lớp phủ và caption; hàng danh mục nhỏ dưới banner vẫn giữ tên bên dưới.
 
 Ảnh thật được lưu tại `client/public/categories/<slug>.jpg`, không gọi nguồn ảnh bên ngoài lúc khách mở trang. Không dùng ảnh tạo sinh. Riêng máy lọc nước dùng `contain` để giữ toàn bộ thiết bị; các ảnh còn lại dùng `cover` và điểm căn riêng. Ô Xem thêm dùng lại ảnh phòng giặt của banner, vẫn là nút mở/đóng danh sách nhóm danh mục với `aria-expanded` và `aria-controls`.
 
@@ -17,4 +17,10 @@
 
 Bảy ảnh Pexels dùng [Pexels License](https://www.pexels.com/license/), ảnh máy lọc nước dùng [Unsplash License](https://unsplash.com/license). Ảnh phòng giặt của ô So sánh/Xem thêm được ghi nguồn trong [HOME-HERO.md](HOME-HERO.md). Ảnh giới thiệu nhóm thiết bị, không cam kết model trong ảnh là SKU đang bán hoặc thể hiện hợp tác với nhãn hàng. Các SVG cũ giữ lại vì có thể còn được trang khác sử dụng.
 
-Kiểm tra: tám file ảnh phải trả HTTP 200 với Content-Type image/jpeg; mỗi tên dẫn tới đúng `/products?category=<id>`; nút Xem thêm mở/đóng các nhóm danh mục. Trên điện thoại lưới hai cột, từ breakpoint sm ba cột. Kiểm tra build/SSR không thay thế kiểm tra giao diện thực tế trên trình duyệt.
+Kiểm tra: tám file ảnh phải trả HTTP 200 với Content-Type image/jpeg; mỗi tên dẫn tới đúng `/products?category=<id>`; nút Xem thêm mở/đóng các nhóm danh mục. Lưới Danh mục sản phẩm có hai cột trên điện thoại/tablet và bốn cột từ 1024px. Ở desktop ô Xem thêm chiếm hai cột × hai hàng, tám thiết bị xếp xung quanh; trên màn hình hẹp ô này nằm cuối và rộng hai cột. Kiểm tra build/SSR không thay thế kiểm tra giao diện thực tế trên trình duyệt.
+
+Luồng lọc: `HomePage.jsx` tạo link `/products?category=<category.id>`. `ProductListPage.jsx` đọc `category` qua `useSearchParams`, đặt `selectedCat`, chọn danh mục tương ứng trong giao diện và truyền `category_id` vào `useProductList`/API tìm kiếm. Tải lại hoặc quay về bằng Back vẫn giữ lựa chọn trên URL. Không cần migration hoặc cấu hình mới.
+
+Ảnh `tu-lanh.jpg` cũng được dùng làm nền đầu trang Sản phẩm qua `components/common/StorefrontPageHero.jsx` và `StorefrontPageHero.css`: chiều cao tối thiểu 284px (gấp đôi khung cũ khoảng 142px), breadcrumb ở trên, nhóm tiêu đề/mô tả trắng căn trái và nằm giữa chiều dọc của khung. Không dùng lớp phủ tối hoặc gradient trên ảnh; chữ có bóng nhẹ để dễ đọc. Ảnh tĩnh, không zoom; danh sách và bộ lọc phía dưới giữ nguyên luồng hiện có.
+
+Trang Sản phẩm, Cho thuê và So sánh dùng chung `StorefrontPageHero` để đồng bộ chiều cao 284px, chữ căn trái/giữa chiều dọc và breadcrumb có hai lớp bóng chữ. Không có lớp phủ/gradient hoặc zoom ảnh. Props: `title`, `description`, `image`, `imagePosition`, `breadcrumb` (mặc định theo title). Mỗi trang mount đúng một header. Sản phẩm dùng `tu-lanh.jpg`, Cho thuê dùng `tivi.jpg`, So sánh dùng `/homecare-compare-hero.jpg`; nguồn ảnh giữ như bảng và HOME-HERO.md. Nội dung và bộ lọc/bảng so sánh bên dưới giữ luồng hiện có.

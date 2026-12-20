@@ -8,10 +8,11 @@ import { useOrderService } from "../../context/OrderServiceContext.jsx";
 import ProductCard from "../../components/ProductCard";
 import HomeHero from "../../components/home/HomeHero.jsx";
 import HomeCategoryImage from "../../components/home/HomeCategoryImage.jsx";
+import "../../components/home/HomeCategories.css";
 import { groupCategories } from "../../utils/category-groups.js";
 import { redirectToLoginOnUnauthorized } from "../../utils/customer-session.js";
 
-// Danh mục nổi bật: 8 ô + ô "Xem thêm" thành lưới 3x3 ở trang chủ (theo slug, thứ tự cố định); còn lại nằm trong "Xem thêm".
+// Tám danh mục nổi bật và ô khám phá lớn trong lưới ảnh; danh mục còn lại mở qua "Xem thêm".
 // Ảnh chụp và nguồn: client/public/categories/<slug>.jpg, docs/guide/HOME-CATEGORY-PHOTOS.md
 const FEATURED = [
   "tu-lanh", "may-giat", "may-lanh", "tivi", "bep-tu", "noi-com-dien", "robot-hut-bui", "may-loc-nuoc",
@@ -196,21 +197,19 @@ export default function HomePage() {
       </section>
 
       {/* ================= CATEGORIES ================= */}
-      <section className={`${container} pb-section`}>
-        <h2 className={`${sectionTitle} mb-gutter-lg`}>Danh mục</h2>
+      <section className={`${container} pb-section`} aria-labelledby="home-categories-title">
+        <h2 id="home-categories-title" className={`${sectionTitle} mb-gutter-lg`}>Danh mục sản phẩm</h2>
 
-        <div className="grid grid-cols-2 gap-gutter-lg sm:grid-cols-3">
+        <div className="home-categories-grid">
           {featuredCategories.map(({ category }) => (
-            <Link key={category.id} to={`/products?category=${category.id}`} className="group flex flex-col gap-gutter-xs">
-              <HomeCategoryImage slug={category.slug} />
-              <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">{category.name}</span>
+            <Link key={category.id} to={`/products?category=${category.id}`} aria-label={category.name} className="group home-category-tile">
+              <HomeCategoryImage slug={category.slug} immersive />
+              <span className="home-category-tile__label">{category.name}</span>
             </Link>
           ))}
-          <button type="button" onClick={() => setShowAllCategories((open) => !open)} aria-expanded={showAllCategories} aria-controls="home-all-categories" className="group flex flex-col gap-gutter-xs text-left">
-            <div className="aspect-[16/10] overflow-hidden rounded-sm bg-light-surface-low">
-              <img src="/homecare-compare-hero.jpg" alt="Các thiết bị giặt sấy trong gia đình" loading="lazy" decoding="async" className="h-full w-full object-cover object-[center_65%] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
-            </div>
-            <span className="text-[18px] leading-6 text-light-on-surface sm:text-title-lg group-hover:text-light-primary">Xem thêm</span>
+          <button type="button" onClick={() => setShowAllCategories((open) => !open)} aria-expanded={showAllCategories} aria-controls="home-all-categories" className="group home-category-tile home-category-tile--more">
+            <img src="/homecare-compare-hero.jpg" alt="" loading="lazy" decoding="async" className="home-category-photo h-full w-full object-cover object-[center_65%] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none motion-reduce:transition-none" />
+            <span className="home-category-tile__label">{showAllCategories ? "Thu gọn danh mục" : "Xem thêm danh mục"}</span>
           </button>
         </div>
 

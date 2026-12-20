@@ -3,7 +3,7 @@ import { Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth, roleHome } from '../../context/auth-context.js';
 import { login, register } from '../../services/auth-service.js';
-import { normalizeContact, postLoginPath, registerErrors } from '../../utils/account-validation.js';
+import { loginCredentialsFromForm, normalizeContact, postLoginPath, registerErrors } from '../../utils/account-validation.js';
 import './login-form.css';
 
 const FADE_OUT_MS = 180;
@@ -115,20 +115,24 @@ export default function LoginForm({ initialScreen = 'login' }) {
     event.preventDefault();
     if (busy) return;
     const isLogin = action === 'login';
+    const credentials = isLogin ? loginCredentialsFromForm(new FormData(event.currentTarget)) : null;
     // Ô mật khẩu đăng ký có id newPassword để không trùng id với ô đăng nhập.
     const { password: newPassword, ...registerRest } = isLogin ? {} : registerErrors({ ...values, password: values.newPassword });
     const nextErrors = isLogin
-      ? { identifier: values.identifier.trim() ? '' : 'Hãy nhập email hoặc số điện thoại.', password: values.password ? '' : 'Hãy nhập mật khẩu.' }
+      ? { identifier: credentials.identifier ? '' : 'Hãy nhập email hoặc số điện thoại.', password: credentials.password ? '' : 'Hãy nhập mật khẩu.' }
       : { ...registerRest, newPassword };
     if (showErrors(nextErrors)) return;
     setBusy(true);
     setServerError('');
     try {
-      if (isLogin) await login({ identifier: normalizeContact(values.identifier), password: values.password });
+      if (isLogin) await login(credentials);
       else await register({ fullName: values.fullName.trim().replace(/\s+/g, ' '), email: normalizeContact(values.email), phone: normalizeContact(values.phone), password: values.newPassword });
       await finish();
     } catch (error) {
-      setServerError(error.message || 'Không thể thực hiện yêu cầu. Hãy thử lại.');
+      const whitespaceHint = isLogin && error.status === 401 && credentials.password !== credentials.password.trim()
+        ? ' Mật khẩu đang có khoảng trắng ở đầu hoặc cuối. Hãy kiểm tra lại ô mật khẩu.'
+        : '';
+      setServerError((error.message || 'Không thể thực hiện yêu cầu. Hãy thử lại.') + whitespaceHint);
       if (error.errors) setErrors(isLogin ? error.errors : { ...error.errors, newPassword: error.errors.password });
     } finally {
       setBusy(false);
